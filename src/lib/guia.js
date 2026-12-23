@@ -230,6 +230,7 @@ export const TUTORIALES = [
       'Te llega una notificación de prueba. Desde ahí, lo urgente (falla crítica en un chequeo, un camión sin señal, envíos con error, cortes con diferencia, productos bajo el mínimo) te llega aunque el panel esté cerrado. El servidor revisa cada 5 minutos y avisa una sola vez de cada cosa.',
       'Al tocar la notificación se abre la pantalla del aviso.',
       'Se activa por equipo: hazlo en tu teléfono y en tu computadora si quieres recibirlos en los dos. Al cerrar sesión ese equipo deja de recibirlos.',
+      'En la campana, «Equipos» muestra qué teléfonos y computadoras reciben los avisos. Si se pierde uno, quítalo desde ahí.',
       'En iPhone primero instala el panel como app (Compartir → «Agregar a inicio») y actívalo desde ahí; en el navegador de iPhone solo avisa con el panel abierto.',
     ],
   },

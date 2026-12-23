@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import { esDemo } from './fuente'
+import { esDemo, demo, filas, aErrorDatos } from './fuente'
 import { LLAVE_PUBLICA_PUSH, llaveABytes, mismaLlave, datosSuscripcion } from '../lib/push'
 
 /* Avisos push del administrador: el equipo se suscribe en el navegador y se registra en la base
@@ -45,4 +45,19 @@ async function olvidar() {
 export async function probarAvisosPush() {
   const { error } = await supabase.functions.invoke('avisos-push', { body: { prueba: true } })
   if (error) throw error
+}
+
+// Equipos (de cualquier administrador) que reciben los avisos; "es_este" marca el equipo desde donde se ve.
+export async function listarEquiposPush() {
+  if (esDemo()) return (await demo()).listarEquiposPush()
+  let endpoint = null
+  try { endpoint = (await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription())?.endpoint ?? null } catch { /* sin push */ }
+  return filas(supabase.rpc('push_equipos', { p_endpoint: endpoint }))
+}
+
+// Deja de mandar avisos a otro equipo (p. ej. un teléfono perdido).
+export async function quitarEquipoPush(id) {
+  if (esDemo()) return (await demo()).quitarEquipoPush(id)
+  const { error } = await supabase.rpc('push_quitar', { p_id: id })
+  if (error) throw aErrorDatos(error)
 }

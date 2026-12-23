@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useEffect } from 'react'
+﻿import { useState, useRef, useEffect, lazy, Suspense } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import {
   Menu, Search, Bell, ChevronDown, RefreshCw, LogOut,
@@ -10,6 +10,8 @@ import { tituloDe, etiquetaRol } from '../lib/navegacion'
 import { useTituloVisible } from '../lib/tituloEnPantalla'
 import { iniciales, plural } from '../utils/fmt'
 import { useMenuDesplegable } from '../hooks/useMenuDesplegable'
+
+const EquiposAvisos = lazy(() => import('./EquiposAvisos'))
 
 const ATAJO = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘K' : 'Ctrl K'
 
@@ -28,6 +30,7 @@ export default function Header({ onMenuClick, onOpenPalette, avisos = [], notifi
   const [profileOpen,  setProfileOpen]  = useState(false)
   const [spinning,     setSpinning]     = useState(false)
   const [cambiarClave, setCambiarClave] = useState(false)
+  const [verEquipos,   setVerEquipos]   = useState(false)
   const spinTimer = useRef(null)
 
   useEffect(() => () => clearTimeout(spinTimer.current), [])
@@ -201,7 +204,10 @@ export default function Header({ onMenuClick, onOpenPalette, avisos = [], notifi
                     </div>
                   )}
                 </div>
-                <AvisarEnEsteEquipo notificaciones={notificaciones} />
+                <AvisarEnEsteEquipo
+                  notificaciones={notificaciones}
+                  onVerEquipos={perfil.rol === 'ADMINISTRADOR' ? () => { closeAll(); setVerEquipos(true) } : null}
+                />
               </div>
             </>
           )}
@@ -299,19 +305,27 @@ export default function Header({ onMenuClick, onOpenPalette, avisos = [], notifi
       </div>
 
       {cambiarClave && <CambiarContrasena onClose={() => setCambiarClave(false)} />}
+      {verEquipos && (
+        <Suspense fallback={null}>
+          <EquiposAvisos onClose={() => setVerEquipos(false)} onQuitarEste={notificaciones?.desactivar} />
+        </Suspense>
+      )}
     </header>
   )
 }
 
 /* Pie del menú de avisos: activar las notificaciones del sistema en este equipo. */
-function AvisarEnEsteEquipo({ notificaciones }) {
-  if (!notificaciones || notificaciones.permiso === 'unsupported') return null
-  const { activas, conPush, permiso, activar, desactivar } = notificaciones
+function AvisarEnEsteEquipo({ notificaciones, onVerEquipos }) {
+  const sinNotificaciones = !notificaciones || notificaciones.permiso === 'unsupported'
+  if (sinNotificaciones && !onVerEquipos) return null
+  const { activas, conPush, permiso, activar, desactivar } = notificaciones ?? {}
   return (
     <div className="px-4 py-3 flex items-center gap-3" style={{ borderTop: '1px solid #F2F3F5', background: '#FAFBFC' }}>
       <BellRing className="w-4 h-4 flex-shrink-0" style={{ color: activas ? '#047857' : '#627080' }} aria-hidden="true" />
       <p className="flex-1 text-[0.6875rem] leading-snug" style={{ color: '#627080' }}>
-        {permiso === 'denied'
+        {sinNotificaciones
+          ? 'Este navegador no muestra notificaciones.'
+          : permiso === 'denied'
           ? 'El navegador bloqueó las notificaciones. Actívalas en el candado junto a la dirección.'
           : activas
             ? (conPush
@@ -319,12 +333,20 @@ function AvisarEnEsteEquipo({ notificaciones }) {
               : 'Te avisamos de lo urgente aunque el panel esté minimizado.')
             : 'Recibe lo urgente como notificación en este equipo.'}
       </p>
-      {permiso !== 'denied' && (
-        <button type="button" role="menuitem" onClick={activas ? desactivar : activar}
-          className="text-xs font-bold flex-shrink-0 py-1" style={{ color: '#C2410C' }}>
-          {activas ? 'Desactivar' : 'Activar'}
-        </button>
-      )}
+      <div className="flex flex-col items-end flex-shrink-0">
+        {!sinNotificaciones && permiso !== 'denied' && (
+          <button type="button" role="menuitem" onClick={activas ? desactivar : activar}
+            className="text-xs font-bold py-1" style={{ color: '#C2410C' }}>
+            {activas ? 'Desactivar' : 'Activar'}
+          </button>
+        )}
+        {onVerEquipos && (
+          <button type="button" role="menuitem" onClick={onVerEquipos}
+            className="text-xs py-1 underline underline-offset-2" style={{ color: '#627080' }}>
+            Equipos
+          </button>
+        )}
+      </div>
     </div>
   )
 }

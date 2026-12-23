@@ -403,6 +403,17 @@ export async function listarBitacora({ pagina: n = 0, porPagina = 25 } = {}) {
   return pagina(lista, n, porPagina)
 }
 
+/* ── Equipos que reciben los avisos push ───────────────────── */
+let EQUIPOS_PUSH = null
+const haceHoras = (h) => new Date(Date.now() - h * 3600_000).toISOString()
+const equiposPush = () => (EQUIPOS_PUSH ??= [
+  { id: 'eq-1', usuario: 'Carlos Mendoza', dispositivo: 'Chrome en Android', creado_en: haceHoras(24 * 20), ultimo_envio_en: haceHoras(2), ultimo_error: null, es_este: false },
+  { id: 'eq-2', usuario: 'Carlos Mendoza', dispositivo: 'Edge en Windows', creado_en: haceHoras(24 * 5), ultimo_envio_en: haceHoras(2), ultimo_error: null, es_este: true },
+  { id: 'eq-3', usuario: 'Ana Ruiz', dispositivo: 'Safari en iPhone', creado_en: haceHoras(24 * 40), ultimo_envio_en: null, ultimo_error: '403 BadJwtToken', es_este: false },
+])
+export async function listarEquiposPush() { await espera(); return equiposPush().map(e => ({ ...e })) }
+export async function quitarEquipoPush(id) { await espera(); EQUIPOS_PUSH = equiposPush().filter(e => e.id !== id) }
+
 export async function contarAvisos({ hoy }) {
   await espera()
   const turnos = todosLosTurnos()

@@ -39,7 +39,15 @@ export default function Modal({
       else if (!e.shiftKey && actual === ultimo) { e.preventDefault(); primero.focus() }
     }
     nodo.addEventListener('keydown', alTeclear)
+    // Si se quita de la pantalla el botón que tenía el foco (p. ej. el renglón que se acaba de borrar), el foco
+    // caería a la página de atrás y el modal dejaría de oír Escape y Tab: se regresa al modal.
+    const vigia = new MutationObserver(() => {
+      const actual = document.activeElement
+      if (nodo.isConnected && (!actual || actual === document.body)) nodo.focus()
+    })
+    vigia.observe(nodo, { childList: true, subtree: true })
     return () => {
+      vigia.disconnect()
       nodo.removeEventListener('keydown', alTeclear)
       if (previo instanceof HTMLElement && document.contains(previo)) previo.focus()
     }

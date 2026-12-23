@@ -78,7 +78,7 @@ export function useNotificacionesSistema(avisos, listo = true) {
   const desactivar = useCallback(() => {
     setActivas(false)
     setConPush(false)
-    olvidarEsteEquipo()
+    return olvidarEsteEquipo()
   }, [setActivas])
 
   return { activas: activas && permiso === 'granted', conPush, permiso, activar, desactivar }
