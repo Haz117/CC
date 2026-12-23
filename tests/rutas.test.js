@@ -77,3 +77,22 @@ test('estadoChequeo y resumenChequeos: la falla crítica va en rojo; sin chequeo
     jornada({ chequeo_resultado: 'BIEN' }), jornada({ chequeo_resultado: null }), jornada({}),
   ]), { criticos: 1, conFallas: 1, sinChequeo: 2 })
 })
+
+test('sinSenal y alertasRuta: más de 2 h sin ubicación en ruta; las de más de 18 h cuentan como sin cerrar', async () => {
+  const { sinSenal, alertasRuta } = await import('../src/lib/calculos.js')
+  const ahora = Date.parse('2026-12-23T18:00:00Z')
+  const h = (horas) => new Date(ahora - horas * 3600000).toISOString()
+  const reciente = { estado: 'EN_RUTA', salida: h(5), ultima_ubicacion_en: h(0.5) }
+  const callado  = { estado: 'EN_RUTA', salida: h(5), ultima_ubicacion_en: h(3) }
+  const nunca    = { estado: 'EN_RUTA', salida: h(2.5), ultima_ubicacion_en: null }
+  const recien   = { estado: 'EN_RUTA', salida: h(1), ultima_ubicacion_en: null }
+  const olvidada = { estado: 'EN_RUTA', salida: h(20), ultima_ubicacion_en: h(19) }
+  const cerrada  = { estado: 'CERRADA', salida: h(10), ultima_ubicacion_en: h(9) }
+  assert.equal(sinSenal(reciente, ahora), false)
+  assert.equal(sinSenal(callado, ahora), true)
+  assert.equal(sinSenal(nunca, ahora), true, 'salió hace 2.5 h y nunca mandó ubicación')
+  assert.equal(sinSenal(recien, ahora), false, 'acaba de salir')
+  assert.equal(sinSenal(olvidada, ahora), false, 'esa ya es "sin cerrar", no "sin señal"')
+  assert.equal(sinSenal(cerrada, ahora), false)
+  assert.deepEqual(alertasRuta([reciente, callado, nunca, recien, olvidada, cerrada], ahora), { sinSenal: 2, sinCerrar: 1 })
+})

@@ -2,7 +2,7 @@
 import { useNavigate, useLocation } from 'react-router-dom'
 import {
   Menu, Search, Bell, ChevronDown, RefreshCw, LogOut,
-  User, KeyRound, ClipboardList, BellOff,
+  User, KeyRound, ClipboardList, BellOff, BellRing,
 } from 'lucide-react'
 import CambiarContrasena from './CambiarContrasena'
 import { useAuth } from '../auth/contexto'
@@ -20,7 +20,7 @@ const notifStyle = {
 }
 
 /* ═══════════════════════════════════════════════════════════ */
-export default function Header({ onMenuClick, onOpenPalette, avisos = [] }) {
+export default function Header({ onMenuClick, onOpenPalette, avisos = [], notificaciones }) {
   const navigate   = useNavigate()
   const location   = useLocation()
   const { perfil, cerrarSesion } = useAuth()
@@ -201,6 +201,7 @@ export default function Header({ onMenuClick, onOpenPalette, avisos = [] }) {
                     </div>
                   )}
                 </div>
+                <AvisarEnEsteEquipo notificaciones={notificaciones} />
               </div>
             </>
           )}
@@ -299,5 +300,29 @@ export default function Header({ onMenuClick, onOpenPalette, avisos = [] }) {
 
       {cambiarClave && <CambiarContrasena onClose={() => setCambiarClave(false)} />}
     </header>
+  )
+}
+
+/* Pie del menú de avisos: activar las notificaciones del sistema en este equipo. */
+function AvisarEnEsteEquipo({ notificaciones }) {
+  if (!notificaciones || notificaciones.permiso === 'unsupported') return null
+  const { activas, permiso, activar, desactivar } = notificaciones
+  return (
+    <div className="px-4 py-3 flex items-center gap-3" style={{ borderTop: '1px solid #F2F3F5', background: '#FAFBFC' }}>
+      <BellRing className="w-4 h-4 flex-shrink-0" style={{ color: activas ? '#047857' : '#627080' }} aria-hidden="true" />
+      <p className="flex-1 text-[0.6875rem] leading-snug" style={{ color: '#627080' }}>
+        {permiso === 'denied'
+          ? 'El navegador bloqueó las notificaciones. Actívalas en el candado junto a la dirección.'
+          : activas
+            ? 'Te avisamos de lo urgente aunque el panel esté minimizado.'
+            : 'Recibe lo urgente como notificación aunque el panel esté minimizado.'}
+      </p>
+      {permiso !== 'denied' && (
+        <button type="button" role="menuitem" onClick={activas ? desactivar : activar}
+          className="text-xs font-bold flex-shrink-0 py-1" style={{ color: '#C2410C' }}>
+          {activas ? 'Desactivar' : 'Activar'}
+        </button>
+      )}
+    </div>
   )
 }

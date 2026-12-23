@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase'
 import { esDemo, demo, filas, aErrorDatos } from './fuente'
+import { alertasRuta } from '../lib/calculos'
 
 // Clave y valor globales (ej. alerta.dias_sin_venta = 30).
 export async function listarConfiguracion() {
@@ -39,5 +40,9 @@ export async function contarAvisos({ hoy }) {
     contar(supabase.from('ruta_envios').select('id', cabeza).eq('estado', 'ERROR')),
     contar(supabase.from('chequeos').select('id', cabeza).eq('resultado', 'FALLA_CRITICA').gte('fecha', hoy)),
   ])
-  return { ordenesPendientes, canceladasHoy, cortesConDiferencia, cajasAbiertas, enviosConError, chequeosCriticos }
+  // Camiones en ruta sin señal o sin cerrar: pocas filas (solo las abiertas); si no hay tablas, sin aviso
+  const { data: abiertas } = await supabase.from('v_ruta_jornadas')
+    .select('estado, salida, ultima_ubicacion_en').eq('estado', 'EN_RUTA')
+  const { sinSenal, sinCerrar } = alertasRuta(abiertas ?? [])
+  return { ordenesPendientes, canceladasHoy, cortesConDiferencia, cajasAbiertas, enviosConError, chequeosCriticos, sinSenal, sinCerrar }
 }

@@ -133,7 +133,7 @@ export const RUTINA = [
   {
     momento: 'Durante el día',
     tareas: [
-      'Rutas → Jornadas: el mapa muestra dónde va cada camión. «Sin señal» es normal en la sierra; la app sube todo al volver la señal.',
+      'Rutas → Jornadas: el mapa muestra dónde va cada camión. Unos minutos sin señal es normal en la sierra; si pasa de 2 horas, la campana te avisa para que llames al chofer.',
       'Si aparece «Envíos con error», ábrelo: dice qué falta. Corrígelo y toca reintentar.',
       'Cajas: diferencias de efectivo de las sucursales.',
     ],
@@ -142,14 +142,14 @@ export const RUTINA = [
     momento: 'Al cierre',
     tareas: [
       'Rutas → Jornadas: revisa que cada camión cerró. «A cargo» es el efectivo que faltó entregar.',
-      'Abre la jornada para ver ventas, mermas, lo que sobró y el kilometraje.',
+      'Abre la jornada para ver ventas, mermas, lo que sobró y el kilometraje. «Exportar a Excel» descarga el cierre de todos los camiones.',
       'Cajas: que todas las cajas hayan hecho su corte.',
     ],
   },
   {
     momento: 'Cada semana',
     tareas: [
-      'Reportes: ventas, mermas, métodos de pago y cortes. Se pueden imprimir.',
+      'Reportes: ventas, mermas, métodos de pago y cortes. Cada uno se imprime o se exporta a Excel.',
       'Sucursales: avance contra la meta del mes.',
       'Rutas → Vehículos: kilometraje y último chequeo de cada camión para programar mantenimiento.',
     ],
@@ -223,6 +223,25 @@ export const TUTORIALES = [
     ],
   },
   {
+    id: 'notificaciones',
+    titulo: 'Recibir los avisos urgentes en el teléfono o la computadora',
+    pasos: [
+      'Toca la campana de arriba y, al final, «Activar». El navegador te pide permiso: acepta.',
+      'Desde ahí, lo urgente (falla crítica en un chequeo, un camión sin señal, envíos con error, cortes con diferencia) te llega como notificación aunque el panel esté minimizado o en otra pestaña.',
+      'Al tocar la notificación se abre la pantalla del aviso.',
+      'En el teléfono conviene instalar el panel como app («Agregar a la pantalla de inicio») y dejarlo abierto en segundo plano. Con el panel cerrado del todo no llegan.',
+    ],
+  },
+  {
+    id: 'sin-senal',
+    titulo: 'Un camión lleva horas sin señal',
+    pasos: [
+      'La campana avisa cuando un camión en ruta pasa más de 2 horas sin mandar su ubicación.',
+      'Llama al chofer: puede ser solo la sierra, el teléfono sin pila o la app cerrada. Las ventas no se pierden: la app las sube al volver la señal.',
+      'Si una jornada sigue abierta desde ayer, también aparece en la campana: hay que cerrarla en el teléfono.',
+    ],
+  },
+  {
     id: 'nueva-caja',
     titulo: 'Conectar una caja nueva en una sucursal',
     pasos: [
@@ -260,6 +279,7 @@ export const GLOSARIO = [
   ['Merma', 'Producto que se echó a perder o se dañó. Se descuenta del inventario con su costo.'],
   ['Terminal', 'El número de 4 caracteres que identifica cada teléfono; va dentro de los folios.'],
   ['Envío con error', 'Algo que mandó un teléfono y no se pudo registrar. Queda guardado para reintentarlo.'],
+  ['Sin señal', 'Un camión en ruta que lleva más de 2 horas sin mandar su ubicación. La campana lo avisa.'],
 ]
 
 /* ── Ayuda de cada pantalla (botón «¿Cómo se usa?» del encabezado) ──
@@ -303,7 +323,7 @@ export const AYUDA = {
       'Chequeo: los puntos que el chofer revisa antes de salir y si una falla crítica impide salir.',
       '«Envíos con error» aparece solo si algo del teléfono no se pudo registrar: dice qué falta.',
     ],
-    tutoriales: ['cerrar-jornada', 'envio-error', 'cambio-camion', 'telefono-perdido'],
+    tutoriales: ['cerrar-jornada', 'sin-senal', 'envio-error', 'cambio-camion', 'telefono-perdido', 'notificaciones'],
     seccion: 'primeros-pasos',
   },
   '/distribuidores': {
@@ -332,7 +352,7 @@ export const AYUDA = {
   '/reportes': {
     puntos: [
       'Elige el reporte (ventas, cortes, inventario, mermas, métodos de pago o crédito) y el periodo.',
-      'Cada reporte se puede imprimir (o guardar como PDF desde la ventana de impresión).',
+      'Cada reporte se imprime (o se guarda como PDF) y su tabla se exporta a Excel con «Exportar CSV».',
     ],
     seccion: 'tu-dia',
   },

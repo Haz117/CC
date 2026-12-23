@@ -3,6 +3,7 @@
    mayúsculas) y respetan la misma regla de la base: un supervisor o cajero solo ve su sucursal.
    Nunca se mezclan con datos reales. */
 import { diaLocal, inicioDelDia, sumarDias } from '../utils/fmt.js'
+import { alertasRuta } from '../lib/calculos.js'
 
 export const PERFIL_DEMO = { tipo: 'USUARIO', id: 'usr-carlos', nombre: 'Carlos Mendoza', rol: 'ADMINISTRADOR', sucursal_id: 'suc-almacen', sucursal: 'Almacén Central', es_almacen: true }
 
@@ -412,6 +413,7 @@ export async function contarAvisos({ hoy }) {
     cajasAbiertas:       turnos.filter(t => t.estado === 'ABIERTO').length,
     enviosConError:      ENVIOS_CON_ERROR.length,
     chequeosCriticos:    jornadasRuta().filter(j => j._chequeo?.resultado === 'FALLA_CRITICA' && j._chequeo.fecha >= hoy).length,
+    ...alertasRuta(jornadasRuta()),
   }
 }
 

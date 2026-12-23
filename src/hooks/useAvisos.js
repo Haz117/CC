@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import { AlertTriangle, Info, PackageSearch, XCircle, ClipboardX, CloudOff } from 'lucide-react'
+import { useEffect, useMemo } from 'react'
+import { AlertTriangle, Info, PackageSearch, XCircle, ClipboardX, CloudOff, SignalZero, Clock } from 'lucide-react'
 import { useConsulta } from './useConsulta'
 import { useAuth } from '../auth/contexto'
 import { contarAvisos } from '../api/sistema'
@@ -11,18 +11,32 @@ const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
 // así que se actualizan solos cuando una caja sube una venta, un corte o un pedido.
 export function useAvisos() {
   const { perfil } = useAuth()
-  const { datos } = useConsulta(
+  const { datos, recargar } = useConsulta(
     () => contarAvisos({ hoy: inicioDelDia().toISOString() }),
     [perfil.id],
     { enVivo: ['ventas', 'turnos_caja', 'ordenes_reabastecimiento', 'ruta_envios'] },
   )
+  // "Sin señal" es justo que NO llega nada: no lo dispara el tiempo real, así que se revisa cada 5 min.
+  useEffect(() => {
+    const t = setInterval(recargar, 5 * 60000)
+    return () => clearInterval(t)
+  }, [recargar])
 
   return useMemo(() => {
     const c = datos ?? {}
+    const rojosRuta = (c.chequeosCriticos || 0) + (c.enviosConError || 0) + (c.sinSenal || 0)
     const lista = [
       c.chequeosCriticos > 0 && {
         id: 'chequeos', tipo: 'error', Icon: ClipboardX, path: '/rutas',
         texto: `${plural(c.chequeosCriticos, 'camión salió', 'camiones salieron')} hoy con una falla crítica en el chequeo`,
+      },
+      c.sinSenal > 0 && {
+        id: 'sin-senal', tipo: 'error', Icon: SignalZero, path: '/rutas',
+        texto: `${plural(c.sinSenal, 'camión lleva', 'camiones llevan')} más de 2 horas sin mandar su ubicación: llama al chofer`,
+      },
+      c.sinCerrar > 0 && {
+        id: 'sin-cerrar', tipo: 'aviso', Icon: Clock, path: '/rutas',
+        texto: `${plural(c.sinCerrar, 'jornada sigue abierta', 'jornadas siguen abiertas')} desde ayer: alguien tiene que cerrarla`,
       },
       c.enviosConError > 0 && {
         id: 'envios', tipo: 'error', Icon: CloudOff, path: '/rutas',
@@ -48,11 +62,12 @@ export function useAvisos() {
 
     return {
       lista,
+      listo: datos !== undefined,   // ya llegaron los conteos (antes, la lista vacía no significa "sin avisos")
       // Globo de cada página del menú
       globos: {
         '/inventario': c.ordenesPendientes > 0 ? { n: c.ordenesPendientes, rojo: true } : null,
         '/cajas':      c.cajasAbiertas > 0 ? { n: c.cajasAbiertas } : null,
-        '/rutas':      (c.chequeosCriticos || 0) + (c.enviosConError || 0) > 0 ? { n: (c.chequeosCriticos || 0) + (c.enviosConError || 0), rojo: true } : null,
+        '/rutas':      rojosRuta > 0 ? { n: rojosRuta, rojo: true } : null,
       },
     }
   }, [datos])

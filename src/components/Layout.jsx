@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, lazy, Suspense } from 'react'
 import { useLocation } from 'react-router-dom'
 import { FlaskConical } from 'lucide-react'
 import Sidebar from './Sidebar'
@@ -6,10 +6,14 @@ import Header from './Header'
 import BottomNav from './BottomNav'
 import ScrollToTop from './ScrollToTop'
 import CommandPalette from './CommandPalette'
-import Bienvenida from './Bienvenida'
 import { useAuth } from '../auth/contexto'
 import { useAvisos } from '../hooks/useAvisos'
+import { useNotificacionesSistema } from '../hooks/useNotificacionesSistema'
 import { tituloDe } from '../lib/navegacion'
+
+// La bienvenida (con sus animaciones) se ve una sola vez: solo se descarga si todavía no se vio.
+const Bienvenida = lazy(() => import('./Bienvenida'))
+const bienvenidaPendiente = () => { try { return localStorage.getItem('guia:bienvenida-vista') !== 'true' } catch { return false } }
 
 export default function Layout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -17,6 +21,7 @@ export default function Layout({ children }) {
   const location = useLocation()
   const { modoDemo } = useAuth()
   const avisos = useAvisos()
+  const notificaciones = useNotificacionesSistema(avisos.lista, avisos.listo)
 
   useEffect(() => {
     document.title = `${tituloDe(location.pathname) || 'Inicio'} · Cremerías Admin`
@@ -54,6 +59,7 @@ export default function Layout({ children }) {
       <div className="flex-1 min-w-0 flex flex-col overflow-hidden xl:pl-72">
         <Header
           avisos={avisos.lista}
+          notificaciones={notificaciones}
           onOpenPalette={() => setPaletteOpen(true)}
           onMenuClick={() => setMenuOpen(o => !o)}
         />
@@ -73,7 +79,7 @@ export default function Layout({ children }) {
           </div>
         </main>
       </div>
-      <Bienvenida />
+      {bienvenidaPendiente() && <Suspense fallback={null}><Bienvenida /></Suspense>}
 
       <BottomNav onMoreClick={() => setMenuOpen(o => !o)} globos={avisos.globos} />
       <ScrollToTop />

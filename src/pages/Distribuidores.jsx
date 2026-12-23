@@ -15,6 +15,8 @@ import ModalFooter from '../components/ModalFooter'
 import FormField from '../components/FormField'
 import ConfirmDialog from '../components/ConfirmDialog'
 import EmptyState from '../components/EmptyState'
+import BotonExportar from '../components/BotonExportar'
+import { downloadCSV } from '../utils/csv'
 import { SkeletonTableRows } from '../components/Skeleton'
 import { useConsulta } from '../hooks/useConsulta'
 import { usePeriodo } from '../hooks/usePeriodo'
@@ -158,6 +160,17 @@ export default function Distribuidores() {
   const error = personal.error || jornadas.error
   const estadoKpi = personal.cargando || jornadas.cargando ? 'cargando' : personal.datos === undefined || jornadas.datos === undefined ? 'error' : null
 
+  // Lo que se ve (con filtro y búsqueda) a Excel, con lo de cada quien en el periodo elegido
+  const exportar = () => downloadCSV(filas.map(p => {
+    const st = porChofer.get(p.usuario_id)
+    return {
+      nombre: p.usuario?.nombre_completo ?? '', usuario: p.usuario?.usuario ?? '', papel: etiquetaRolRuta(p.rol_ruta),
+      ruta: nombreRuta(p.sucursal_id), acceso: p.activo ? 'Activo' : 'Sin acceso',
+      jornadas: st?.jornadas ?? 0, vendido: ((st?.vendido ?? 0) / 100).toFixed(2),
+      merma: ((st?.merma ?? 0) / 100).toFixed(2), a_cargo: ((st?.aCargo ?? 0) / 100).toFixed(2),
+    }
+  }), `personal_ruta_${dateFrom}_${dateTo}`)
+
   const quitar = async () => {
     const p = quitando
     setQuitando(null)
@@ -201,12 +214,15 @@ export default function Distribuidores() {
               <span className="section-head-text"><strong>Personal de ruta</strong></span>
               <span style={{ fontSize: '.75rem', color: '#627080' }}>{rangoCorto(dateFrom, dateTo)}</span>
             </div>
-            <Segmentado
-              opciones={[{ valor: 'TODOS', texto: 'Todos' }, ...ORDEN_ROL.map(x => ({ valor: x, texto: etiquetaRolRuta(x) }))]}
-              value={rol}
-              onChange={setRol}
-              etiqueta="Filtrar por rol"
-            />
+            <div className="flex items-center gap-2 flex-wrap">
+              <Segmentado
+                opciones={[{ valor: 'TODOS', texto: 'Todos' }, ...ORDEN_ROL.map(x => ({ valor: x, texto: etiquetaRolRuta(x) }))]}
+                value={rol}
+                onChange={setRol}
+                etiqueta="Filtrar por rol"
+              />
+              <BotonExportar disabled={!filas.length} onClick={exportar} />
+            </div>
           </div>
           {/* Celular: un renglón por persona; al tocarlo se edita (y desde ahí se quita el acceso) */}
           <ul className="sm:hidden lista-movil">

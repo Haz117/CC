@@ -33,7 +33,23 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // Al tocar una notificación del sistema, abre la pantalla del aviso (public/sw-notificaciones.js)
+        importScripts: ['sw-notificaciones.js'],
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        // React y Supabase casi nunca cambian: en archivos aparte, el navegador (y la PWA) los
+        // conserva entre publicaciones y solo vuelve a bajar el código de la app.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          if (/[\\/](react|react-dom|scheduler|react-router|react-router-dom)[\\/]/.test(id)) return 'react'
+          if (/[\\/]@supabase[\\/]/.test(id)) return 'supabase'
+          return undefined
+        },
+      },
+    },
+  },
 })

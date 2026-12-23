@@ -309,6 +309,22 @@ export function sinUbicacionReciente(jornada, ahora = Date.now()) {
   return ahora - new Date(jornada.ultima_ubicacion_en).getTime() > MINUTOS_SIN_UBICACION * 60000
 }
 
+// Para la campana: en ruta y más de 2 h sin mandar ubicación (o sin ninguna desde que salió).
+// En la sierra 15 min sin señal es normal; 2 h ya merece una llamada al chofer.
+export const HORAS_SIN_SENAL = 2
+export function sinSenal(jornada, ahora = Date.now()) {
+  if (!enRuta(jornada) || sinCerrar(jornada, ahora)) return false
+  const ultimo = jornada.ultima_ubicacion_en ?? jornada.salida
+  return Boolean(ultimo) && ahora - new Date(ultimo).getTime() > HORAS_SIN_SENAL * 3600000
+}
+
+export function alertasRuta(jornadas, ahora = Date.now()) {
+  return {
+    sinSenal: jornadas.filter(j => sinSenal(j, ahora)).length,
+    sinCerrar: jornadas.filter(j => sinCerrar(j, ahora)).length,
+  }
+}
+
 // Con qué se entregó el efectivo, si el almacén lo contó billete por billete en el teléfono:
 // "3 de $500, 1 de $200, monedas $15.50". Si lo escribió de un jalón no hay desglose.
 export function textoDesglose(desglose) {

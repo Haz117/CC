@@ -11,6 +11,8 @@ import FiltroPeriodo from '../components/FiltroPeriodo'
 import Selector from '../components/Selector'
 import Segmentado from '../components/Segmentado'
 import AvisoPrimerosPasos from '../components/AvisoPrimerosPasos'
+import BotonExportar from '../components/BotonExportar'
+import { downloadCSV } from '../utils/csv'
 import Badge from '../components/Badge'
 import Estado from '../components/Estado'
 import Modal from '../components/Modal'
@@ -353,6 +355,23 @@ function EnviosConError() {
 }
 
 /* ── Jornadas: camiones del periodo, en el mapa y en la tabla ──── */
+const dinero = (centavos) => centavos == null ? '' : (centavos / 100).toFixed(2)
+
+// Cierre de cada camión a Excel: lo que se revisa al final del día o de la semana.
+function exportarJornadas(jornadas, ahora, archivo) {
+  downloadCSV(jornadas.map(j => ({
+    ruta: j.ruta ?? '', vehiculo: j.vehiculo ?? '', chofer: j.chofer ?? '',
+    salida: j.salida ? fechaHora(j.salida) : '', cierre: j.cierre ? fechaHora(j.cierre) : '',
+    estado: estadoDe(j, ahora).label, chequeo: estadoChequeo(j).label, fallas_chequeo: j.chequeo_fallas ?? '',
+    km_salida: j.km_salida ?? '', km_cierre: j.km_cierre ?? '',
+    km_recorridos: j.km_salida != null && j.km_cierre != null ? j.km_cierre - j.km_salida : '',
+    ventas: j.ventas ?? 0, canceladas: j.canceladas ?? 0, vendido: dinero(j.vendido_centavos),
+    fondo: dinero(j.fondo_centavos), efectivo_esperado: dinero(j.efectivo_esperado_centavos),
+    efectivo_contado: dinero(j.efectivo_contado_centavos), a_cargo_chofer: dinero(j.a_cargo_centavos),
+    diferencia: dinero(j.diferencia_centavos), mermas: j.mermas ?? 0, merma: dinero(j.merma_centavos),
+  })), archivo)
+}
+
 function Jornadas({ rutas, cargandoRutas }) {
   const navigate = useNavigate()
   const periodo = usePeriodo('hoy', 'rutas')
@@ -429,6 +448,7 @@ function Jornadas({ rutas, cargandoRutas }) {
                   <span className="section-head-text"><strong>Jornadas</strong></span>
                   <span style={{ fontSize: '.75rem', color: '#627080' }}>{rangoCorto(dateFrom, dateTo)}</span>
                 </div>
+                <BotonExportar onClick={() => exportarJornadas(jornadas, ahora, `jornadas_${dateFrom}_${dateTo}`)} />
               </div>
 
               <ul className="sm:hidden lista-movil">
