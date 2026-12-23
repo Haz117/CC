@@ -26,8 +26,13 @@ export async function suscribirEsteEquipo() {
 }
 
 // Deja de mandar avisos a este equipo (en la base y en el navegador). No falla si ya no estaba.
-export async function olvidarEsteEquipo() {
-  if (!soportaPush()) return
+// Espera como mucho 3 s: sin internet no debe detener el cierre de sesión.
+export function olvidarEsteEquipo() {
+  if (!soportaPush()) return Promise.resolve()
+  return Promise.race([olvidar(), new Promise(listo => setTimeout(listo, 3000))])
+}
+
+async function olvidar() {
   try {
     const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription()
     if (!sub) return
