@@ -236,18 +236,7 @@ function DetalleJornada({ jornada, onClose }) {
       }
     >
       <div className="p-6 space-y-4">
-        <div className="grid grid-cols-3 gap-3">
-          <InfoCell label="Chofer" value={jornada.chofer ?? '—'} center />
-          <InfoCell label="Salió" value={hora(jornada.salida)} center />
-          <InfoCell label="Cerró" value={cerrada ? hora(jornada.cierre) : '—'} center />
-          <InfoCell label="Fondo" value={pesos(jornada.fondo_centavos)} center />
-          <InfoCell label="Vendido" value={pesos(jornada.vendido_centavos)} center bold />
-          <InfoCell label="Ventas" value={`${jornada.ventas}${jornada.canceladas ? ` · ${jornada.canceladas} canc.` : ''}`} center />
-          <InfoCell label="Km al salir" value={kilometros(jornada.km_salida)} center />
-          <InfoCell label="Km al cerrar" value={kilometros(jornada.km_cierre)} center />
-          <InfoCell label="Recorrió" value={recorridoKm != null ? kilometros(recorridoKm) : '—'} center />
-        </div>
-
+        {/* Lo primero que se busca al revisar un cierre: si el chofer entregó completo */}
         {cerrada && (
           <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid #E8EBEF' }}>
             {[
@@ -271,6 +260,18 @@ function DetalleJornada({ jornada, onClose }) {
             </div>
           </div>
         )}
+
+        <div className="grid grid-cols-3 gap-3">
+          <InfoCell label="Chofer" value={jornada.chofer ?? '—'} center />
+          <InfoCell label="Salió" value={hora(jornada.salida)} center />
+          <InfoCell label="Cerró" value={cerrada ? hora(jornada.cierre) : '—'} center />
+          <InfoCell label="Fondo" value={pesos(jornada.fondo_centavos)} center />
+          <InfoCell label="Vendido" value={pesos(jornada.vendido_centavos)} center bold />
+          <InfoCell label="Ventas" value={`${jornada.ventas}${jornada.canceladas ? ` · ${jornada.canceladas} canc.` : ''}`} center />
+          <InfoCell label="Km al salir" value={kilometros(jornada.km_salida)} center />
+          <InfoCell label="Km al cerrar" value={kilometros(jornada.km_cierre)} center />
+          <InfoCell label="Recorrió" value={recorridoKm != null ? kilometros(recorridoKm) : '—'} center />
+        </div>
 
         <ChequeoJornada jornada={jornada} />
 
@@ -481,7 +482,7 @@ function Jornadas({ rutas, cargandoRutas }) {
                   const chq = estadoChequeo(j)
                   return (
                     <li key={j.jornada_id}>
-                      <button type="button" onClick={() => setDetalle(j)} className="lista-movil-fila" aria-label={`Ver jornada de ${j.ruta}, ${j.chofer ?? ''}`}>
+                      <button type="button" onClick={() => setDetalle(j)} className="lista-movil-fila" aria-label={`Ver jornada de ${j.ruta}, ${j.chofer ?? ''}: ${est.label}, vendido ${pesos(j.vendido_centavos)}${j.a_cargo_centavos > 0 ? `, debe ${pesos(j.a_cargo_centavos)}` : ''}${chq.normal ? '' : `, ${chq.label}`}`}>
                         <span className="flex items-center justify-between gap-3">
                           <span className="text-sm font-semibold truncate" style={{ color: '#263442' }}>{j.ruta} · {j.chofer ?? '—'}</span>
                           <span className="text-sm font-semibold flex-shrink-0" style={{ color: '#263442', fontVariantNumeric: 'tabular-nums' }}>{pesos(j.vendido_centavos)}</span>
@@ -491,7 +492,12 @@ function Jornadas({ rutas, cargandoRutas }) {
                           <Estado label={est.label} color={est.color} normal={est.normal} />
                           <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#D4DDE6' }} aria-hidden="true" />
                         </span>
-                        {!chq.normal && <span className="block mt-1"><Badge label={chq.label} color={chq.color} /></span>}
+                        {(!chq.normal || j.a_cargo_centavos > 0) && (
+                          <span className="flex flex-wrap gap-1.5 mt-1">
+                            {j.a_cargo_centavos > 0 && <Badge label={`Debe ${pesos(j.a_cargo_centavos)}`} color="red" />}
+                            {!chq.normal && <Badge label={chq.label} color={chq.color} />}
+                          </span>
+                        )}
                       </button>
                     </li>
                   )

@@ -5,6 +5,20 @@ import { cerrarCanales } from '../lib/tiempoReal'
 import { fijarDemo, esDemo, limpiarCache, demo } from '../api/fuente'
 import { olvidarEsteEquipo } from '../api/push'
 import { esAdmin } from '../lib/navegacion'
+import { fijarDueno, borrarCopias } from '../lib/copiaLocal'
+
+// El último perfil validado, para poder abrir el panel sin señal (solo el de la sesión guardada en
+// este equipo; se borra al cerrar sesión). Al volver la conexión se valida de nuevo contra la base.
+const PERFIL_GUARDADO = 'perfil-sin-conexion'
+const guardarPerfil = (id, perfil) => { try { localStorage.setItem(PERFIL_GUARDADO, JSON.stringify({ id, perfil })) } catch { /* sin almacenamiento */ } }
+const perfilGuardado = (id) => {
+  try {
+    const g = JSON.parse(localStorage.getItem(PERFIL_GUARDADO))
+    return g?.id === id ? g.perfil : null
+  } catch { return null }
+}
+const olvidarPerfil = () => { try { localStorage.removeItem(PERFIL_GUARDADO) } catch { /* sin almacenamiento */ } }
+const esFaltaDeRed = (error) => /conectar con el servidor/i.test(error?.message || '') || navigator.onLine === false
 
 const SIN_USUARIO = 'Sin acceso: tu cuenta no está ligada a un usuario activo. Pide a un administrador que la vincule.'
 const ES_CAJA     = 'Sin acceso: esta es la cuenta de una caja de escritorio y no puede entrar a la app web.'
@@ -46,6 +60,7 @@ export default function AuthProvider({ children }) {
   const [recuperando, setRecuperando] = useState(false)
   const cuenta  = useRef(null) // id de Auth cuyo perfil ya está validado
   const enCurso = useRef(null)
+  const entrarRef = useRef(null)
 
   const salir = useCallback(() => {
     cuenta.current = null
@@ -54,6 +69,8 @@ export default function AuthProvider({ children }) {
     setEstado('fuera')
     limpiarCache()
     cerrarCanales()
+    olvidarPerfil()
+    borrarCopias().catch(() => {})
   }, [])
 
   // Valida la sesión contra mi_perfil(). Si la cuenta no puede entrar, cierra la sesión.
@@ -65,6 +82,8 @@ export default function AuthProvider({ children }) {
         const nuevo = { ...(await consultarPerfil()), correo: sesion.user.email }
         if (cuenta.current !== sesion.user.id) limpiarCache()
         cuenta.current = sesion.user.id
+        fijarDueno(sesion.user.id)
+        guardarPerfil(sesion.user.id, nuevo)
         // En las revalidaciones el perfil casi nunca cambia: se conserva el objeto para no repintar todo.
         setPerfil(previo => (previo && JSON.stringify(previo) === JSON.stringify(nuevo) ? previo : nuevo))
         setAviso(null)
@@ -73,6 +92,16 @@ export default function AuthProvider({ children }) {
         if (error instanceof AccesoDenegado) {
           setAviso(error.message)
           await supabase.auth.signOut()
+        } else if (cuenta.current === null && esFaltaDeRed(error) && perfilGuardado(sesion.user.id)) {
+          // Sin señal al abrir: se entra con el último perfil validado y las copias del equipo
+          cuenta.current = sesion.user.id
+          fijarDueno(sesion.user.id)
+          setPerfil(perfilGuardado(sesion.user.id))
+          setAviso(null)
+          setEstado('dentro')
+          // Al volver la señal se valida de nuevo (si le quitaron el acceso, aquí se cierra la sesión)
+          window.addEventListener('online', () => { cuenta.current = null; entrarRef.current?.(sesion).catch(() => {}) }, { once: true })
+          return
         } else if (cuenta.current === null) {
           setAviso(error.message)
           setEstado('fuera')
@@ -86,6 +115,7 @@ export default function AuthProvider({ children }) {
     enCurso.current = { id: sesion.user.id, promesa }
     return promesa
   }, [])
+  useEffect(() => { entrarRef.current = entrar }, [entrar])
 
   useEffect(() => {
     if (!supabase) return
