@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Building2, Monitor, Users, Package,
-  ShoppingCart, Truck, Map, ShoppingBag, BarChart3, Settings, Smartphone,
+  ShoppingCart, Truck, Map, ShoppingBag, BarChart3, Settings, Smartphone, BookOpen,
 } from 'lucide-react'
 
 // Roles de las personas en la base: los usan las cajas. A la app web solo entra el administrador.
@@ -27,6 +27,7 @@ const TODAS = [
   { path: '/usuarios',       label: 'Usuarios',                          icon: Users,           grupo: 'Recursos' },
   { path: '/reportes',       label: 'Reportes',                          icon: BarChart3,       grupo: 'Sistema' },
   { path: '/configuracion',  label: 'Configuración',   corto: 'Ajustes', icon: Settings,        grupo: 'Sistema' },
+  { path: '/guia',           label: 'Guía',                              icon: BookOpen,        grupo: 'Sistema' },
 ]
 
 // Los módulos con datos de ejemplo (Compras) quedan fuera del menú, la búsqueda y las rutas hasta

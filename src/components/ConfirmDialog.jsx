@@ -49,7 +49,7 @@ export default function ConfirmDialog({
             </div>
           </div>
 
-          <h3 id={idTitulo} className="text-base font-bold mb-2 tracking-tight" style={{ color: '#263442' }}>{title}</h3>
+          <h2 id={idTitulo} className="text-base font-bold mb-2 tracking-tight" style={{ color: '#263442' }}>{title}</h2>
           <p id={idMensaje} className="text-sm leading-relaxed max-w-[260px]" style={{ color: '#627080' }}>{message}</p>
         </div>
 

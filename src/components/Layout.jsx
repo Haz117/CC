@@ -6,6 +6,7 @@ import Header from './Header'
 import BottomNav from './BottomNav'
 import ScrollToTop from './ScrollToTop'
 import CommandPalette from './CommandPalette'
+import Bienvenida from './Bienvenida'
 import { useAuth } from '../auth/contexto'
 import { useAvisos } from '../hooks/useAvisos'
 import { tituloDe } from '../lib/navegacion'
@@ -72,6 +73,7 @@ export default function Layout({ children }) {
           </div>
         </main>
       </div>
+      <Bienvenida />
 
       <BottomNav onMoreClick={() => setMenuOpen(o => !o)} globos={avisos.globos} />
       <ScrollToTop />

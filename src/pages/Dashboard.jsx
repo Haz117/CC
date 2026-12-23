@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import AvisoPrimerosPasos from '../components/AvisoPrimerosPasos'
 import { useNavigate } from 'react-router-dom'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import { Banknote, Truck, CalendarDays, Receipt, Monitor, Target, XCircle, Navigation } from 'lucide-react'
@@ -136,6 +137,8 @@ export default function Dashboard() {
 
   return (
     <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+      <AvisoPrimerosPasos />
 
       {/* ══ HERO DEL PANEL (claro) ════════════════════════════ */}
       <div className="panel-hero">

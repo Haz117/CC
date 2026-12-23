@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react'
 
 const cfg = {
@@ -32,8 +32,16 @@ const cfg = {
   },
 }
 
+// Con acción (p. ej. "Deshacer") el aviso dura más, para alcanzar a tocarla. Con el puntero encima
+// o el foco adentro se pausa: nadie pierde un aviso mientras lo lee.
+const DURACION = 3800
+const DURACION_CON_ACCION = 8000
+
 function ToastItem({ toast, onRemove }) {
   const [phase, setPhase] = useState('enter') // 'enter' | 'alive' | 'exit'
+  const [pausado, setPausado] = useState(false)
+  const restante = useRef(toast.action ? DURACION_CON_ACCION : DURACION)
+  const total = useRef(restante.current)
   const c = cfg[toast.type] || cfg.info
   const { Icon } = c
 
@@ -41,12 +49,18 @@ function ToastItem({ toast, onRemove }) {
     const t1 = requestAnimationFrame(() => {
       requestAnimationFrame(() => setPhase('alive'))
     })
+    return () => cancelAnimationFrame(t1)
+  }, [])
+
+  useEffect(() => {
+    if (pausado) return
+    const inicio = Date.now()
     const t2 = setTimeout(() => {
       setPhase('exit')
       setTimeout(() => onRemove(toast.id), 340)
-    }, 3800)
-    return () => { cancelAnimationFrame(t1); clearTimeout(t2) }
-  }, [toast.id, onRemove])
+    }, restante.current)
+    return () => { clearTimeout(t2); restante.current -= Date.now() - inicio }
+  }, [pausado, toast.id, onRemove])
 
   const dismiss = () => {
     setPhase('exit')
@@ -61,6 +75,10 @@ function ToastItem({ toast, onRemove }) {
 
   return (
     <div
+      onMouseEnter={() => setPausado(true)}
+      onMouseLeave={() => setPausado(false)}
+      onFocus={() => setPausado(true)}
+      onBlur={() => setPausado(false)}
       style={{
         ...style,
         transition: 'opacity .32s cubic-bezier(.16,1,.3,1), transform .32s cubic-bezier(.16,1,.3,1)',
@@ -74,7 +92,7 @@ function ToastItem({ toast, onRemove }) {
         border: '1px solid #E8EBEF',
         borderTop: `2.5px solid ${c.bar}`,
         padding: '14px 14px 14px 16px',
-        width: '360px',
+        width: 'min(360px, calc(100vw - 40px))',
         overflow: 'hidden',
       }}
     >
@@ -130,6 +148,7 @@ function ToastItem({ toast, onRemove }) {
       {/* Dismiss */}
       <button
         onClick={dismiss}
+        aria-label="Cerrar aviso"
         style={{
           flexShrink: 0, width: '24px', height: '24px', borderRadius: '7px',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -137,9 +156,9 @@ function ToastItem({ toast, onRemove }) {
           transition: 'background .15s, color .15s', position: 'relative', zIndex: 1,
         }}
         onMouseEnter={e => { e.currentTarget.style.background = '#F2F3F5'; e.currentTarget.style.color = '#627080' }}
-        onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#D4DDE6' }}
+        onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#627080' }}
       >
-        <X style={{ width: '13px', height: '13px' }} />
+        <X style={{ width: '13px', height: '13px' }} aria-hidden="true" />
       </button>
 
       {/* Progress bar */}
@@ -147,7 +166,8 @@ function ToastItem({ toast, onRemove }) {
         style={{
           position: 'absolute', bottom: 0, left: 0, height: '3px',
           background: c.bar,
-          animation: 'toast-progress 3.8s linear forwards',
+          animation: `toast-progress ${total.current}ms linear forwards`,
+          animationPlayState: pausado ? 'paused' : 'running',
           borderRadius: '0 0 0 16px',
         }}
       />

@@ -296,10 +296,14 @@ export default function Distribuidores() {
             </table>
           </div>
           {personal.datos !== undefined && filas.length === 0 && (
-            <EmptyState
-              icon={(personal.datos ?? []).length ? Users : Truck}
-              title={(personal.datos ?? []).length ? 'Sin resultados' : 'Sin personal de ruta'}
-            />
+            (personal.datos ?? []).length ? (
+              <EmptyState icon={Users} title="Sin resultados" subtitle="Nadie coincide con la búsqueda o el filtro." />
+            ) : (
+              <EmptyState icon={Truck} title="Nadie tiene acceso todavía"
+                subtitle="Da acceso a choferes, encargados y almacenistas: en el teléfono del camión cada quien elige su nombre y entra con su PIN.">
+                <button type="button" className="btn-primary mt-3" onClick={() => setEditando(null)}><Plus className="w-4 h-4" /> Dar el primer acceso</button>
+              </EmptyState>
+            )
           )}
         </div>
       )}

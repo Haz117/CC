@@ -40,7 +40,7 @@ function CodigoQR({ texto, tamano = 168 }) {
   )
 }
 
-function TarjetaApp({ consulta }) {
+function TarjetaApp({ consulta, Titulo = 'h2' }) {
   const { datos: app, cargando, error, recargar } = consulta
   return (
     <div className="card p-6 space-y-5">
@@ -49,7 +49,7 @@ function TarjetaApp({ consulta }) {
           <div className="flex items-center gap-3">
             <Smartphone className="w-6 h-6 flex-shrink-0" style={{ color: '#C2410C' }} aria-hidden="true" />
             <div>
-              <h2 className="font-bold text-lg" style={{ color: '#263442' }}>App de ruta para choferes</h2>
+              <Titulo className="font-bold text-lg" style={{ color: '#263442' }}>App de ruta para choferes</Titulo>
               <p className="text-xs" style={{ color: '#627080' }}>Android · vende sin internet y sube todo al regresar la señal</p>
             </div>
           </div>
@@ -93,7 +93,7 @@ export function DescargaPublica() {
     <main className="min-h-screen p-4 sm:p-8" style={{ background: '#F2F3F5' }}>
       <div className="max-w-2xl mx-auto space-y-4">
         <p className="text-sm font-semibold" style={{ color: '#627080' }}>Cremerías · Descarga para choferes</p>
-        <TarjetaApp consulta={consulta} />
+        <TarjetaApp consulta={consulta} Titulo="h1" />
       </div>
     </main>
   )

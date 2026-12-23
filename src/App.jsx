@@ -26,6 +26,7 @@ const PANTALLAS = {
   '/reportes':       lazy(() => import('./pages/Reportes')),
   '/configuracion':  lazy(() => import('./pages/Configuracion')),
   '/descarga-choferes': lazy(() => import('./pages/DescargaChoferes')),
+  '/guia':           lazy(() => import('./pages/Guia')),
 }
 // Página pública para que los choferes bajen la app: no pide sesión
 const DescargaPublica = lazy(() => import('./pages/DescargaChoferes').then(m => ({ default: m.DescargaPublica })))

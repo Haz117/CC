@@ -1166,6 +1166,11 @@ input[type="checkbox"], input[type="radio"] {
   .segmentado { display: flex; height: 44px; overflow-x: auto; scrollbar-width: none }
   .segmentado::-webkit-scrollbar { display: none }
   .segmentado-opcion { padding: 0 8px; flex-shrink: 0 }
+  /* Pestañas en el encabezado (p. ej. Rutas): a todo el ancho y sin ícono, para que se vean todas */
+  .page-header-acciones { width: 100%; flex-shrink: 1; min-width: 0 }
+  .page-header-acciones > .segmentado { flex: 1 1 100%; min-width: 0 }
+  .page-header-acciones > .segmentado .segmentado-opcion { flex: 1 0 auto; justify-content: center }
+  .page-header-acciones > .segmentado .segmentado-icono { display: none }
   .barra-filtros { flex-direction: column; align-items: stretch }
   .barra-filtros-busqueda { flex: none; min-width: 0 }
 
@@ -1622,4 +1627,56 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none }
   .filtros-sucursales { flex-direction: column; align-items: stretch }
   .filtros-sucursales .segmentado { display: flex }
   .filtros-sucursales .segmentado-opcion { flex: 1 }
+}
+
+/* ── Ilustraciones animadas de la Guía (components/Ilustracion.jsx) ───────── */
+.ilus svg { display:block; width:100%; height:auto }
+.ilus * { transform-box: fill-box; transform-origin: center }
+.ilus-rueda   { animation: ilus-gira 1s linear infinite }
+.ilus-recorre { animation: ilus-recorre 4.8s ease-in-out infinite }
+.ilus-rebota  { animation: ilus-rebota .6s ease-in-out infinite alternate }
+.ilus-camino  { animation: ilus-camino 1s linear infinite }
+.ilus-viento  { animation: ilus-viento 1s ease-in-out infinite }
+.ilus-caja    { animation: ilus-caja 4.8s ease-in-out infinite }
+.ilus-pop     { animation: ilus-pop 4.8s ease-out infinite 1s }
+.ilus-fila    { opacity:0; animation: ilus-aparece 4.8s ease-out infinite }
+.ilus-barra   { transform-origin: bottom; animation: ilus-crece 4.8s ease-out infinite }
+.ilus-pin     { opacity:0; transform-origin: bottom; animation: ilus-pin 5s ease-out infinite }
+.ilus-sigue   { offset-rotate: 0deg; animation: ilus-sigue 5s ease-in-out infinite }
+.ilus-traza   { stroke-dasharray:1; stroke-dashoffset:1; animation: ilus-traza 4.5s ease-out infinite }
+.ilus-parpadeo{ opacity:0; animation: ilus-parpadeo 4.5s steps(1) infinite }
+.ilus-elige   { animation: ilus-elige 4.5s ease-out infinite }
+.ilus-punto   { opacity:0; animation: ilus-aparece 4.5s ease-out infinite }
+.ilus-llave   { animation: ilus-llave 4s ease-in-out infinite }
+.ilus-cuerpo  { animation: ilus-abre-color 4s steps(1) infinite }
+.ilus-arco    { animation: ilus-abre 4s ease-in-out infinite }
+.ilus-baja    { animation: ilus-baja 1.2s ease-in-out infinite }
+.ilus-progreso{ transform-origin: left; animation: ilus-progreso 3s ease-in-out infinite }
+.ilus-onda    { opacity:0; animation: ilus-onda 1.8s ease-out infinite }
+.ilus-laser   { animation: ilus-laser 1.6s ease-in-out infinite alternate }
+
+@keyframes ilus-gira      { to { transform: rotate(360deg) } }
+@keyframes ilus-recorre   { 0%,10% { transform: translateX(0) } 55%,70% { transform: translateX(96px) } 100% { transform: translateX(0) } }
+@keyframes ilus-rebota    { to { transform: translateY(-2px) } }
+@keyframes ilus-camino    { to { stroke-dashoffset: -18 } }
+@keyframes ilus-viento    { 0%,100% { opacity:.2; transform: translateX(4px) } 50% { opacity:1; transform: translateX(-4px) } }
+@keyframes ilus-caja      { 0%,10% { transform: translateX(0); opacity:1 } 30% { transform: translateX(30px) translateY(24px); opacity:0 } 100% { opacity:0 } }
+@keyframes ilus-pop       { 0%,40% { transform: scale(0); opacity:0 } 50% { transform: scale(1.5); opacity:1 } 60%,90% { transform: scale(1); opacity:1 } 100% { opacity:0 } }
+@keyframes ilus-aparece   { 0% { opacity:0; transform: translateY(4px) } 12%,85% { opacity:1; transform: none } 100% { opacity:0 } }
+@keyframes ilus-crece     { 0%,20% { transform: scaleY(.15) } 60%,90% { transform: scaleY(1) } 100% { transform: scaleY(.15) } }
+@keyframes ilus-pin       { 0% { opacity:0; transform: translateY(-8px) scale(.6) } 10%,85% { opacity:1; transform: none } 100% { opacity:0 } }
+@keyframes ilus-sigue     { 0% { offset-distance: 0% } 90%,100% { offset-distance: 100% } }
+@keyframes ilus-traza     { 0% { stroke-dashoffset:1 } 15%,85% { stroke-dashoffset:0 } 100% { stroke-dashoffset:1 } }
+@keyframes ilus-parpadeo  { 0%,40% { opacity:0 } 45% { opacity:1 } 55% { opacity:.2 } 65%,90% { opacity:1 } 100% { opacity:0 } }
+@keyframes ilus-elige     { 0%,10% { transform: scale(1) } 20%,85% { transform: scale(1.45) } 100% { transform: scale(1) } }
+@keyframes ilus-llave     { 0%,10% { transform: translateX(0) } 45%,75% { transform: translateX(58px) } 100% { transform: translateX(0) } }
+@keyframes ilus-abre      { 0%,45% { transform: translateY(0) } 55%,80% { transform: translateY(-4px) } 100% { transform: translateY(0) } }
+@keyframes ilus-abre-color{ 0% { fill:#263442 } 50% { fill:#047857 } 85% { fill:#263442 } }
+@keyframes ilus-baja      { 0%,100% { transform: translateY(-4px) } 50% { transform: translateY(6px) } }
+@keyframes ilus-progreso  { 0% { transform: scaleX(0) } 80%,100% { transform: scaleX(1) } }
+@keyframes ilus-onda      { 0% { opacity:0 } 30% { opacity:1 } 100% { opacity:0 } }
+@keyframes ilus-laser     { from { transform: translateY(0) } to { transform: translateY(40px) } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ilus * { animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important }
 }

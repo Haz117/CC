@@ -16,15 +16,19 @@ export default function Modal({
 }) {
   const titleId = useId()
   const tarjeta = useRef(null)
+  const cerrar = useRef(onClose)
+  useEffect(() => { cerrar.current = onClose })
   const sizes = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg' }
 
   // Al abrir, el foco entra al modal (salvo que un campo de adentro ya lo tenga); Tab da la vuelta
-  // sin salirse y, al cerrar, el foco regresa al botón que lo abrió.
+  // sin salirse; Escape lo cierra y, al cerrar, el foco regresa al botón que lo abrió.
   useEffect(() => {
     const nodo = tarjeta.current
     const previo = document.activeElement
     if (!nodo.contains(previo)) nodo.focus()
     const alTeclear = (e) => {
+      // Solo el modal de hasta arriba recibe la tecla (cada uno se monta aparte en <body>).
+      if (e.key === 'Escape' && cerrar.current) { e.stopPropagation(); cerrar.current(); return }
       if (e.key !== 'Tab') return
       const lista = [...nodo.querySelectorAll(ENFOCABLES)].filter(el => el.offsetParent !== null)
       if (lista.length === 0) return e.preventDefault()
@@ -61,10 +65,10 @@ export default function Modal({
         <div className="modal-header">
           {header ? <div id={titleId}>{header}</div> : (subtitle
             ? <div id={titleId}>
-                <h3 className="font-bold" style={{ color: '#263442' }}>{title}</h3>
+                <h2 className="font-bold" style={{ color: '#263442' }}>{title}</h2>
                 <p className="text-xs mt-0.5" style={{ color: '#627080' }}>{subtitle}</p>
               </div>
-            : <h3 id={titleId} className="font-bold" style={{ color: '#263442' }}>{title}</h3>
+            : <h2 id={titleId} className="font-bold" style={{ color: '#263442' }}>{title}</h2>
           )}
           <button onClick={onClose} aria-label="Cerrar" className="modal-close">×</button>
         </div>

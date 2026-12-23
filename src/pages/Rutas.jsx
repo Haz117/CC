@@ -1,5 +1,6 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react'
-import { Truck, Navigation, ShoppingCart, AlertTriangle, Eye, MapPin, ChevronRight, Plus, Edit, Receipt, Route, ClipboardCheck, RotateCcw, Camera } from 'lucide-react'
+import { Truck, Navigation, ShoppingCart, AlertTriangle, Eye, MapPin, ChevronRight, Plus, Edit, Receipt, Route, ClipboardCheck, RotateCcw, Camera, BookOpen, ArrowRight } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { MapContainer, TileLayer, Polyline, CircleMarker, Tooltip as Etiqueta, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import PageHeader from '../components/PageHeader'
@@ -9,6 +10,7 @@ import AvisoError from '../components/AvisoError'
 import FiltroPeriodo from '../components/FiltroPeriodo'
 import Selector from '../components/Selector'
 import Segmentado from '../components/Segmentado'
+import AvisoPrimerosPasos from '../components/AvisoPrimerosPasos'
 import Badge from '../components/Badge'
 import Estado from '../components/Estado'
 import Modal from '../components/Modal'
@@ -16,7 +18,6 @@ import ModalFooter from '../components/ModalFooter'
 import FormField from '../components/FormField'
 import Interruptor from '../components/Interruptor'
 import InfoCell from '../components/InfoCell'
-import ConfirmDialog from '../components/ConfirmDialog'
 import EmptyState from '../components/EmptyState'
 import { SkeletonTableRows } from '../components/Skeleton'
 import { useConsulta } from '../hooks/useConsulta'
@@ -352,7 +353,8 @@ function EnviosConError() {
 }
 
 /* ── Jornadas: camiones del periodo, en el mapa y en la tabla ──── */
-function Jornadas({ rutas }) {
+function Jornadas({ rutas, cargandoRutas }) {
+  const navigate = useNavigate()
   const periodo = usePeriodo('hoy', 'rutas')
   const { dateFrom, dateTo, desde, hasta } = periodo
   const [sucursalId, setSucursalId] = useEstadoSesion('rutas:ruta', '')
@@ -407,7 +409,13 @@ function Jornadas({ rutas }) {
 
       {!cargando && !error && jornadas.length === 0 ? (
         <div className="card">
-          <EmptyState icon={Truck} title="Sin jornadas en este periodo" />
+          {rutas.length === 0 && !cargandoRutas ? (
+            <EmptyState icon={Route} title="Todavía no hay rutas" subtitle="Da de alta tus vehículos y rutas: los camiones aparecen aquí en cuanto el chofer inicia su día en la app.">
+              <button type="button" className="btn-primary mt-3" onClick={() => navigate('/guia#primeros-pasos')}><BookOpen className="w-4 h-4" /> Ver los primeros pasos</button>
+            </EmptyState>
+          ) : (
+            <EmptyState icon={Truck} title="Sin jornadas en este periodo" subtitle="Cada camión aparece aquí en cuanto el chofer inicia su día en la app. Prueba con otra fecha o periodo." />
+          )}
         </div>
       ) : (
         <div className="space-y-5">
@@ -579,20 +587,39 @@ function FormRuta({ ruta, rutas, vehiculos, onClose, onGuardado }) {
 }
 
 /* ── Rutas: alta, prefijo de folios, vehículo habitual y teléfonos ligados ──── */
-function ListaRutas({ consulta, vehiculos }) {
+/* Teléfonos de una ruta con su botón de baja (en la tabla y, en el celular, debajo del nombre:
+   dar de baja un teléfono perdido tiene que poderse desde cualquier lado). */
+function TelefonosRuta({ ruta, onCambiar }) {
+  if (ruta.telefonos.length === 0) return <span className="text-sm" style={{ color: '#627080' }}>Ningún teléfono ligado</span>
+  return ruta.telefonos.map(t => (
+    <p key={t.id} className="text-xs flex items-center flex-wrap gap-x-1.5" style={{ color: '#627080', opacity: t.activo ? 1 : 0.7 }}>
+      <span>
+        Terminal <strong style={{ color: '#263442' }}>{t.terminal}</strong>{t.nombre ? ` · ${t.nombre}` : ''} · {t.cuenta?.usuario ?? '—'} · {!t.activo ? 'dado de baja' : t.ultimo_contacto ? `subió ${haceCuanto(new Date(t.ultimo_contacto).getTime())}` : 'sin subir nada'}
+      </span>
+      <button type="button" onClick={() => onCambiar(t, !t.activo)} className="underline py-1"
+        style={{ color: t.activo ? '#8A4A42' : '#C2410C' }}
+        aria-label={`${t.activo ? 'Dar de baja' : 'Reactivar'} la terminal ${t.terminal} de ${ruta.nombre}`}>
+        {t.activo ? 'Dar de baja' : 'Reactivar'}
+      </button>
+    </p>
+  ))
+}
+
+function ListaRutas({ consulta, vehiculos, onIrA }) {
   const { datos, cargando, error, recargar } = consulta
   const [editando, setEditando] = useState(undefined) // undefined: cerrado · null: nueva · ruta: editar
-  const [telefono, setTelefono] = useState(null)
   const rutas = datos ?? []
-  useEscapeKey(() => { setEditando(undefined); setTelefono(null) })
+  useEscapeKey(() => setEditando(undefined))
 
-  const cambiarAcceso = async () => {
-    const t = telefono
-    setTelefono(null)
+  // Sin "¿Seguro?": se hace al momento y el aviso trae "Deshacer" unos segundos (dar de baja un
+  // teléfono perdido tiene que ser rápido, y equivocarse se arregla con un toque).
+  const cambiarAcceso = async (t, activo, conDeshacer = true) => {
     try {
-      await cambiarTelefono(t.id, !t.activo)
-      toast.success(t.activo ? 'Teléfono dado de baja' : 'Teléfono reactivado', `Terminal ${t.terminal}`)
+      await cambiarTelefono(t.id, activo)
       recargar()
+      const deshacer = conDeshacer ? { label: 'Deshacer', fn: () => cambiarAcceso(t, !activo, false) } : undefined
+      if (activo) toast.success('Teléfono reactivado', `Terminal ${t.terminal}: ya puede subir lo pendiente`, deshacer)
+      else toast.warning('Teléfono dado de baja', `Terminal ${t.terminal}: ya no puede subir nada`, deshacer)
     } catch (e) {
       toast.error('No se pudo cambiar el teléfono', e.message)
     }
@@ -628,19 +655,11 @@ function ListaRutas({ consulta, vehiculos }) {
                     <td>
                       <p className="text-sm font-semibold" style={{ color: '#263442' }}>{ru.nombre}</p>
                       <p className="text-xs" style={{ color: '#627080' }}>{ru.vehiculo ? `Sale normalmente ${nombreVehiculo(ru.vehiculo)}` : 'Sin vehículo fijo'}</p>
+                      <div className="md:hidden mt-1.5"><TelefonosRuta ruta={ru} onCambiar={cambiarAcceso} /></div>
                     </td>
                     <td><span className="text-sm font-semibold" style={{ color: '#263442', fontFamily: 'ui-monospace, monospace' }}>{ru.prefijo}</span></td>
                     <td className="hidden md:table-cell">
-                      {ru.telefonos.length === 0 ? <span className="text-sm" style={{ color: '#627080' }}>Ninguno ligado</span> : ru.telefonos.map(t => (
-                        <p key={t.id} className="text-xs flex items-center gap-1.5" style={{ color: '#627080', opacity: t.activo ? 1 : 0.6 }}>
-                          <span>
-                            Terminal <strong style={{ color: '#263442' }}>{t.terminal}</strong>{t.nombre ? ` · ${t.nombre}` : ''} · {t.cuenta?.usuario ?? '—'} · {!t.activo ? 'dado de baja' : t.ultimo_contacto ? `subió ${haceCuanto(new Date(t.ultimo_contacto).getTime())}` : 'sin subir nada'}
-                          </span>
-                          <button type="button" onClick={() => setTelefono(t)} className="underline" style={{ color: t.activo ? '#8A4A42' : '#C2410C' }}>
-                            {t.activo ? 'Dar de baja' : 'Reactivar'}
-                          </button>
-                        </p>
-                      ))}
+                      <TelefonosRuta ruta={ru} onCambiar={cambiarAcceso} />
                     </td>
                     <td><Estado label={ru.activo ? 'Activa' : 'Inactiva'} color="gray" normal={ru.activo} /></td>
                     <td>
@@ -652,25 +671,21 @@ function ListaRutas({ consulta, vehiculos }) {
             </table>
           </div>
           {datos !== undefined && rutas.length === 0 && (
-            <EmptyState icon={Route} title="Sin rutas" subtitle="Da de alta los vehículos y luego las rutas." />
+            vehiculos.length === 0 ? (
+              <EmptyState icon={Truck} title="Primero da de alta un vehículo" subtitle="Cada ruta sale con un camión. Después regresa aquí para crear la ruta.">
+                <button type="button" className="btn-primary mt-3" onClick={() => onIrA('vehiculos')}>Ir a Vehículos <ArrowRight className="w-4 h-4" /></button>
+              </EmptyState>
+            ) : (
+              <EmptyState icon={Route} title="Aún no tienes rutas" subtitle="Crea la primera: su nombre, un prefijo para los folios (RNORTE) y el camión con el que sale normalmente.">
+                <button type="button" className="btn-primary mt-3" onClick={() => setEditando(null)}><Plus className="w-4 h-4" /> Agregar la primera ruta</button>
+              </EmptyState>
+            )
           )}
         </div>
       )}
 
       {editando !== undefined && (
         <FormRuta ruta={editando} rutas={rutas} vehiculos={vehiculos} onClose={() => setEditando(undefined)} onGuardado={() => { setEditando(undefined); recargar() }} />
-      )}
-      {telefono && (
-        <ConfirmDialog
-          title={telefono.activo ? `¿Dar de baja la terminal ${telefono.terminal}?` : `¿Reactivar la terminal ${telefono.terminal}?`}
-          message={telefono.activo
-            ? 'El teléfono ya no podrá subir ventas ni registrarse (por ejemplo, si se perdió o lo robaron). Lo que ya subió se conserva.'
-            : 'El teléfono podrá volver a subir lo que tenga pendiente.'}
-          confirmLabel={telefono.activo ? 'Dar de baja' : 'Reactivar'}
-          type={telefono.activo ? 'danger' : 'info'}
-          onConfirm={cambiarAcceso}
-          onCancel={() => setTelefono(null)}
-        />
       )}
     </div>
   )
@@ -809,7 +824,11 @@ function Vehiculos({ consulta }) {
               </tbody>
             </table>
           </div>
-          {datos !== undefined && vehiculos.length === 0 && <EmptyState icon={Truck} title="Sin vehículos" />}
+          {datos !== undefined && vehiculos.length === 0 && (
+            <EmptyState icon={Truck} title="Aún no tienes vehículos" subtitle="Da de alta cada camión con su número económico, placas y kilometraje. Luego crea las rutas.">
+              <button type="button" className="btn-primary mt-3" onClick={() => setEditando(null)}><Plus className="w-4 h-4" /> Agregar el primer vehículo</button>
+            </EmptyState>
+          )}
         </div>
       )}
 
@@ -952,10 +971,11 @@ export default function Rutas() {
           etiqueta="Vista"
         />
       </PageHeader>
-      {vista === 'rutas' ? <ListaRutas consulta={rutas} vehiculos={vehiculos.datos ?? []} />
+      <AvisoPrimerosPasos />
+      {vista === 'rutas' ? <ListaRutas consulta={rutas} vehiculos={vehiculos.datos ?? []} onIrA={setVista} />
         : vista === 'vehiculos' ? <Vehiculos consulta={vehiculos} />
         : vista === 'chequeo' ? <Chequeo />
-        : <Jornadas rutas={rutas.datos ?? []} />}
+        : <Jornadas rutas={rutas.datos ?? []} cargandoRutas={rutas.cargando || rutas.datos === undefined} />}
     </div>
   )
 }
