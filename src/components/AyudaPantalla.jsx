@@ -1,64 +1,83 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { HelpCircle, ArrowRight, BookOpen } from 'lucide-react'
+import { HelpCircle, ChevronRight, ChevronLeft, BookOpen, Footprints } from 'lucide-react'
 import Modal from './Modal'
+import TutorialAnimado from './TutorialAnimado'
 import { AYUDA, TUTORIALES } from '../lib/guia'
+import { RECORRIDOS, pedirRecorrido } from '../lib/recorridos'
 import { tituloDe } from '../lib/navegacion'
 
-const SECCION = { 'primeros-pasos': 'Primeros pasos', 'tu-dia': 'Tu día con el panel' }
-
-// Botón «¿Cómo se usa?» del encabezado: consejos de la pantalla y sus tutoriales, sin salir de ella.
-// Solo aparece en las pantallas que tienen ayuda en lib/guia.js (AYUDA).
+// Botón «¿Cómo se usa?» del encabezado: el recorrido guiado de la pantalla, sus consejos y sus tutoriales
+// animados, sin salir de ella. Solo aparece en las pantallas con ayuda en lib/guia.js (AYUDA).
 export default function AyudaPantalla() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [abierta, setAbierta] = useState(false)
+  const [tutorial, setTutorial] = useState(null)
   const ayuda = AYUDA[pathname]
   if (!ayuda) return null
 
   const tutoriales = (ayuda.tutoriales ?? []).map(id => TUTORIALES.find(t => t.id === id)).filter(Boolean)
-  const ir = (destino) => { setAbierta(false); navigate(`/guia#${destino}`) }
+  const cerrar = () => { setAbierta(false); setTutorial(null) }
+  const recorrido = () => { cerrar(); setTimeout(pedirRecorrido, 50) } // después de que el modal regrese el foco
 
   return (
     <>
-      <button type="button" className="btn-secondary" onClick={() => setAbierta(true)} aria-haspopup="dialog">
+      <button type="button" className="btn-secondary" data-recorrido="ayuda" onClick={() => setAbierta(true)} aria-haspopup="dialog">
         <HelpCircle className="w-4 h-4" aria-hidden="true" /> ¿Cómo se usa?
       </button>
       {abierta && (
-        <Modal title={`Cómo se usa: ${tituloDe(pathname)}`} onClose={() => setAbierta(false)} maxWidth="lg">
-          <div className="p-6 space-y-5">
-            <ul className="space-y-2.5">
-              {ayuda.puntos.map(p => (
-                <li key={p} className="flex gap-2.5 text-sm" style={{ color: '#263442' }}>
-                  <span aria-hidden="true" className="mt-2 w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: '#C2410C' }} />
-                  <span>{p}</span>
-                </li>
-              ))}
-            </ul>
-            {(tutoriales.length > 0 || ayuda.seccion) && (
-              <div>
-                <p className="text-xs font-semibold mb-2" style={{ color: '#627080' }}>Paso a paso en la Guía</p>
-                <div className="flex flex-col gap-1.5">
-                  {tutoriales.map(t => (
-                    <button key={t.id} type="button" onClick={() => ir(t.id)}
-                      className="flex items-center gap-2 text-sm font-semibold text-left py-1.5" style={{ color: '#C2410C' }}>
-                      <ArrowRight className="w-4 h-4 flex-shrink-0" aria-hidden="true" /> {t.titulo}
-                    </button>
+        <Modal title={tutorial ? tutorial.titulo : `Cómo se usa: ${tituloDe(pathname)}`} onClose={cerrar} maxWidth="lg">
+          <div className="p-5 sm:p-6 space-y-5">
+            {tutorial ? (
+              <>
+                <TutorialAnimado tutorial={tutorial} />
+                <button type="button" onClick={() => setTutorial(null)}
+                  className="flex items-center gap-1.5 text-sm font-semibold py-2" style={{ color: '#C2410C' }}>
+                  <ChevronLeft className="w-4 h-4" aria-hidden="true" /> Volver a la ayuda
+                </button>
+              </>
+            ) : (
+              <>
+                {RECORRIDOS[pathname] && (
+                  <button type="button" onClick={recorrido} className="ayuda-recorrido">
+                    <Footprints className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+                    <span className="flex-1 text-left">
+                      <strong className="block text-sm">Recorrido guiado</strong>
+                      <span className="block text-xs opacity-80">Te señalamos en la pantalla qué es cada cosa</span>
+                    </span>
+                    <ChevronRight className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                  </button>
+                )}
+                <ul className="space-y-2.5">
+                  {ayuda.puntos.map(p => (
+                    <li key={p} className="flex gap-2.5 text-sm" style={{ color: '#263442' }}>
+                      <span aria-hidden="true" className="mt-2 w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: '#C2410C' }} />
+                      <span>{p}</span>
+                    </li>
                   ))}
-                  {ayuda.seccion && (
-                    <button type="button" onClick={() => ir(ayuda.seccion)}
-                      className="flex items-center gap-2 text-sm font-semibold text-left py-1.5" style={{ color: '#C2410C' }}>
-                      <ArrowRight className="w-4 h-4 flex-shrink-0" aria-hidden="true" /> {SECCION[ayuda.seccion] ?? 'Ver en la Guía'}
-                    </button>
-                  )}
+                </ul>
+                {tutoriales.length > 0 && (
+                  <div>
+                    <p className="text-xs font-semibold mb-1" style={{ color: '#627080' }}>Tutoriales paso a paso</p>
+                    <div className="flex flex-col">
+                      {tutoriales.map(t => (
+                        <button key={t.id} type="button" onClick={() => setTutorial(t)}
+                          className="flex items-center gap-2 text-sm font-semibold text-left py-2.5 min-h-[44px]" style={{ color: '#C2410C' }}>
+                          <span className="flex-1">{t.titulo}</span>
+                          <ChevronRight className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <div className="flex justify-end pt-1">
+                  <button type="button" className="btn-secondary" onClick={() => { cerrar(); navigate('/guia') }}>
+                    <BookOpen className="w-4 h-4" aria-hidden="true" /> Abrir la guía completa
+                  </button>
                 </div>
-              </div>
+              </>
             )}
-            <div className="flex justify-end pt-1">
-              <button type="button" className="btn-secondary" onClick={() => { setAbierta(false); navigate('/guia') }}>
-                <BookOpen className="w-4 h-4" aria-hidden="true" /> Abrir la guía completa
-              </button>
-            </div>
           </div>
         </Modal>
       )}

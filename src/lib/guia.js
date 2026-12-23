@@ -160,6 +160,7 @@ export const RUTINA = [
 export const TUTORIALES = [
   {
     id: 'cerrar-jornada',
+    escena: 'cierre',
     titulo: 'Revisar el cierre de un camión',
     pasos: [
       'Rutas → Jornadas, elige el día.',
@@ -170,6 +171,7 @@ export const TUTORIALES = [
   },
   {
     id: 'envio-error',
+    escena: 'reintento',
     titulo: 'Qué hacer con un «envío con error»',
     pasos: [
       'Es algo que llegó del teléfono pero no se pudo registrar. No se pierde: queda guardado.',
@@ -179,6 +181,7 @@ export const TUTORIALES = [
   },
   {
     id: 'cambio-camion',
+    escena: 'camion',
     titulo: 'Un camión se descompuso y otro cubre la ruta',
     pasos: [
       'No cambies nada en la ruta: el chofer elige en la app el vehículo con el que sale ese día.',
@@ -188,6 +191,7 @@ export const TUTORIALES = [
   },
   {
     id: 'telefono-perdido',
+    escena: 'cuenta',
     titulo: 'Se perdió o robaron el teléfono de un camión',
     pasos: [
       'Rutas → pestaña Rutas, en el teléfono toca «Dar de baja». Desde ese momento ya no puede subir nada.',
@@ -197,6 +201,7 @@ export const TUTORIALES = [
   },
   {
     id: 'chofer-sale',
+    escena: 'pin',
     titulo: 'Un chofer deja de trabajar',
     pasos: [
       'Distribuidores → busca a la persona → «Quitar acceso». Ya no podrá entrar en ningún teléfono.',
@@ -206,6 +211,7 @@ export const TUTORIALES = [
   },
   {
     id: 'pin-olvidado',
+    escena: 'pin',
     titulo: 'Un chofer olvidó su PIN',
     pasos: [
       'Distribuidores → la persona → edita y escribe un PIN nuevo.',
@@ -215,6 +221,7 @@ export const TUTORIALES = [
   },
   {
     id: 'nueva-version',
+    escena: 'descarga',
     titulo: 'Publicar una versión nueva de la app',
     pasos: [
       'Descarga choferes → «Publicar una versión nueva»: sube el .apk, escribe la versión (1.5.0) y qué cambió.',
@@ -224,6 +231,7 @@ export const TUTORIALES = [
   },
   {
     id: 'notificaciones',
+    escena: 'campana',
     titulo: 'Recibir los avisos urgentes en el teléfono o la computadora',
     pasos: [
       'Toca la campana de arriba y, al final, «Activar». El navegador te pide permiso: acepta.',
@@ -236,6 +244,7 @@ export const TUTORIALES = [
   },
   {
     id: 'sin-senal',
+    escena: 'senal',
     titulo: 'Un camión lleva horas sin señal',
     pasos: [
       'La campana avisa cuando un camión en ruta pasa más de 2 horas sin mandar su ubicación.',
@@ -245,6 +254,7 @@ export const TUTORIALES = [
   },
   {
     id: 'nueva-caja',
+    escena: 'cuenta',
     titulo: 'Conectar una caja nueva en una sucursal',
     pasos: [
       'En la computadora nueva abre el programa de la caja con internet.',

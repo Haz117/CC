@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { Warehouse, Smartphone, LayoutDashboard, BookOpen } from 'lucide-react'
+import { Warehouse, Smartphone, LayoutDashboard, BookOpen, Footprints } from 'lucide-react'
 import Modal from './Modal'
 import Ilustracion from './Ilustracion'
 import { usePersistedState } from '../hooks/usePersistedState'
@@ -16,8 +16,10 @@ export default function Bienvenida() {
   const [vista, setVista] = usePersistedState('guia:bienvenida-vista', false)
   if (vista) return null
 
-  const cerrar = () => setVista(true)
-  const verGuia = () => { setVista(true); navigate('/guia') }
+  // Avisa a Layout para que arranque el recorrido guiado del panel
+  const avisar = () => window.dispatchEvent(new Event('app:bienvenida-cerrada'))
+  const cerrar = () => { setVista(true); avisar() }
+  const verGuia = () => { setVista(true); avisar(); navigate('/guia') }
 
   return (
     <Modal title="Bienvenido al panel de Cremerías" subtitle="Así funciona el sistema" onClose={cerrar} maxWidth="lg">
@@ -35,8 +37,8 @@ export default function Bienvenida() {
           La <strong style={{ color: '#263442' }}>Guía</strong> te dice qué configurar primero, qué revisar cada día y qué hacer en los casos comunes. Siempre está en el menú.
         </p>
         <div className="flex flex-wrap justify-end gap-2 pt-2">
-          <button type="button" className="btn-secondary" onClick={cerrar}>Ahora no</button>
-          <button type="button" className="btn-primary" onClick={verGuia}><BookOpen className="w-4 h-4" /> Ver la guía</button>
+          <button type="button" className="btn-secondary" onClick={verGuia}><BookOpen className="w-4 h-4" aria-hidden="true" /> Ver la guía</button>
+          <button type="button" className="btn-primary" onClick={cerrar}><Footprints className="w-4 h-4" aria-hidden="true" /> Empezar el recorrido</button>
         </div>
       </div>
     </Modal>

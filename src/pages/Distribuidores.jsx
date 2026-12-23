@@ -207,7 +207,7 @@ export default function Distribuidores() {
       <AvisoError error={error} onReintentar={() => { personal.recargar(); jornadas.recargar() }} />
 
       {personal.cargando ? <SkeletonTableRows /> : (
-        <div className="card overflow-hidden">
+        <div className="card overflow-hidden" data-recorrido="personal">
           <div className="section-head">
             <div className="flex items-center gap-2 flex-wrap">
               <KeyRound className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />

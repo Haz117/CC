@@ -216,6 +216,100 @@ const ESCENAS = {
       </g>
     </svg>
   ),
+
+  // La campana suena y la notificación entra al teléfono (avisos push)
+  campana: () => (
+    <svg viewBox="0 0 360 120">
+      <rect x="0" y="0" width="360" height="120" rx="12" fill={F} />
+      <g transform="translate(92 26)">
+        <path className="ilus-onda" d="M-18 18 a26 26 0 0 0 0 30" stroke={M} strokeWidth="3" fill="none" strokeLinecap="round" />
+        <path className="ilus-onda" d="M62 18 a26 26 0 0 1 0 30" stroke={M} strokeWidth="3" fill="none" strokeLinecap="round" style={{ animationDelay: '.3s' }} />
+        <g className="ilus-campana">
+          <path d="M22 4c-11 0-18 8-18 20v14l-6 8h48l-6-8V24C40 12 33 4 22 4z" fill={M} />
+          <circle cx="22" cy="52" r="5" fill={T} />
+          <circle cx="40" cy="8" r="7" fill={R} className="ilus-pop" />
+        </g>
+      </g>
+      <line x1="150" y1="60" x2="208" y2="60" stroke={G} strokeWidth="2" strokeDasharray="5 6" className="ilus-camino" />
+      <Telefono x={222} y={24}>
+        <g className="ilus-notif">
+          <rect x="5" y="12" width="30" height="16" rx="3" fill="#fff" stroke={M} strokeWidth="1.2" />
+          <rect x="8" y="16" width="6" height="6" rx="1.5" fill={M} />
+          <rect x="16" y="16" width="16" height="2.5" rx="1" fill={T} />
+          <rect x="16" y="21" width="12" height="2.5" rx="1" fill={G} />
+        </g>
+        <rect x="9" y="38" width="22" height="4" rx="2" fill={S} />
+        <rect x="9" y="46" width="16" height="4" rx="2" fill={S} />
+      </Telefono>
+    </svg>
+  ),
+
+  // Un camión pierde la señal: las rayitas se apagan, aparece "2 h" y suena la llamada al chofer
+  senal: () => (
+    <svg viewBox="0 0 360 120">
+      <rect x="0" y="0" width="360" height="120" rx="12" fill={F} />
+      <line x1="20" y1="98" x2="200" y2="98" stroke={G} strokeWidth="2" strokeDasharray="6 6" className="ilus-camino" />
+      <g className="ilus-rebota"><Camion x={70} y={70} /></g>
+      <g transform="translate(96 22)">
+        {[0, 1, 2].map(k => (
+          <rect key={k} x={k * 9} y={24 - k * 8} width="6" height={8 + k * 8} rx="1.5" fill={V} className="ilus-senal" style={{ animationDelay: `${k * 0.25}s` }} />
+        ))}
+        <g className="ilus-parpadeo"><line x1="-4" y1="-2" x2="30" y2="34" stroke={R} strokeWidth="3.5" strokeLinecap="round" /></g>
+      </g>
+      <g transform="translate(150 20)" className="ilus-parpadeo">
+        <rect width="38" height="20" rx="10" fill={R} />
+        <text x="19" y="14" textAnchor="middle" fontSize="11" fontWeight="800" fill="#fff">2 h</text>
+      </g>
+      <Telefono x={250} y={24}>
+        <g className="ilus-timbre">
+          <circle cx="20" cy="32" r="11" fill={V} />
+          <path d="M15 28c1 4 4 7 8 8l2-2 3 2-1 3c-6 0-12-6-12-12l3-1 2 3z" fill="#fff" />
+        </g>
+        <path className="ilus-onda" d="M34 22 a12 12 0 0 1 0 20" stroke={V} strokeWidth="2" fill="none" />
+      </Telefono>
+    </svg>
+  ),
+
+  // Cierre del camión: se cuentan los billetes, sale el total y la palomita
+  cierre: () => (
+    <svg viewBox="0 0 360 120">
+      <rect x="0" y="0" width="360" height="120" rx="12" fill={F} />
+      <g transform="translate(40 28)">
+        {[0, 1, 2, 3].map(k => (
+          <g key={k} className="ilus-fila" style={{ animationDelay: `${0.3 + k * 0.45}s` }}>
+            <rect x={k * 6} y={44 - k * 12} width="70" height="28" rx="4" fill={k % 2 ? '#86EFAC' : '#BBF7D0'} stroke={V} strokeWidth="1.5" />
+            <circle cx={k * 6 + 35} cy={58 - k * 12} r="7" fill="none" stroke={V} strokeWidth="1.5" />
+          </g>
+        ))}
+      </g>
+      <text x="168" y="54" fontSize="12" fill={G}>Entregó</text>
+      <text x="168" y="78" fontSize="24" fontWeight="800" fill={T} className="ilus-fila" style={{ animationDelay: '2.2s' }}>$1,655</text>
+      <g transform="translate(300 60)" className="ilus-pop" style={{ animationDelay: '2.6s' }}>
+        <circle r="18" fill={V} />
+        <path d="M-8 0l5 6 11-12" stroke="#fff" strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+    </svg>
+  ),
+
+  // Un envío falla (nube con tacha), se reintenta (flecha que gira) y queda guardado (palomita)
+  reintento: () => (
+    <svg viewBox="0 0 360 120">
+      <rect x="0" y="0" width="360" height="120" rx="12" fill={F} />
+      <Telefono x={36} y={24}>
+        <rect x="9" y="22" width="22" height="4" rx="2" fill={S} /><rect x="9" y="30" width="16" height="4" rx="2" fill={S} />
+      </Telefono>
+      <line x1="90" y1="60" x2="170" y2="60" stroke={G} strokeWidth="2" strokeDasharray="5 6" className="ilus-camino" />
+      <g transform="translate(180 30)">
+        <path d="M18 54h70a20 20 0 0 0 0-40 28 28 0 0 0-54-6A22 22 0 0 0 18 54z" fill="#fff" stroke="#E2E6EB" strokeWidth="2" />
+        <g className="ilus-tacha"><path d="M42 22l22 22M64 22 42 44" stroke={R} strokeWidth="5" strokeLinecap="round" /></g>
+        <g className="ilus-reintenta">
+          <path d="M40 33a13 13 0 1 1 4 9" stroke={M} strokeWidth="4" fill="none" strokeLinecap="round" />
+          <path d="M36 40l8 3 1-8" fill={M} />
+        </g>
+        <g className="ilus-palomita"><path d="M40 33l9 9 17-18" stroke={V} strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" /></g>
+      </g>
+    </svg>
+  ),
 }
 
 export default function Ilustracion({ escena, className = '', style }) {

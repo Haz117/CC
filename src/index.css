@@ -1711,3 +1711,99 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none }
   }
   .pestana-reporte[aria-selected="true"] { background: #FFF7ED; border-color: #FDBA74 }
 }
+
+/* ── Recorrido guiado (components/Recorrido.jsx) ──────────────────────────────── */
+.recorrido { position: fixed; inset: 0; z-index: 1000 }
+.recorrido-capa { position: absolute; inset: 0; background: rgba(17, 24, 39, .62); transition: background .3s }
+.recorrido-capa--transparente { background: transparent }
+/* El foco: un hueco con sombra enorme que oscurece todo lo demás; se desliza de un objetivo al siguiente */
+.recorrido-foco {
+  position: fixed; border-radius: 14px; pointer-events: none;
+  box-shadow: 0 0 0 9999px rgba(17, 24, 39, .62);
+  transition: top .45s cubic-bezier(.65,0,.35,1), left .45s cubic-bezier(.65,0,.35,1),
+              width .45s cubic-bezier(.65,0,.35,1), height .45s cubic-bezier(.65,0,.35,1);
+}
+.recorrido-foco::after {
+  content: ''; position: absolute; inset: -2px; border-radius: 16px; border: 2.5px solid #FDBA74;
+  animation: recorrido-pulso 1.8s ease-out infinite;  /* crece lo mismo sin importar el tamaño de lo señalado */
+}
+.recorrido-dedo {
+  position: absolute; right: -10px; bottom: -22px; width: 30px; height: 30px;
+  color: #fff; fill: #C2410C; filter: drop-shadow(0 2px 4px rgba(0,0,0,.35));
+  animation: recorrido-toca 1.4s ease-in-out infinite;
+}
+.recorrido-tarjeta {
+  position: fixed; width: min(360px, calc(100vw - 24px)); z-index: 1;
+  background: #fff; border-radius: 18px; padding: 16px 18px 14px;
+  box-shadow: 0 18px 50px rgba(17,24,39,.32);
+  animation: recorrido-entra .32s cubic-bezier(.2,.9,.3,1.15) both;
+}
+.recorrido-tarjeta.desde-izquierda { animation-name: recorrido-entra-izq }
+.recorrido-tarjeta--centro, .recorrido-tarjeta--centro.desde-izquierda { top: 50%; left: 50%; transform: translate(-50%, -50%); animation-name: recorrido-aparece }
+.recorrido-tarjeta--abajo  { left: 12px; right: 12px; width: auto; bottom: calc(12px + env(safe-area-inset-bottom)) }
+.recorrido-tarjeta--arriba { left: 12px; right: 12px; width: auto; top: calc(12px + env(safe-area-inset-top)) }
+.recorrido-progreso { display: flex; gap: 5px; margin-bottom: 10px }
+.recorrido-progreso span { height: 5px; width: 8px; border-radius: 99px; background: #E8EBEF; transition: width .35s, background .35s }
+.recorrido-progreso span.hecho { background: #FDBA74 }
+.recorrido-progreso span.actual { width: 26px; background: #C2410C }
+.recorrido-ilus { margin: 2px 0 10px }
+.recorrido-cuenta { font-size: .6875rem; font-weight: 700; color: #627080; text-transform: uppercase; letter-spacing: .04em }
+.recorrido-titulo { font-size: 1.0625rem; font-weight: 800; color: #263442; margin-top: 2px }
+.recorrido-texto { font-size: .9375rem; line-height: 1.45; color: #4A5664; margin-top: 4px }
+.recorrido-botones { display: flex; align-items: center; gap: 8px; margin-top: 14px }
+.recorrido-botones .btn-primary, .recorrido-botones .btn-secondary { min-height: 44px }
+.recorrido-saltar { min-height: 44px; padding: 0 6px; font: inherit; font-size: .875rem; font-weight: 600; color: #627080; background: none; border: none; cursor: pointer }
+.recorrido-saltar:focus-visible { outline: 2px solid #C2410C; outline-offset: 2px; border-radius: 8px }
+
+@keyframes recorrido-pulso { 0% { opacity: 1; box-shadow: 0 0 0 0 rgba(253,186,116,.7) } 70%, 100% { opacity: 0; box-shadow: 0 0 0 12px rgba(253,186,116,0) } }
+@keyframes recorrido-toca  { 0%, 100% { transform: translate(0, 0) scale(1) } 45% { transform: translate(-6px, -8px) scale(1) } 55% { transform: translate(-6px, -8px) scale(.85) } }
+@keyframes recorrido-entra     { from { opacity: 0; transform: translateX(28px) } to { opacity: 1; transform: none } }
+@keyframes recorrido-entra-izq { from { opacity: 0; transform: translateX(-28px) } to { opacity: 1; transform: none } }
+@keyframes recorrido-aparece   { from { opacity: 0; transform: translate(-50%, -46%) scale(.96) } to { opacity: 1; transform: translate(-50%, -50%) } }
+
+@media (prefers-reduced-motion: reduce) {
+  .recorrido-foco, .recorrido-progreso span, .recorrido-capa { transition: none }
+  .recorrido-foco::after, .recorrido-dedo, .recorrido-tarjeta { animation: none }
+}
+
+/* ── Tutorial animado (components/TutorialAnimado.jsx) ── */
+.tutorial-ilus { margin-bottom: 4px }
+.tutorial-avance { display: flex; gap: 5px; margin-top: 12px }
+.tutorial-avance span { flex: 1; height: 4px; border-radius: 99px; background: #E8EBEF; transition: background .35s }
+.tutorial-avance span.hecho, .tutorial-avance span.actual { background: #C2410C }
+.tutorial-avance span.actual { animation: tutorial-carga .5s ease-out both; transform-origin: left }
+.tutorial-paso-caja { min-height: 4.5em; overflow: hidden }
+.tutorial-paso { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font-size: .9375rem; line-height: 1.45; color: #263442;
+  animation: recorrido-entra .32s cubic-bezier(.2,.9,.3,1.15) both }
+.tutorial-paso.desde-izquierda { animation-name: recorrido-entra-izq }
+.tutorial-numero { flex-shrink: 0; width: 26px; height: 26px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center;
+  background: #C2410C; color: #fff; font-size: .8125rem; font-weight: 800; animation: ilus-pop-uno .4s ease-out both }
+@keyframes tutorial-carga { from { transform: scaleX(.2) } to { transform: scaleX(1) } }
+@keyframes ilus-pop-uno { 0% { transform: scale(.4) } 70% { transform: scale(1.15) } 100% { transform: scale(1) } }
+@media (prefers-reduced-motion: reduce) { .tutorial-paso, .tutorial-numero, .tutorial-avance span.actual { animation: none } }
+
+/* Escenas de los tutoriales: campana, señal, cierre, reintento */
+.ilus .ilus-campana   { transform-origin: 50% 0; animation: ilus-campana 2.4s ease-in-out infinite }
+.ilus .ilus-notif     { opacity: 0; animation: ilus-notif 2.4s ease-out infinite }
+.ilus .ilus-senal     { animation: ilus-senal 4.5s ease-in-out infinite }
+.ilus .ilus-timbre    { animation: ilus-timbre 4.5s ease-in-out infinite }
+.ilus .ilus-tacha     { animation: ilus-tacha 4.8s ease-out infinite }
+.ilus .ilus-reintenta { opacity: 0; animation: ilus-reintenta 4.8s ease-in-out infinite }
+.ilus .ilus-palomita  { opacity: 0; animation: ilus-palomita 4.8s ease-out infinite }
+@keyframes ilus-campana   { 0%, 55%, 100% { transform: rotate(0) } 62% { transform: rotate(16deg) } 69% { transform: rotate(-13deg) } 76% { transform: rotate(9deg) } 83% { transform: rotate(-5deg) } 90% { transform: rotate(0) } }
+@keyframes ilus-notif     { 0%, 58% { opacity: 0; transform: translateY(-10px) } 68%, 92% { opacity: 1; transform: none } 100% { opacity: 0 } }
+@keyframes ilus-senal     { 0%, 30% { opacity: 1 } 42%, 92% { opacity: .15 } 100% { opacity: 1 } }
+@keyframes ilus-timbre    { 0%, 48%, 92%, 100% { transform: rotate(0) } 52%, 60%, 68%, 76%, 84% { transform: rotate(-10deg) } 56%, 64%, 72%, 80%, 88% { transform: rotate(10deg) } }
+@keyframes ilus-tacha     { 0%, 32% { opacity: 1; transform: scale(1) } 38%, 100% { opacity: 0; transform: scale(.6) } }
+@keyframes ilus-reintenta { 0%, 34% { opacity: 0; transform: rotate(0) } 38% { opacity: 1 } 64% { opacity: 1; transform: rotate(-540deg) } 68%, 100% { opacity: 0; transform: rotate(-540deg) } }
+@keyframes ilus-palomita  { 0%, 66% { opacity: 0; transform: scale(.5) } 74%, 94% { opacity: 1; transform: scale(1) } 100% { opacity: 0 } }
+@media (prefers-reduced-motion: reduce) {
+  .ilus .ilus-tacha, .ilus .ilus-reintenta { opacity: 0 !important }
+}
+.ayuda-recorrido {
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 56px;
+  border-radius: 14px; border: 1px solid #FDBA74; background: #FFF7ED; color: #9A3412;
+  font: inherit; cursor: pointer; transition: background .15s;
+}
+.ayuda-recorrido:hover { background: #FFEDD5 }
+.ayuda-recorrido:focus-visible { outline: 2px solid #C2410C; outline-offset: 2px }

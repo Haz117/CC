@@ -465,7 +465,7 @@ function Jornadas({ rutas, cargandoRutas }) {
           {jornadas.length > 0 && <MapaRutas jornadas={jornadas} elegida={elegida} onElegir={setElegidaId} ahora={ahora} />}
 
           {cargando ? <SkeletonTableRows /> : jornadas.length > 0 && (
-            <div className="card overflow-hidden">
+            <div className="card overflow-hidden" data-recorrido="jornadas">
               <div className="section-head">
                 <div className="flex items-center gap-2 flex-wrap">
                   <Truck className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />

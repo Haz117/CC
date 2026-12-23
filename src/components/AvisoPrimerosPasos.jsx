@@ -11,7 +11,7 @@ export default function AvisoPrimerosPasos() {
   if (cargando || completo || cerrado) return null
 
   return (
-    <div className="card p-4 flex flex-wrap items-center gap-3" role="status"
+    <div data-recorrido="primeros-pasos" className="card p-4 flex flex-wrap items-center gap-3" role="status"
       style={{ background: '#FFF7ED', border: '1px solid #FED7AA' }}>
       <ListChecks className="w-5 h-5 flex-shrink-0" style={{ color: '#C2410C' }} aria-hidden="true" />
       <div className="flex-1 min-w-[12rem]">

@@ -171,7 +171,7 @@ export default function Dashboard() {
       <AvisoError error={error} onReintentar={recargar} />
 
       {/* ══ KPI GRID: cada indicador lleva a su pantalla; es un botón de verdad, también con teclado ══ */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
+      <div data-recorrido="indicadores" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
         {kpis.map(({ Icon, label, value, sub, good, alert, iconColor, path }) => (
           <button key={label} type="button" className="card kpi-enlace" onClick={ir(path)}>
             <span className="kpi-cell-label">

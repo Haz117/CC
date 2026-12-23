@@ -7,6 +7,8 @@ import {
 import PageHeader from '../components/PageHeader'
 import TituloTarjeta from '../components/TituloTarjeta'
 import Ilustracion from '../components/Ilustracion'
+import TutorialAnimado from '../components/TutorialAnimado'
+import { reiniciarRecorridos } from '../lib/recorridos'
 import { useAvanceGuia, irAPaso } from '../hooks/useAvanceGuia'
 import { RUTINA, TUTORIALES, PANTALLAS_GUIA, GLOSARIO } from '../lib/guia'
 import { PAGINAS } from '../lib/navegacion'
@@ -44,10 +46,20 @@ const PIEZAS = [
 ]
 
 function ComoFunciona() {
+  const navigate = useNavigate()
+  // Borra los recorridos ya vistos y lleva al panel, donde arranca el primero
+  const repetirRecorridos = () => { reiniciarRecorridos(); navigate('/dashboard') }
   return (
     <section id="como-funciona" tabIndex={-1} className="outline-none card p-6 scroll-mt-24">
       <TituloTarjeta icon={LayoutDashboard} titulo="Cómo funciona el sistema" />
       <Ilustracion escena="flujo" className="max-w-2xl mx-auto mb-5" />
+      <button type="button" onClick={repetirRecorridos} className="ayuda-recorrido max-w-2xl mx-auto mb-5">
+        <RotateCcw className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+        <span className="flex-1 text-left">
+          <strong className="block text-sm">Volver a ver los recorridos guiados</strong>
+          <span className="block text-xs opacity-80">Empiezan en el panel y siguen en cada pantalla la primera vez que entres</span>
+        </span>
+      </button>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {PIEZAS.map(({ icon: Icon, titulo, texto }) => (
           <div key={titulo} className="rounded-xl p-4" style={{ background: '#F7F8FA' }}>
@@ -185,9 +197,7 @@ function Tutoriales() {
               <span className="flex-1">{t.titulo}</span>
               <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" style={{ color: SUAVE }} aria-hidden="true" />
             </summary>
-            <ol className="list-decimal pl-5 pb-4 space-y-1.5">
-              {t.pasos.map(p => <li key={p} className="text-sm" style={{ color: TEXTO }}>{p}</li>)}
-            </ol>
+            <div className="pb-5 max-w-xl"><TutorialAnimado tutorial={t} /></div>
           </details>
         ))}
       </div>

@@ -43,7 +43,7 @@ function CodigoQR({ texto, tamano = 168 }) {
 function TarjetaApp({ consulta, Titulo = 'h2' }) {
   const { datos: app, cargando, error, recargar } = consulta
   return (
-    <div className="card p-6 space-y-5">
+    <div className="card p-6 space-y-5" data-recorrido="app-chofer">
       <div className="flex flex-col sm:flex-row gap-6 items-start">
         <div className="flex-1 min-w-0 space-y-3">
           <div className="flex items-center gap-3">
@@ -123,7 +123,7 @@ function Publicar({ actual, onPublicada }) {
   }
 
   return (
-    <div className="card p-6 space-y-4">
+    <div className="card p-6 space-y-4" data-recorrido="publicar">
       <div className="flex items-center gap-2">
         <Upload className="w-4 h-4" style={{ color: '#627080' }} aria-hidden="true" />
         <h3 className="font-semibold" style={{ color: '#263442' }}>Publicar una versión nueva</h3>
@@ -168,7 +168,7 @@ export default function DescargaChoferes() {
   return (
     <div className="space-y-6">
       <PageHeader title="Descarga choferes" />
-      <div className="card p-4 flex flex-wrap items-center gap-3">
+      <div className="card p-4 flex flex-wrap items-center gap-3" data-recorrido="enlace-publico">
         <ShieldCheck className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
         <span className="text-sm flex-1 min-w-0" style={{ color: '#627080' }}>
           Página para los choferes, sin iniciar sesión: <strong style={{ color: '#263442', wordBreak: 'break-all' }}>{enlacePublico()}</strong>

@@ -11,10 +11,13 @@ import { useAuth } from '../auth/contexto'
 import { useAvisos } from '../hooks/useAvisos'
 import { useNotificacionesSistema } from '../hooks/useNotificacionesSistema'
 import { tituloDe } from '../lib/navegacion'
+import { RECORRIDOS, recorridoVisto } from '../lib/recorridos'
 
 // La bienvenida (con sus animaciones) se ve una sola vez: solo se descarga si todavía no se vio.
 const Bienvenida = lazy(() => import('./Bienvenida'))
 const bienvenidaPendiente = () => { try { return localStorage.getItem('guia:bienvenida-vista') !== 'true' } catch { return false } }
+// El recorrido guiado de cada pantalla (onboarding sobre la pantalla real): también se descarga solo si hace falta.
+const Recorrido = lazy(() => import('./Recorrido'))
 
 export default function Layout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -23,6 +26,26 @@ export default function Layout({ children }) {
   const { modoDemo } = useAuth()
   const avisos = useAvisos()
   const notificaciones = useNotificacionesSistema(avisos.lista, avisos.listo)
+  const [bienvenida, setBienvenida] = useState(bienvenidaPendiente)
+  const [recorrido, setRecorrido] = useState(null)
+
+  // Recorrido guiado: solo la primera vez en cada pantalla, cuando ya cargó, y nunca encima de la bienvenida.
+  useEffect(() => {
+    setRecorrido(null)
+    const def = RECORRIDOS[location.pathname]
+    if (!def || bienvenida || recorridoVisto(def.id)) return
+    const t = setTimeout(() => setRecorrido({ ...def, vez: Date.now() }), 1200)
+    return () => clearTimeout(t)
+  }, [location.pathname, bienvenida])
+
+  // «¿Cómo se usa?» → «Recorrido guiado» lo repite; al cerrar la bienvenida arranca el del panel.
+  useEffect(() => {
+    const repetir = () => { const def = RECORRIDOS[location.pathname]; if (def) { setMenuOpen(false); setRecorrido({ ...def, vez: Date.now() }) } }
+    const finBienvenida = () => setBienvenida(false)
+    window.addEventListener('app:recorrido', repetir)
+    window.addEventListener('app:bienvenida-cerrada', finBienvenida)
+    return () => { window.removeEventListener('app:recorrido', repetir); window.removeEventListener('app:bienvenida-cerrada', finBienvenida) }
+  }, [location.pathname])
 
   useEffect(() => {
     document.title = `${tituloDe(location.pathname) || 'Inicio'} · Cremerías Admin`
@@ -80,7 +103,12 @@ export default function Layout({ children }) {
           </div>
         </main>
       </div>
-      {bienvenidaPendiente() && <Suspense fallback={null}><Bienvenida /></Suspense>}
+      {bienvenida && <Suspense fallback={null}><Bienvenida /></Suspense>}
+      {recorrido && (
+        <Suspense fallback={null}>
+          <Recorrido key={recorrido.vez} recorrido={recorrido} onTerminar={() => setRecorrido(null)} />
+        </Suspense>
+      )}
 
       <BottomNav onMoreClick={() => setMenuOpen(o => !o)} globos={avisos.globos} />
       <ScrollToTop />

@@ -126,6 +126,7 @@ export default function Header({ onMenuClick, onOpenPalette, avisos = [], notifi
             onClick={() => { setNotifOpen(!notifOpen); setProfileOpen(false) }}
             aria-expanded={notifOpen}
             aria-haspopup="true"
+            data-recorrido="campana"
             className="relative p-2 rounded-xl transition-all duration-200"
             style={hasErrors
               ? { color: '#8A4A42', background: 'rgba(201,122,109,.08)' }
