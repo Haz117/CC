@@ -410,6 +410,8 @@ export async function contarAvisos({ hoy }) {
     canceladasHoy:       todasLasVentas().filter(v => v.estado === 'CANCELADA' && v.fecha >= hoy).length,
     cortesConDiferencia: turnos.filter(t => t.estado === 'CERRADO' && t.diferencia_centavos !== 0 && t.cerrado_en >= hoy).length,
     cajasAbiertas:       turnos.filter(t => t.estado === 'ABIERTO').length,
+    enviosConError:      ENVIOS_CON_ERROR.length,
+    chequeosCriticos:    jornadasRuta().filter(j => j._chequeo?.resultado === 'FALLA_CRITICA' && j._chequeo.fecha >= hoy).length,
   }
 }
 

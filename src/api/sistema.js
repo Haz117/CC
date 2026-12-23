@@ -25,16 +25,19 @@ async function contar(consulta) {
   return error ? null : count ?? 0
 }
 
-// Avisos del encabezado y del menú: cuatro conteos baratos sobre tablas que cambian en vivo.
+// Avisos del encabezado y del menú: conteos baratos sobre tablas que cambian en vivo.
 export async function contarAvisos({ hoy }) {
   if (esDemo()) return (await demo()).contarAvisos({ hoy })
   const cabeza = { count: 'exact', head: true }
-  const [ordenesPendientes, canceladasHoy, cortesConDiferencia, cajasAbiertas] = await Promise.all([
+  const [ordenesPendientes, canceladasHoy, cortesConDiferencia, cajasAbiertas, enviosConError, chequeosCriticos] = await Promise.all([
     contar(supabase.from('ordenes_reabastecimiento').select('*', cabeza).eq('estado', 'PENDIENTE')),
     contar(supabase.from('ventas').select('id', cabeza).eq('estado', 'CANCELADA').gte('fecha', hoy)),
     contar(supabase.from('turnos_caja').select('id', cabeza).eq('estado', 'CERRADO')
       .neq('diferencia_centavos', 0).gte('cerrado_en', hoy)),
     contar(supabase.from('turnos_caja').select('id', cabeza).eq('estado', 'ABIERTO')),
+    // Rutas (si la base aún no tiene sus tablas, contar() regresa null y no hay aviso)
+    contar(supabase.from('ruta_envios').select('id', cabeza).eq('estado', 'ERROR')),
+    contar(supabase.from('chequeos').select('id', cabeza).eq('resultado', 'FALLA_CRITICA').gte('fecha', hoy)),
   ])
-  return { ordenesPendientes, canceladasHoy, cortesConDiferencia, cajasAbiertas }
+  return { ordenesPendientes, canceladasHoy, cortesConDiferencia, cajasAbiertas, enviosConError, chequeosCriticos }
 }

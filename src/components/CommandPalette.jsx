@@ -1,7 +1,8 @@
 ﻿import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search, ShoppingCart, Scissors, PackageSearch, BarChart3, UserRound, X, ArrowRight } from 'lucide-react'
+import { Search, ShoppingCart, Scissors, PackageSearch, BarChart3, UserRound, X, ArrowRight, LifeBuoy } from 'lucide-react'
 import { PAGINAS } from '../lib/navegacion'
+import { TUTORIALES, PASOS } from '../lib/guia'
 import { sinAcentos, contiene } from '../utils/fmt'
 
 // La web es de consulta: los accesos rápidos abren vistas, no registran nada.
@@ -23,15 +24,24 @@ export default function CommandPalette({ open, onClose }) {
   const todos = useMemo(() => [
     ...PAGINAS.map(p => ({ label: p.label, path: p.path, Icon: p.icon, group: 'Navegar' })),
     ...ACCESOS.map(a => ({ ...a, group: 'Accesos rápidos' })),
+    // Ayuda: buscar «teléfono perdido» o «PIN» lleva directo al tutorial de la Guía
+    ...TUTORIALES.map(t => ({ label: t.titulo, path: `/guia#${t.id}`, Icon: LifeBuoy, group: 'Ayuda', extra: t.pasos.join(' ') })),
+    ...PASOS.map(p => ({ label: p.titulo, path: '/guia#primeros-pasos', Icon: LifeBuoy, group: 'Ayuda', extra: p.como.join(' ') })),
   ], [])
 
   const results = useMemo(() =>
     query.trim().length === 0
-      ? todos
-      : todos.filter(item =>
-          contiene(item.label, sinAcentos(query)) ||
-          contiene(item.group, sinAcentos(query))
-        )
+      ? todos.filter(item => item.group !== 'Ayuda')   // la ayuda sale al buscar, para no llenar la lista
+      : todos
+          .map(item => {
+            const q = sinAcentos(query)
+            // Primero lo que coincide en el título; luego en el grupo o en el texto de la ayuda
+            const peso = contiene(item.label, q) ? 0 : contiene(item.group, q) ? 1 : item.extra && contiene(item.extra, q) ? 2 : null
+            return peso === null ? null : { item, peso }
+          })
+          .filter(Boolean)
+          .sort((a, b) => a.peso - b.peso)
+          .map(x => x.item)
   , [query, todos])
 
   const grouped = useMemo(() => results.reduce((acc, item) => {
@@ -40,13 +50,16 @@ export default function CommandPalette({ open, onClose }) {
     return acc
   }, {}), [results])
 
+  // En el orden en que se ven (agrupados): así las flechas y Enter siguen lo que hay en pantalla.
+  const enPantalla = useMemo(() => Object.values(grouped).flat(), [grouped])
+
   /* flat index map: label → absolute index, built once per results change */
   const flatMap = useMemo(() => {
     const map = {}
     let i = 0
-    for (const item of results) { map[item.label] = i++ }
+    for (const item of enPantalla) { map[item.label] = i++ }
     return map
-  }, [results])
+  }, [enPantalla])
 
   useEffect(() => {
     if (open) {
@@ -76,14 +89,14 @@ export default function CommandPalette({ open, onClose }) {
         e.preventDefault()
         setActiveIdx(i => Math.max(i - 1, 0))
       }
-      if (e.key === 'Enter' && results[activeIdx]) {
+      if (e.key === 'Enter' && enPantalla[activeIdx]) {
         e.preventDefault()
-        handleSelect(results[activeIdx])
+        handleSelect(enPantalla[activeIdx])
       }
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [open, activeIdx, results, handleSelect, onClose])
+  }, [open, activeIdx, results, enPantalla, handleSelect, onClose])
 
   // Scroll active item into view
   useEffect(() => {
