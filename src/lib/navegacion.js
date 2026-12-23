@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Building2, Monitor, Users, Package,
-  ShoppingCart, Truck, Map, ShoppingBag, BarChart3, Settings,
+  ShoppingCart, Truck, Map, ShoppingBag, BarChart3, Settings, Smartphone,
 } from 'lucide-react'
 
 // Roles de las personas en la base: los usan las cajas. A la app web solo entra el administrador.
@@ -22,6 +22,7 @@ const TODAS = [
   { path: '/inventario',     label: 'Inventario',                        icon: Package,         grupo: 'Operaciones' },
   { path: '/rutas',          label: 'Rutas',                             icon: Map,             grupo: 'Logística' },
   { path: '/distribuidores', label: 'Distribuidores',                    icon: Truck,           grupo: 'Logística' },
+  { path: '/descarga-choferes', label: 'Descarga choferes', corto: 'Descarga', icon: Smartphone, grupo: 'Logística' },
   { path: '/compras',        label: 'Compras',                           icon: ShoppingBag,     grupo: 'Logística', demo: true },
   { path: '/usuarios',       label: 'Usuarios',                          icon: Users,           grupo: 'Recursos' },
   { path: '/reportes',       label: 'Reportes',                          icon: BarChart3,       grupo: 'Sistema' },
@@ -30,7 +31,7 @@ const TODAS = [
 
 // Los módulos con datos de ejemplo (Compras) quedan fuera del menú, la búsqueda y las rutas hasta
 // que la base tenga sus tablas: mostrar datos inventados confundía. Rutas y Distribuidores ya leen
-// de las tablas de ventas en ruta (cremeria-ruta/supabase/propuesta-ruta.sql); mientras la base no
+// de las tablas de ventas en ruta (migración 20261223090000_venta_en_ruta.sql); mientras la base no
 // las tenga, sus pantallas lo dicen en lugar de mostrar datos.
 export const PAGINAS = TODAS.filter(p => !p.demo)
 

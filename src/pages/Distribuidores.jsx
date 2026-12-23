@@ -23,7 +23,7 @@ import { useEscapeKey } from '../hooks/useEscapeKey'
 import { useDebounce } from '../hooks/useDebounce'
 import { usePersistedState } from '../hooks/usePersistedState'
 import { listarPersonalRuta, guardarPersonalRuta, quitarPersonalRuta, etiquetaRolRuta, ROL_RUTA } from '../api/distribuidores'
-import { listarJornadas, listarCamiones } from '../api/rutas'
+import { listarJornadas, listarRutas } from '../api/rutas'
 import { listarUsuarios } from '../api/organizacion'
 import { jornadasPorChofer, resumenJornadas } from '../lib/calculos'
 import { pesos, plural, rangoCorto, sinAcentos, contiene } from '../utils/fmt'
@@ -41,9 +41,9 @@ const QUE_HACE = {
   ALMACEN: 'Firma carga y cierre.',
 }
 
-function FormPersona({ persona, personal, camiones, onClose, onGuardado, onQuitar }) {
+function FormPersona({ persona, personal, rutas, onClose, onGuardado, onQuitar }) {
   const nueva = !persona
-  // Al devolver el acceso también hace falta PIN nuevo: el viejo pudo dársele a otra persona mientras
+  // Al devolver el acceso también hace falta PIN nuevo: el viejo pudo quedar sabido mientras no tenía acceso
   const pidePin = nueva || !persona.activo
   const usuarios = useConsulta(listarUsuarios, [], { activo: nueva })
   const [form, setForm] = useState(() => ({
@@ -92,9 +92,9 @@ function FormPersona({ persona, personal, camiones, onClose, onGuardado, onQuita
           <Segmentado opciones={ORDEN_ROL.map(r => ({ valor: r, texto: etiquetaRolRuta(r) }))} value={form.rol} onChange={cambiar('rol')} etiqueta="Rol en la ruta" />
           <p className="text-xs mt-1.5" style={{ color: '#627080' }}>{QUE_HACE[form.rol]}</p>
         </FormField>
-        <FormField label="Camión">
-          <Selector value={form.sucursalId} onChange={cambiar('sucursalId')} etiqueta="Camión"
-            opciones={[{ valor: '', texto: 'Cualquier camión' }, ...camiones.map(c => ({ valor: c.sucursal_id, texto: `${c.sucursal?.nombre ?? c.nombre} · ${c.nombre}` }))]} />
+        <FormField label="Ruta">
+          <Selector value={form.sucursalId} onChange={cambiar('sucursalId')} etiqueta="Ruta"
+            opciones={[{ valor: '', texto: 'Cualquier ruta' }, ...rutas.map(ru => ({ valor: ru.sucursal_id, texto: ru.nombre }))]} />
         </FormField>
         <FormField label={nueva ? 'PIN' : 'PIN nuevo'} required={pidePin}>
           <input
@@ -107,7 +107,7 @@ function FormPersona({ persona, personal, camiones, onClose, onGuardado, onQuita
             onChange={e => cambiar('pin')(e.target.value.replace(/\D/g, '').slice(0, 4))}
             style={{ letterSpacing: form.pin ? '.4em' : undefined, fontVariantNumeric: 'tabular-nums' }}
           />
-          <p className="text-xs mt-1" style={{ color: '#627080' }}>4 dígitos, distinto para cada persona.</p>
+          <p className="text-xs mt-1" style={{ color: '#627080' }}>4 dígitos. En el teléfono se elige primero a la persona y luego se pone su PIN, así que dos personas pueden tener el mismo.</p>
         </FormField>
         {error && <p className="text-sm font-semibold" role="alert" style={{ color: '#8A4A42' }}>{error}</p>}
         {/* En celular la tabla no trae columna de acciones: quitar el acceso también se hace desde aquí */}
@@ -133,13 +133,13 @@ export default function Distribuidores() {
 
   const personal = useConsulta(listarPersonalRuta)
   const jornadas = useConsulta(() => listarJornadas({ desde, hasta }), [desde, hasta], { enVivo: ['ruta_envios'] })
-  const camiones = useConsulta(listarCamiones)
+  const rutas = useConsulta(listarRutas)
   useEscapeKey(() => { setEditando(undefined); setQuitando(null) })
 
-  const nombreCamion = useMemo(() => {
-    const porId = new Map((camiones.datos ?? []).map(c => [c.sucursal_id, `${c.sucursal?.nombre ?? c.nombre} · ${c.nombre}`]))
-    return (id) => (id ? porId.get(id) ?? '—' : 'Cualquier camión')
-  }, [camiones.datos])
+  const nombreRuta = useMemo(() => {
+    const porId = new Map((rutas.datos ?? []).map(ru => [ru.sucursal_id, ru.nombre]))
+    return (id) => (id ? porId.get(id) ?? '—' : 'Cualquier ruta')
+  }, [rutas.datos])
 
   const porChofer = useMemo(() => new Map(jornadasPorChofer(jornadas.datos ?? []).map(f => [f.chofer_id, f])), [jornadas.datos])
   const r = useMemo(() => resumenJornadas(jornadas.datos ?? []), [jornadas.datos])
@@ -227,7 +227,7 @@ export default function Distribuidores() {
                           stats?.enRuta && 'en ruta ahora',
                           esChofer && `${pesos(stats?.vendido ?? 0)} en ${plural(stats?.jornadas ?? 0, 'jornada')}`,
                           esChofer && stats?.aCargo > 0 && `a cargo ${pesos(stats.aCargo)}`,
-                          !esChofer && nombreCamion(p.sucursal_id),
+                          !esChofer && nombreRuta(p.sucursal_id),
                         ].filter(Boolean).join(' · ')}
                       </span>
                       <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#D4DDE6' }} aria-hidden="true" />
@@ -243,7 +243,7 @@ export default function Distribuidores() {
                 <tr>
                   <th>Persona</th>
                   <th>Rol</th>
-                  <th className="hidden md:table-cell">Camión</th>
+                  <th className="hidden md:table-cell">Ruta</th>
                   <th>Vendido</th>
                   <th className="hidden md:table-cell">A cargo</th>
                   <th>Acceso</th>
@@ -261,7 +261,7 @@ export default function Distribuidores() {
                         <p className="text-xs" style={{ color: '#627080' }}>{p.usuario?.usuario ?? ''}{stats?.enRuta ? ' · en ruta ahora' : ''}</p>
                       </td>
                       <td><Badge label={etiquetaRolRuta(p.rol_ruta)} color={COLOR_ROL[p.rol_ruta]} /></td>
-                      <td className="hidden md:table-cell"><span className="text-sm" style={{ color: '#627080' }}>{nombreCamion(p.sucursal_id)}</span></td>
+                      <td className="hidden md:table-cell"><span className="text-sm" style={{ color: '#627080' }}>{nombreRuta(p.sucursal_id)}</span></td>
                       <td>
                         {esChofer ? (
                           <>
@@ -308,7 +308,7 @@ export default function Distribuidores() {
         <FormPersona
           persona={editando}
           personal={personal.datos ?? []}
-          camiones={camiones.datos ?? []}
+          rutas={rutas.datos ?? []}
           onClose={() => setEditando(undefined)}
           onGuardado={() => { setEditando(undefined); personal.recargar() }}
           onQuitar={(persona) => { setEditando(undefined); setQuitando(persona) }}

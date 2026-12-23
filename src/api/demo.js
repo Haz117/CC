@@ -414,18 +414,41 @@ export async function contarAvisos({ hoy }) {
 }
 
 /* ── Ventas en ruta (camiones) ───────────────────────────── */
-// Con la forma de las vistas y tablas de cremeria-ruta/supabase/propuesta-ruta.sql. En la base cada
-// camión es una sucursal; aquí van aparte para no mezclarlos con las tiendas de los demás ejemplos.
+// Con la forma de las vistas y tablas de la migración 20261223090000_venta_en_ruta.sql. En la base cada
+// ruta es una sucursal; aquí van aparte para no mezclarlas con las tiendas de los demás ejemplos. El
+// vehículo va aparte de la ruta: un día puede salir otro.
 const ALMACEN_GPS = [20.5755, -100.3610] // Carretera a Celaya km 4
 
-const CAMIONES = [
-  { sucursal_id: 'suc-ruta-norte',   nombre: 'Camión 1', placas: 'JAL-123-B', prefijo: 'RNORTE',   activo: true, sucursal: { nombre: 'Ruta Norte' },
+const VEHICULOS = [
+  { id: 'veh-12', numero_economico: 'Eco 12', placas: 'JAL-123-B', marca: 'Isuzu', modelo: 'ELF 400', anio: 2021, kilometraje: 85420, kilometraje_en: null, notas: null, activo: true },
+  { id: 'veh-14', numero_economico: 'Eco 14', placas: 'QRO-456-C', marca: 'Hino', modelo: '300', anio: 2019, kilometraje: 132810, kilometraje_en: null, notas: 'Servicio a los 135,000 km', activo: true },
+  { id: 'veh-15', numero_economico: 'Eco 15', placas: 'QRO-321-A', marca: 'Isuzu', modelo: 'ELF 300', anio: 2022, kilometraje: 40100, kilometraje_en: null, notas: null, activo: true },
+  { id: 'veh-09', numero_economico: 'Eco 9', placas: 'GTO-778-D', marca: 'Nissan', modelo: 'NP300 refrigerada', anio: 2016, kilometraje: 210300, kilometraje_en: null, notas: 'De repuesto', activo: true },
+]
+
+const RUTAS = [
+  { sucursal_id: 'suc-ruta-norte',   nombre: 'Ruta Norte',   prefijo: 'RNORTE',   vehiculo_id: 'veh-12', activo: true,
     camino: [[20.624, -100.420], [20.635, -100.405], [20.649, -100.397], [20.660, -100.380], [20.672, -100.392]] },
-  { sucursal_id: 'suc-ruta-sur',     nombre: 'Camión 2', placas: 'QRO-456-C', prefijo: 'RSUR',     activo: true, sucursal: { nombre: 'Ruta Sur' },
+  { sucursal_id: 'suc-ruta-sur',     nombre: 'Ruta Sur',     prefijo: 'RSUR',     vehiculo_id: 'veh-14', activo: true,
     camino: [[20.570, -100.455], [20.582, -100.430], [20.594, -100.410], [20.608, -100.392]] },
-  { sucursal_id: 'suc-ruta-oriente', nombre: 'Camión 3', placas: 'QRO-321-A', prefijo: 'RORIENTE', activo: true, sucursal: { nombre: 'Ruta Oriente' },
+  { sucursal_id: 'suc-ruta-oriente', nombre: 'Ruta Oriente', prefijo: 'RORIENTE', vehiculo_id: 'veh-15', activo: true,
     camino: [[20.590, -100.375], [20.604, -100.360], [20.620, -100.345], [20.638, -100.330]] },
 ]
+
+const TELEFONOS = [
+  { id: 'tel-1', terminal: '3F25', nombre: 'Samsung A15', sucursal_id: 'suc-ruta-norte',   activo: true, registrado_en: '2026-10-01T14:00:00Z', minutos: 1,   cuenta: { nombre_completo: 'Camión Norte',   usuario: 'ruta-norte' } },
+  { id: 'tel-2', terminal: 'A07C', nombre: 'Moto G24',    sucursal_id: 'suc-ruta-sur',     activo: true, registrado_en: '2026-10-01T14:10:00Z', minutos: 190, cuenta: { nombre_completo: 'Camión Sur',     usuario: 'ruta-sur' } },
+  { id: 'tel-3', terminal: '5B91', nombre: null,          sucursal_id: 'suc-ruta-oriente', activo: true, registrado_en: '2026-10-02T13:30:00Z', minutos: 45,  cuenta: { nombre_completo: 'Camión Oriente', usuario: 'ruta-oriente' } },
+]
+
+const PUNTOS_CHEQUEO = [
+  ['Llantas', 'Presión, desgaste y llanta de refacción', true], ['Frenos', 'Pedal firme, sin ruidos; freno de mano', true],
+  ['Luces', 'Faros, calaveras, direccionales e intermitentes', true], ['Aceite de motor', 'Nivel y fugas', false],
+  ['Anticongelante', 'Nivel del radiador', false], ['Refrigeración', 'La caja enfría y marca la temperatura correcta', true],
+  ['Combustible', 'Tanque suficiente para la ruta', false], ['Documentos', 'Tarjeta de circulación, póliza de seguro y licencia vigentes', true],
+  ['Limpieza de la caja', 'Caja y charolas limpias', false], ['Extintor y señalamientos', 'Extintor cargado y triángulos', false],
+].map(([nombre, descripcion, critico], i) => ({ id: `punto-${i + 1}`, nombre, descripcion, critico, orden: (i + 1) * 10, activo: true }))
+let chequeoBloqueaSalida = false
 
 const PERSONAL_RUTA = [
   { usuario_id: 'usr-ruta-juan',   rol_ruta: 'CHOFER',    sucursal_id: null,               activo: true, usuario: { nombre_completo: 'Juan Pérez',    usuario: 'juan.perez',    activo: true } },
@@ -434,13 +457,14 @@ const PERSONAL_RUTA = [
   { usuario_id: 'usr-ruta-rosa',   rol_ruta: 'ENCARGADO', sucursal_id: null,               activo: true, usuario: { nombre_completo: 'Rosa Martínez', usuario: 'rosa.martinez', activo: true } },
   { usuario_id: 'usr-ruta-pedro',  rol_ruta: 'ALMACEN',   sucursal_id: null,               activo: true, usuario: { nombre_completo: 'Pedro Gómez',   usuario: 'pedro.gomez',   activo: true } },
 ]
-// Solo para revisar que dos personas no tengan el mismo PIN, como la función de la base
-const PINES_RUTA = new Map([['usr-ruta-juan', '1234'], ['usr-ruta-carlos', '2468'], ['usr-ruta-mario', '4321'], ['usr-ruta-rosa', '9999'], ['usr-ruta-pedro', '5678']])
 
 const PRODUCTOS_RUTA = [
   ['Queso Oaxaca 1 kg', 'PZA', 18500], ['Queso Panela 400 g', 'PZA', 7200], ['Queso Manchego a granel', 'KG', 21000],
   ['Crema ácida 1 L', 'PZA', 6800], ['Mantequilla 200 g', 'PZA', 4500], ['Yogurt natural 1 L', 'PZA', 4800],
 ]
+
+const vehiculoDe = (id) => VEHICULOS.find(v => v.id === id)
+const textoVehiculo = (v) => (v ? `${v.numero_economico} · ${v.placas}` : '—')
 
 // Punto del camino a una fracción `t` del día: sale del almacén, recorre su zona y regresa.
 function puntoEn(camino, t) {
@@ -451,15 +475,27 @@ function puntoEn(camino, t) {
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]
 }
 
-function armarJornada({ camion, chofer, salida, horas, cerrada, faltante = 0, sinSenalMin = 0, semilla }) {
+// Chequeo al salir. `fallas`: nombres de los puntos que salieron mal.
+function armarChequeo({ id, chofer, fecha, km, fallas = [] }) {
+  const respuestas = PUNTOS_CHEQUEO.map(p => {
+    const mal = fallas.includes(p.nombre)
+    return { id: `${id}-${p.id}`, punto: p.nombre, critico: p.critico, estado: mal ? 'MAL' : 'BIEN', comentario: mal ? (p.nombre === 'Frenos' ? 'Rechinan al frenar' : 'Revisar en el taller') : null, foto: null, foto_url: null }
+  })
+  const malas = respuestas.filter(r => r.estado === 'MAL')
+  const resultado = malas.some(r => r.critico) ? 'FALLA_CRITICA' : malas.length ? 'CON_FALLAS' : 'BIEN'
+  return { id, fecha, kilometraje: km, resultado, notas: null, quien: { nombre_completo: chofer.usuario.nombre_completo }, respuestas }
+}
+
+function armarJornada({ ruta, vehiculoId = ruta.vehiculo_id, chofer, salida, horas, cerrada, faltante = 0, sinSenalMin = 0, fallas, sinChequeo = false, semilla }) {
   const r = azar(semilla)
   const inicio = salida.getTime()
   const finPlan = inicio + horas * 3600000
   const fin = cerrada ? finPlan : Math.min(Date.now(), finPlan)
-  const turno_id = `turno-${camion.sucursal_id}-${diaLocal(salida)}`
+  const jornada_id = `jornada-${ruta.sucursal_id}-${diaLocal(salida)}`
+  const vehiculo = vehiculoDe(vehiculoId)
   const en = (ms) => new Date(ms).toISOString()
   const dondeA = (ms) => {
-    const [lat, lng] = puntoEn(camion.camino, (ms - inicio) / (finPlan - inicio))
+    const [lat, lng] = puntoEn(ruta.camino, (ms - inicio) / (finPlan - inicio))
     return [Number((lat + (r() - 0.5) * 0.0008).toFixed(6)), Number((lng + (r() - 0.5) * 0.0008).toFixed(6))]
   }
 
@@ -468,7 +504,7 @@ function armarJornada({ camion, chofer, salida, horas, cerrada, faltante = 0, si
   const recorrido = []
   for (let ms = inicio; ms <= ultimoGps; ms += 180000) {
     const [lat, lng] = dondeA(ms)
-    recorrido.push({ lat, lng, precision_m: 8 + Math.round(r() * 20), en: en(ms) })
+    recorrido.push({ id: `${jornada_id}-p${recorrido.length}`, lat, lng, precision_m: 8 + Math.round(r() * 20), en: en(ms) })
   }
 
   const ventas = []
@@ -486,8 +522,8 @@ function armarJornada({ camion, chofer, salida, horas, cerrada, faltante = 0, si
     const suerte = r()
     n++
     ventas.push({
-      id: `${turno_id}-v${n}`,
-      folio: `${camion.prefijo}-3F25-${String(semilla * 40 + n).padStart(6, '0')}`,
+      id: `${jornada_id}-v${n}`,
+      folio: `${ruta.prefijo}-3F25-${String(semilla * 40 + n).padStart(6, '0')}`,
       fecha: en(ms),
       total_centavos: renglones.reduce((s, x) => s + x.importe_centavos, 0),
       estado: cancelada ? 'CANCELADA' : 'COMPLETADA',
@@ -507,25 +543,31 @@ function armarJornada({ camion, chofer, salida, horas, cerrada, faltante = 0, si
     const [descripcion, unidad, precio] = PRODUCTOS_RUTA[(semilla + i) % PRODUCTOS_RUTA.length]
     const cantidad = unidad === 'KG' ? 0.75 : 1 + i
     return {
-      id: `merma:${turno_id}-${i}`, fecha: en(inicio + (1 + i) * 5400000), descripcion, cantidad, unidad,
+      id: `merma:${jornada_id}-${i}`, fecha: en(inicio + (1 + i) * 5400000), descripcion, cantidad, unidad,
       motivo: i ? 'Se dañó el empaque' : 'Se echó a perder', importe_centavos: Math.round(cantidad * precio),
     }
   })
 
+  const kmSalida = vehiculo.kilometraje - Math.round(semilla % 100) * 90
+  const kmCierre = kmSalida + Math.round(40 + horas * 9)
+  const chequeo = sinChequeo ? null : armarChequeo({ id: `chequeo-${jornada_id}`, chofer, fecha: en(inicio - 900000), km: kmSalida, fallas })
   const completas = ventas.filter(v => v.estado === 'COMPLETADA')
   const esperado = 50000 + completas.filter(v => v.metodo === 'EFECTIVO').reduce((s, v) => s + v.total_centavos, 0)
   const ultimo = recorrido.at(-1)
   return {
-    turno_id,
-    sucursal_id: camion.sucursal_id,
-    ruta: camion.sucursal.nombre,
-    camion: `${camion.nombre} · ${camion.placas}`,
+    jornada_id,
+    sucursal_id: ruta.sucursal_id,
+    ruta: ruta.nombre,
+    vehiculo_id: vehiculo.id,
+    vehiculo: textoVehiculo(vehiculo),
     chofer_id: chofer.usuario_id,
     chofer: chofer.usuario.nombre_completo,
     salida: en(inicio),
     cierre: cerrada ? en(fin) : null,
     estado: cerrada ? 'CERRADA' : 'EN_RUTA',
     fondo_centavos: 50000,
+    km_salida: kmSalida,
+    km_cierre: cerrada ? kmCierre : null,
     vendido_centavos: completas.reduce((s, v) => s + v.total_centavos, 0),
     ventas: completas.length,
     canceladas: ventas.length - completas.length,
@@ -534,14 +576,19 @@ function armarJornada({ camion, chofer, salida, horas, cerrada, faltante = 0, si
     // En unas el almacén contó billete por billete; en otras escribió el total de un jalón
     efectivo_desglose: cerrada && semilla % 2 === 1 ? desgloseDemo(esperado - faltante) : null,
     a_cargo_centavos: cerrada ? faltante : null,
+    diferencia_centavos: cerrada ? -faltante : null,
     mermas: mermas.length,
     merma_centavos: mermas.reduce((s, m) => s + m.importe_centavos, 0),
     lat: ultimo?.lat ?? null,
     lng: ultimo?.lng ?? null,
     ultima_ubicacion_en: ultimo?.en ?? null,
+    chequeo_id: chequeo?.id ?? null,
+    chequeo_resultado: chequeo?.resultado ?? null,
+    chequeo_fallas: chequeo ? chequeo.respuestas.filter(x => x.estado === 'MAL').length : null,
     _ventas: ventas,
     _recorrido: recorrido,
     _mermas: mermas,
+    _chequeo: chequeo,
   }
 }
 
@@ -560,29 +607,30 @@ function desgloseDemo(total) {
 let jornadasGeneradas = null
 function jornadasRuta() {
   if (jornadasGeneradas) return jornadasGeneradas
-  const [norte, sur, oriente] = CAMIONES
+  const [norte, sur, oriente] = RUTAS
   const [juan, carlos, mario] = PERSONAL_RUTA
   const lista = []
-  // Hoy: dos camiones en ruta (uno lleva rato sin mandar ubicación) y uno ya cerrado con faltante.
+  // Hoy: dos camiones en ruta (uno lleva rato sin mandar ubicación y salió con los frenos mal) y uno ya
+  // cerrado con faltante. En la Ruta Sur salió el Eco 9 de repuesto, sin chequeo.
   // Si es muy temprano, la salida se recorre para que ya lleven un par de horas.
   const hoy = inicioDelDia()
   const salidaHoy = (h) => new Date(Math.min(hoy.getTime() + h * 3600000, Date.now() - 2 * 3600000))
-  lista.push(armarJornada({ camion: norte, chofer: juan, salida: salidaHoy(7.5), horas: 8, cerrada: false, semilla: 11 }))
-  lista.push(armarJornada({ camion: oriente, chofer: mario, salida: salidaHoy(8), horas: 8, cerrada: false, sinSenalMin: 45, semilla: 12 }))
-  lista.push(armarJornada({ camion: sur, chofer: carlos, salida: salidaHoy(6.5), horas: 1.8, cerrada: true, faltante: 18500, semilla: 13 }))
+  lista.push(armarJornada({ ruta: norte, chofer: juan, salida: salidaHoy(7.5), horas: 8, cerrada: false, semilla: 11 }))
+  lista.push(armarJornada({ ruta: oriente, chofer: mario, salida: salidaHoy(8), horas: 8, cerrada: false, sinSenalMin: 45, fallas: ['Frenos'], semilla: 12 }))
+  lista.push(armarJornada({ ruta: sur, vehiculoId: 'veh-09', chofer: carlos, salida: salidaHoy(6.5), horas: 1.8, cerrada: true, faltante: 18500, sinChequeo: true, semilla: 13 }))
   // La semana anterior, todas cerradas
   for (let d = 1; d <= 6; d++) {
     const dia = sumarDias(hoy, -d)
     const salida = (h) => new Date(dia.getTime() + h * 3600000)
-    lista.push(armarJornada({ camion: norte, chofer: juan, salida: salida(7.5), horas: 6.5, cerrada: true, faltante: d === 3 ? 4500 : 0, semilla: 100 + d }))
-    lista.push(armarJornada({ camion: sur, chofer: carlos, salida: salida(7), horas: 6, cerrada: true, semilla: 200 + d }))
-    if (d % 2) lista.push(armarJornada({ camion: oriente, chofer: mario, salida: salida(8), horas: 5.5, cerrada: true, faltante: d === 5 ? 12000 : 0, semilla: 300 + d }))
+    lista.push(armarJornada({ ruta: norte, chofer: juan, salida: salida(7.5), horas: 6.5, cerrada: true, faltante: d === 3 ? 4500 : 0, fallas: d === 2 ? ['Limpieza de la caja'] : [], semilla: 100 + d }))
+    lista.push(armarJornada({ ruta: sur, chofer: carlos, salida: salida(7), horas: 6, cerrada: true, semilla: 200 + d }))
+    if (d % 2) lista.push(armarJornada({ ruta: oriente, chofer: mario, salida: salida(8), horas: 5.5, cerrada: true, faltante: d === 5 ? 12000 : 0, semilla: 300 + d }))
   }
   jornadasGeneradas = lista
   return lista
 }
 
-const sinInternos = ({ _ventas: _v, _recorrido: _r, _mermas: _m, ...j }) => j
+const sinInternos = ({ _ventas: _v, _recorrido: _r, _mermas: _m, _chequeo: _c, ...j }) => j
 
 export async function listarJornadas({ desde, hasta, sucursalId } = {}) {
   await espera()
@@ -593,42 +641,123 @@ export async function listarJornadas({ desde, hasta, sucursalId } = {}) {
     .map(sinInternos)
 }
 
-export async function listarVentasDeJornada(turnoId) {
+export async function listarVentasDeJornada(jornadaId) {
   await espera()
-  return jornadasRuta().find(j => j.turno_id === turnoId)?._ventas ?? []
+  return jornadasRuta().find(j => j.jornada_id === jornadaId)?._ventas ?? []
 }
 
-export async function listarMermasDeJornada(turnoId) {
+export async function listarMermasDeJornada(jornadaId) {
   await espera()
-  return jornadasRuta().find(j => j.turno_id === turnoId)?._mermas ?? []
+  return jornadasRuta().find(j => j.jornada_id === jornadaId)?._mermas ?? []
 }
 
-export async function listarRecorrido(turnoId) {
+export async function listarRecorrido(jornadaId) {
   await espera()
-  return jornadasRuta().find(j => j.turno_id === turnoId)?._recorrido ?? []
+  return jornadasRuta().find(j => j.jornada_id === jornadaId)?._recorrido ?? []
 }
 
-export async function listarCamiones() {
+export async function obtenerChequeo(chequeoId) {
+  await espera()
+  const j = jornadasRuta().find(x => x.chequeo_id === chequeoId)
+  return j?._chequeo ? { ...j._chequeo, vehiculo: { numero_economico: j.vehiculo } } : null
+}
+
+export async function listarRutas() {
   await espera()
   const hace = (min) => new Date(Date.now() - min * 60000).toISOString()
-  const telefonos = {
-    'suc-ruta-norte':   [{ dispositivo_id: 'tel-1', terminal: '3F25', registrado_en: '2026-10-01T14:00:00Z', ultimo_contacto: hace(1),   cuenta: { nombre_completo: 'Camión Norte',   usuario: 'ruta-norte' } }],
-    'suc-ruta-sur':     [{ dispositivo_id: 'tel-2', terminal: 'A07C', registrado_en: '2026-10-01T14:10:00Z', ultimo_contacto: hace(190), cuenta: { nombre_completo: 'Camión Sur',     usuario: 'ruta-sur' } }],
-    'suc-ruta-oriente': [{ dispositivo_id: 'tel-3', terminal: '5B91', registrado_en: '2026-10-02T13:30:00Z', ultimo_contacto: hace(45),  cuenta: { nombre_completo: 'Camión Oriente', usuario: 'ruta-oriente' } }],
-  }
-  return CAMIONES.map(({ camino: _camino, ...c }) => ({ ...c, telefonos: telefonos[c.sucursal_id] ?? [] }))
+  return RUTAS.map(({ camino: _camino, ...ru }) => {
+    const v = vehiculoDe(ru.vehiculo_id)
+    return {
+      ...ru,
+      sucursal: { nombre: ru.nombre },
+      vehiculo: v ? { numero_economico: v.numero_economico, placas: v.placas } : null,
+      telefonos: TELEFONOS.filter(t => t.sucursal_id === ru.sucursal_id).map(({ minutos, ...t }) => ({ ...t, ultimo_contacto: hace(minutos) })),
+    }
+  })
 }
 
-// Las mismas reglas que ruta_guardar_camion: prefijo de 2 a 10 letras o números, sin repetirse.
-export async function guardarCamion({ sucursalId, nombre, placas, prefijo, activo }) {
+// Las mismas reglas que ruta_guardar: prefijo de 2 a 10 letras o números, sin repetirse.
+export async function guardarRuta({ sucursalId, nombre, prefijo, vehiculoId, activo }) {
   await espera()
   const p = String(prefijo ?? '').trim().toUpperCase()
-  if (!/^[A-Z0-9]{2,10}$/.test(p)) throw new Error('El prefijo lleva de 2 a 10 letras o números, sin espacios.')
-  if (CAMIONES.some(c => c.prefijo === p && c.sucursal_id !== sucursalId)) throw new Error('Ese prefijo ya lo usa otro camión.')
-  const datos = { nombre: nombre.trim(), placas: String(placas ?? '').trim().toUpperCase(), prefijo: p, activo }
-  const camion = CAMIONES.find(c => c.sucursal_id === sucursalId)
-  if (camion) Object.assign(camion, datos)
-  else CAMIONES.push({ sucursal_id: sucursalId, ...datos, sucursal: { nombre: SUCURSALES.find(s => s.id === sucursalId)?.nombre ?? 'Sucursal' }, camino: CAMIONES[0].camino })
+  if (!/^[A-Z0-9]{2,10}$/.test(p)) throw new Error('El prefijo lleva de 2 a 10 letras o números, sin espacios')
+  if (RUTAS.some(ru => ru.prefijo === p && ru.sucursal_id !== sucursalId)) throw new Error('Ese prefijo ya lo usa otra ruta')
+  const existente = RUTAS.find(ru => ru.sucursal_id === sucursalId)
+  const datos = { prefijo: p, vehiculo_id: vehiculoId || null, activo }
+  if (existente) {
+    Object.assign(existente, datos, nombre?.trim() ? { nombre: nombre.trim() } : {})
+    return existente.sucursal_id
+  }
+  const id = sucursalId || `suc-ruta-${p.toLowerCase()}`
+  RUTAS.push({ sucursal_id: id, nombre: nombre?.trim() || SUCURSALES.find(s => s.id === sucursalId)?.nombre || p, ...datos, camino: RUTAS[0].camino })
+  return id
+}
+
+export async function cambiarTelefono(id, activo) {
+  await espera()
+  const t = TELEFONOS.find(x => x.id === id)
+  if (t) t.activo = activo
+}
+
+export async function listarVehiculos() {
+  await espera()
+  const jornadas = jornadasRuta().filter(j => j._chequeo).sort((a, b) => b.salida.localeCompare(a.salida))
+  return VEHICULOS.map(v => {
+    const j = jornadas.find(x => x.vehiculo_id === v.id)
+    return { ...v, ultimo_chequeo: j ? { id: j.chequeo_id, vehiculo_id: v.id, fecha: j._chequeo.fecha, resultado: j._chequeo.resultado } : null }
+  })
+}
+
+export async function guardarVehiculo({ id, numeroEconomico, placas, marca, modelo, anio, kilometraje, notas, activo }) {
+  await espera()
+  const pl = String(placas ?? '').trim().toUpperCase()
+  if (VEHICULOS.some(v => v.placas === pl && v.id !== id)) throw new Error(`Ya hay un vehículo con las placas ${pl}`)
+  const datos = {
+    numero_economico: numeroEconomico.trim(), placas: pl, marca: marca || null, modelo: modelo || null,
+    anio: anio === '' || anio == null ? null : Number(anio), notas: notas || null, activo,
+  }
+  if (kilometraje !== '' && kilometraje != null) Object.assign(datos, { kilometraje: Number(kilometraje), kilometraje_en: new Date().toISOString() })
+  const v = VEHICULOS.find(x => x.id === id)
+  if (v) Object.assign(v, datos)
+  else VEHICULOS.push({ id: `veh-${Date.now()}`, kilometraje: 0, kilometraje_en: null, ...datos })
+}
+
+export async function listarPuntosChequeo() {
+  await espera()
+  return { puntos: PUNTOS_CHEQUEO.map(p => ({ ...p })), bloqueaSalida: chequeoBloqueaSalida }
+}
+
+export async function guardarPuntoChequeo({ id, nombre, descripcion, critico, activo }) {
+  await espera()
+  const n = nombre.trim()
+  if (PUNTOS_CHEQUEO.some(p => p.nombre.toLowerCase() === n.toLowerCase() && p.id !== id)) throw new Error(`Ya hay un punto llamado ${n}`)
+  const p = PUNTOS_CHEQUEO.find(x => x.id === id)
+  const datos = { nombre: n, descripcion: descripcion || null, critico, activo }
+  if (p) Object.assign(p, datos)
+  else PUNTOS_CHEQUEO.push({ id: `punto-${Date.now()}`, orden: PUNTOS_CHEQUEO.length * 10 + 10, ...datos })
+}
+
+export async function configurarChequeo(bloquea) {
+  await espera()
+  chequeoBloqueaSalida = bloquea
+}
+
+// Un envío que no se pudo registrar: el teléfono vendió un producto que en la nube no existe.
+const ENVIOS_CON_ERROR = [
+  { id: 'envio-err-1', tipo: 'VENTA', creado_en: new Date(Date.now() - 95 * 60000).toISOString(), recibido_en: new Date(Date.now() - 90 * 60000).toISOString(),
+    error: 'No existe el producto 6f1c… (renglón 2)', intentos: 1, sucursal: { nombre: 'Ruta Oriente' } },
+]
+
+export async function listarEnviosConError() {
+  await espera()
+  return ENVIOS_CON_ERROR.map(e => ({ ...e }))
+}
+
+export async function reprocesarEnvio(id) {
+  await espera()
+  const e = ENVIOS_CON_ERROR.find(x => x.id === id)
+  if (e) e.intentos++
+  return { estado: 'ERROR', error: e?.error ?? 'No existe el envío' }
 }
 
 export async function listarPersonalRuta() {
@@ -637,15 +766,12 @@ export async function listarPersonalRuta() {
 }
 
 // Las mismas reglas que ruta_guardar_personal: PIN de 4 números, obligatorio al dar o devolver el
-// acceso y sin repetirse.
+// acceso. Se puede repetir entre personas (en el teléfono se elige primero a la persona).
 export async function guardarPersonalRuta({ usuarioId, rol, sucursalId, pin }) {
   await espera()
   const existente = PERSONAL_RUTA.find(p => p.usuario_id === usuarioId)
   if (!pin && !existente?.activo) throw new Error('Asigna un PIN de 4 números (es obligatorio al dar o devolver el acceso)')
   if (pin && !/^\d{4}$/.test(pin)) throw new Error('El PIN son 4 números')
-  const repetido = [...PINES_RUTA].some(([id, otro]) => id !== usuarioId && otro === pin && PERSONAL_RUTA.find(p => p.usuario_id === id)?.activo)
-  if (pin && repetido) throw new Error('Ese PIN ya lo tiene otra persona')
-  if (pin) PINES_RUTA.set(usuarioId, pin)
   if (existente) {
     Object.assign(existente, { rol_ruta: rol, sucursal_id: sucursalId || null, activo: true })
     return

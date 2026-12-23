@@ -71,7 +71,7 @@ export default function Dashboard() {
   }, [desdeISO, hoyISO], { enVivo: ['ventas', 'turnos_caja', 'ordenes_reabastecimiento'] })
 
   // Los camiones van aparte: mientras la base no tenga las tablas de ruta, su error no tumba el panel.
-  // "Ventas hoy" es solo de las cajas; lo de ruta llega a `ventas` hasta la fase 2 de la migración.
+  // "Ventas hoy" es de las cajas (`ventas`); lo de ruta vive en `ruta_ventas`, que no baja a las cajas.
   const ruta = useConsulta(
     () => listarJornadas({ desde: hoyISO, hasta: sumarDias(new Date(hoyISO), 1).toISOString() }),
     [hoyISO],

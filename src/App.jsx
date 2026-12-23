@@ -25,7 +25,10 @@ const PANTALLAS = {
   '/compras':        lazy(() => import('./pages/Compras')),
   '/reportes':       lazy(() => import('./pages/Reportes')),
   '/configuracion':  lazy(() => import('./pages/Configuracion')),
+  '/descarga-choferes': lazy(() => import('./pages/DescargaChoferes')),
 }
+// Página pública para que los choferes bajen la app: no pide sesión
+const DescargaPublica = lazy(() => import('./pages/DescargaChoferes').then(m => ({ default: m.DescargaPublica })))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
 function PageLoader({ pantallaCompleta = false }) {
@@ -57,6 +60,9 @@ function Contenido() {
     return () => cancelIdleCallback(turno)
   }, [])
 
+  if (window.location.pathname === '/descargas') {
+    return <Suspense fallback={<PageLoader pantallaCompleta />}><DescargaPublica /></Suspense>
+  }
   if (estado === 'cargando') return <SplashScreen />
   if (estado !== 'dentro') return <Login />
   if (recuperando) return <NuevaContrasena />

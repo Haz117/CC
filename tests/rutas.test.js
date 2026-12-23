@@ -1,7 +1,7 @@
 // Totales de las ventas en ruta: lo que se ve en Rutas y Distribuidores.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { resumenJornadas, jornadasPorChofer, sinUbicacionReciente, sinCerrar, limitesDe, enRuta, textoDesglose } from '../src/lib/calculos.js'
+import { resumenJornadas, jornadasPorChofer, sinUbicacionReciente, sinCerrar, limitesDe, enRuta, textoDesglose, estadoChequeo, resumenChequeos } from '../src/lib/calculos.js'
 
 const jornada = (extra) => ({ estado: 'CERRADA', vendido_centavos: 0, ventas: 0, a_cargo_centavos: 0, chofer_id: 'juan', chofer: 'Juan Pérez', ...extra })
 
@@ -66,4 +66,14 @@ test('textoDesglose: con qué billetes se entregó el efectivo del cierre', () =
   assert.equal(textoDesglose(desglose).replace(/\u00a0/g, ' '), '1 de $1,000, 3 de $500, 4 de $20, monedas $15.50')
   assert.equal(textoDesglose({ billetes: [], monedas_centavos: 0 }), null)
   assert.equal(textoDesglose(null), null) // lo escribieron de un jalón
+})
+
+test('estadoChequeo y resumenChequeos: la falla crítica va en rojo; sin chequeo también se señala', () => {
+  assert.deepEqual(estadoChequeo(jornada({ chequeo_resultado: 'FALLA_CRITICA' })), { label: 'Falla crítica', color: 'red', normal: false })
+  assert.equal(estadoChequeo(jornada({ chequeo_resultado: 'BIEN' })).normal, true)
+  assert.equal(estadoChequeo(jornada({ chequeo_resultado: null })).label, 'Sin chequeo')
+  assert.deepEqual(resumenChequeos([
+    jornada({ chequeo_resultado: 'FALLA_CRITICA' }), jornada({ chequeo_resultado: 'CON_FALLAS' }),
+    jornada({ chequeo_resultado: 'BIEN' }), jornada({ chequeo_resultado: null }), jornada({}),
+  ]), { criticos: 1, conFallas: 1, sinChequeo: 2 })
 })

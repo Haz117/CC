@@ -2,9 +2,17 @@ import { supabase } from '../lib/supabase'
 import { esDemo, demo, filas, traerTodo, aErrorDatos } from './fuente'
 
 /* Ventas en ruta: lo que suben los teléfonos de los camiones (app cremeria-ruta).
-   Las tablas, vistas y funciones están en cremeria-ruta/supabase/propuesta-ruta.sql. Mientras Luis
-   no la aplique, la base responde que no existen y las pantallas lo dicen (código SIN_TABLAS).
-   Cada camión es una sucursal; las vistas ya traen su nombre. */
+   Las tablas, vistas y funciones están en la migración 20261223090000_venta_en_ruta.sql de la base
+   (cremeriaChinos/supabase/migrations). Mientras no se aplique, la base responde que no existen y las
+   pantallas lo dicen (código SIN_TABLAS).
+   La ruta es una sucursal (inventario, ventas, folios); el vehículo va aparte y cada jornada dice qué
+   vehículo salió en qué ruta. Todo se escribe con funciones que revisan que quien llama sea administrador. */
+
+const rpc = async (nombre, parametros) => {
+  const { data, error } = await supabase.rpc(nombre, parametros)
+  if (error) throw aErrorDatos(error)
+  return data
+}
 
 // Jornadas que salieron en el periodo, más las que siguen en ruta aunque hayan salido antes.
 export async function listarJornadas({ desde, hasta, sucursalId } = {}) {
@@ -16,54 +24,137 @@ export async function listarJornadas({ desde, hasta, sucursalId } = {}) {
 }
 
 // Ventas de una jornada, la más reciente primero, con su estado final y el ticket que se entregó.
-export async function listarVentasDeJornada(turnoId) {
-  if (esDemo()) return (await demo()).listarVentasDeJornada(turnoId)
+export async function listarVentasDeJornada(jornadaId) {
+  if (esDemo()) return (await demo()).listarVentasDeJornada(jornadaId)
   return filas(
     supabase.from('v_ruta_ventas')
       .select('id, folio, fecha, total_centavos, estado, metodo, ticket, motivo_cancelacion, lat, lng, detalle')
-      .eq('turno_id', turnoId)
+      .eq('jornada_id', jornadaId)
       .order('fecha', { ascending: false }),
   )
 }
 
 // Merma de una jornada, con su valor a precio de venta. En ruta nadie la autoriza: aquí se revisa.
-export async function listarMermasDeJornada(turnoId) {
-  if (esDemo()) return (await demo()).listarMermasDeJornada(turnoId)
-  const filasMerma = await filas(
-    supabase.from('ruta_envios').select('id, datos').eq('turno_id', turnoId).eq('tipo', 'merma'),
+export async function listarMermasDeJornada(jornadaId) {
+  if (esDemo()) return (await demo()).listarMermasDeJornada(jornadaId)
+  return filas(
+    supabase.from('v_ruta_mermas')
+      .select('id, fecha, descripcion, cantidad, unidad, motivo, importe_centavos')
+      .eq('jornada_id', jornadaId)
+      .order('fecha', { ascending: false }),
   )
-  return filasMerma
-    .map(({ id, datos }) => ({
-      id, fecha: datos.fecha, descripcion: datos.descripcion, cantidad: datos.cantidad, unidad: datos.unidad,
-      motivo: datos.motivo, importe_centavos: datos.importe_centavos ?? null,
-    }))
-    .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))
 }
 
 // Puntos del recorrido en orden (uno por minuto en movimiento, uno cada 5 min parado).
-export async function listarRecorrido(turnoId) {
-  if (esDemo()) return (await demo()).listarRecorrido(turnoId)
+export async function listarRecorrido(jornadaId) {
+  if (esDemo()) return (await demo()).listarRecorrido(jornadaId)
   const { filas: puntos } = await traerTodo(opciones =>
-    supabase.from('v_ruta_recorrido').select('lat, lng, precision_m, en', opciones).eq('turno_id', turnoId).order('en'),
+    supabase.from('ruta_ubicaciones').select('id, lat, lng, precision_m, en', opciones).eq('jornada_id', jornadaId).order('en'),
   )
   return puntos
 }
 
-// Camiones dados de alta, con los teléfonos ligados a cada uno y cuándo subieron algo por última vez.
-export async function listarCamiones() {
-  if (esDemo()) return (await demo()).listarCamiones()
-  const [camiones, telefonos] = await Promise.all([
-    filas(supabase.from('ruta_camiones').select('sucursal_id, nombre, placas, prefijo, activo, actualizado_en, sucursal:sucursales(nombre)').order('nombre')),
-    filas(supabase.from('ruta_telefonos').select('dispositivo_id, terminal, sucursal_id, registrado_en, ultimo_contacto, cuenta:usuarios(nombre_completo, usuario)')),
-  ])
-  return camiones.map(c => ({ ...c, telefonos: telefonos.filter(t => t.sucursal_id === c.sucursal_id) }))
+// Chequeo del vehículo con cada punto revisado. Las fotos son privadas: se piden con URL firmada (1 h).
+export async function obtenerChequeo(chequeoId) {
+  if (esDemo()) return (await demo()).obtenerChequeo(chequeoId)
+  const [chequeo] = await filas(
+    supabase.from('chequeos')
+      .select('id, fecha, kilometraje, resultado, notas, vehiculo:vehiculos(numero_economico, placas), quien:usuarios(nombre_completo), respuestas:chequeo_respuestas(id, punto, critico, estado, comentario, foto)')
+      .eq('id', chequeoId),
+  )
+  if (!chequeo) return null
+  const conFoto = chequeo.respuestas.filter(r => r.foto)
+  if (conFoto.length) {
+    const { data } = await supabase.storage.from('chequeos').createSignedUrls(conFoto.map(r => r.foto), 3600)
+    const urls = new Map((data ?? []).map(f => [f.path, f.signedUrl]))
+    chequeo.respuestas = chequeo.respuestas.map(r => ({ ...r, foto_url: r.foto ? urls.get(r.foto) ?? null : null }))
+  }
+  return chequeo
 }
 
-// Alta o cambio de un camión. Solo administrador (la función lo revisa).
-export async function guardarCamion({ sucursalId, nombre, placas, prefijo, activo = true }) {
-  if (esDemo()) return (await demo()).guardarCamion({ sucursalId, nombre, placas, prefijo, activo })
-  const { error } = await supabase.rpc('ruta_guardar_camion', {
-    p_sucursal_id: sucursalId, p_nombre: nombre, p_placas: placas, p_prefijo: prefijo, p_activo: activo,
+// Rutas dadas de alta, con su vehículo habitual y los teléfonos ligados (cuándo subieron algo por última vez).
+export async function listarRutas() {
+  if (esDemo()) return (await demo()).listarRutas()
+  const [rutas, telefonos] = await Promise.all([
+    filas(supabase.from('rutas').select('sucursal_id, prefijo, activo, vehiculo_id, actualizado_en, sucursal:sucursales(nombre), vehiculo:vehiculos(numero_economico, placas)')),
+    filas(supabase.from('ruta_telefonos').select('id, terminal, nombre, sucursal_id, activo, registrado_en, ultimo_contacto, cuenta:usuarios(nombre_completo, usuario)')),
+  ])
+  return rutas
+    .map(r => ({ ...r, nombre: r.sucursal?.nombre ?? r.prefijo, telefonos: telefonos.filter(t => t.sucursal_id === r.sucursal_id) }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+}
+
+// Alta o cambio de una ruta. Sin sucursalId crea la sucursal de la ruta.
+export async function guardarRuta({ sucursalId = null, nombre, prefijo, vehiculoId = null, activo = true }) {
+  if (esDemo()) return (await demo()).guardarRuta({ sucursalId, nombre, prefijo, vehiculoId, activo })
+  return rpc('ruta_guardar', {
+    p_sucursal_id: sucursalId || null, p_nombre: nombre, p_prefijo: prefijo, p_vehiculo_id: vehiculoId || null, p_activo: activo,
   })
-  if (error) throw aErrorDatos(error)
+}
+
+// Dar de baja (o reactivar) un teléfono: ya no puede subir nada.
+export async function cambiarTelefono(id, activo) {
+  if (esDemo()) return (await demo()).cambiarTelefono(id, activo)
+  return rpc('ruta_cambiar_telefono', { p_id: id, p_activo: activo })
+}
+
+// Vehículos, con su último chequeo.
+export async function listarVehiculos() {
+  if (esDemo()) return (await demo()).listarVehiculos()
+  const [vehiculos, chequeos] = await Promise.all([
+    filas(supabase.from('vehiculos').select('id, numero_economico, placas, marca, modelo, anio, kilometraje, kilometraje_en, notas, activo').is('eliminado_en', null).order('numero_economico')),
+    filas(supabase.from('chequeos').select('id, vehiculo_id, fecha, resultado').order('fecha', { ascending: false }).limit(500)),
+  ])
+  return vehiculos.map(v => ({ ...v, ultimo_chequeo: chequeos.find(c => c.vehiculo_id === v.id) ?? null }))
+}
+
+export async function guardarVehiculo({ id = null, numeroEconomico, placas, marca, modelo, anio, kilometraje, notas, activo = true }) {
+  if (esDemo()) return (await demo()).guardarVehiculo({ id, numeroEconomico, placas, marca, modelo, anio, kilometraje, notas, activo })
+  return rpc('ruta_guardar_vehiculo', {
+    p_id: id, p_numero_economico: numeroEconomico, p_placas: placas, p_marca: marca || null, p_modelo: modelo || null,
+    p_anio: anio === '' || anio == null ? null : Number(anio),
+    p_kilometraje: kilometraje === '' || kilometraje == null ? null : Number(kilometraje),
+    p_notas: notas || null, p_activo: activo,
+  })
+}
+
+// Plantilla del chequeo y si un punto crítico en mal impide salir (lo aplica el teléfono).
+export async function listarPuntosChequeo() {
+  if (esDemo()) return (await demo()).listarPuntosChequeo()
+  const [puntos, config] = await Promise.all([
+    filas(supabase.from('chequeo_puntos').select('id, nombre, descripcion, critico, orden, activo').is('eliminado_en', null).order('orden')),
+    filas(supabase.from('configuracion_general').select('valor').eq('clave', 'ruta.chequeo_bloquea_salida')),
+  ])
+  return { puntos, bloqueaSalida: config[0]?.valor === 'SI' }
+}
+
+export async function guardarPuntoChequeo({ id = null, nombre, descripcion, critico, orden = null, activo = true }) {
+  if (esDemo()) return (await demo()).guardarPuntoChequeo({ id, nombre, descripcion, critico, orden, activo })
+  return rpc('ruta_guardar_punto_chequeo', {
+    p_id: id, p_nombre: nombre, p_descripcion: descripcion || null, p_critico: critico, p_orden: orden, p_activo: activo,
+  })
+}
+
+export async function configurarChequeo(bloqueaSalida) {
+  if (esDemo()) return (await demo()).configurarChequeo(bloqueaSalida)
+  return rpc('ruta_configurar_chequeo', { p_bloquea_salida: bloqueaSalida })
+}
+
+// Lo que subió un teléfono y no se pudo pasar a sus tablas (p. ej. un producto que no existe).
+// Está guardado: se corrige lo que falta y se reintenta.
+export async function listarEnviosConError() {
+  if (esDemo()) return (await demo()).listarEnviosConError()
+  return filas(
+    supabase.from('ruta_envios')
+      .select('id, tipo, creado_en, recibido_en, error, intentos, sucursal:sucursales(nombre)')
+      .eq('estado', 'ERROR')
+      .order('recibido_en', { ascending: false })
+      .limit(200),
+  )
+}
+
+export async function reprocesarEnvio(id) {
+  if (esDemo()) return (await demo()).reprocesarEnvio(id)
+  const [resultado] = await rpc('ruta_reprocesar', { p_envio_id: id })
+  return resultado
 }

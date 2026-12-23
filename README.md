@@ -39,7 +39,7 @@ Dar acceso a alguien: que exista en `usuarios` con rol `ADMINISTRADOR` (alta des
 
 ## Reglas que respeta el código
 
-- **Solo consulta.** La web no registra ventas, turnos ni inventario. Solo escribe con funciones que revisan que quien llama sea administrador: `vincular_usuario` y, para la venta en ruta, `ruta_guardar_camion`, `ruta_guardar_personal` y `ruta_quitar_personal`.
+- **Solo consulta.** La web no registra ventas, turnos ni inventario. Solo escribe con funciones que revisan que quien llama sea una persona administradora: `vincular_usuario` y, para la venta en ruta, `ruta_guardar`, `ruta_guardar_vehiculo`, `ruta_guardar_punto_chequeo`, `ruta_configurar_chequeo`, `ruta_cambiar_telefono`, `ruta_guardar_personal`, `ruta_quitar_personal` y `ruta_reprocesar`.
 - **Dinero en centavos** (`*_centavos`): se divide entre 100 solo al mostrar (`pesos()` en `src/utils/fmt.js`).
 - **Fechas en UTC**: se muestran en hora local, y "hoy" es de la medianoche local a la siguiente (`rangoISO()`).
 - **Se filtra y ordena por `fecha`**, no por `sincronizado_en`: una caja sin internet sube después ventas con su fecha original.
@@ -80,21 +80,24 @@ Las pruebas cubren lo que no puede fallar en silencio: que las ventas canceladas
 
 ## Venta en ruta
 
-El panel principal tiene el indicador **En ruta hoy**: lo vendido por los camiones, aparte de "Ventas hoy" (que es de las cajas) hasta que la fase 2 de la migración pase lo de ruta a `ventas`.
+El panel principal tiene el indicador **En ruta hoy**: lo vendido por los camiones, aparte de "Ventas hoy" (que es de las cajas). Las ventas de ruta viven en `ruta_ventas` y no en `ventas`, para que no bajen a las cajas de escritorio.
 
-Los camiones venden con la app **cremeria-ruta**, que está en la carpeta de al lado. Lo que suben sus teléfonos llega a Supabase y se ve en dos pantallas:
+Los camiones venden con la app **cremeria-ruta**, que está en la carpeta de al lado. Lo que suben sus teléfonos llega a Supabase (`ruta_envios`) y en ese momento se pasa a sus tablas: jornadas, ventas, merma (en `mermas`), recorrido y chequeos; el inventario de la ruta se descuenta por lotes. Se ve en dos pantallas:
 
-- **Rutas › Jornadas:** cada camión del periodo en el mapa, con su recorrido y sus ventas; cuánto lleva vendido y lo que quedó a cargo del chofer al cerrar. Marca en rojo los camiones en ruta que llevan más de 15 minutos sin mandar ubicación (app cerrada, pantalla apagada o sin señal) y las jornadas abiertas hace más de 18 horas, que nadie cerró. El detalle de cada jornada trae sus ventas (con cantidades y cómo se entregó el ticket: impreso, QR, por WhatsApp o sin ticket) y su merma, que en ruta nadie autoriza: aquí se revisa. Si el almacén contó el efectivo billete por billete en el teléfono, debajo de "Entregó" dice con qué se entregó ("1 de $1,000, 3 de $200, monedas $15.50").
-- **Rutas › Camiones:** alta de cada camión (es una sucursal) con su nombre, placas y prefijo de folios, y los teléfonos ligados con su terminal y la última vez que subieron algo.
-- **Distribuidores:** quién entra a la app del camión (chofer, encargado o almacenista) con su PIN de 4 dígitos, y lo que vendió y quedó a cargo de cada chofer en el periodo. El PIN se guarda cifrado (bcrypt) y no se puede volver a ver: solo cambiar. Dos personas no pueden tener el mismo, y para devolverle el acceso a alguien hace falta uno nuevo. Quitar el acceso llega a los teléfonos la próxima vez que bajan al personal (al empezar el día): quien ya está en ruta termina su jornada.
+- **Rutas › Jornadas:** cada camión del periodo en el mapa, con su recorrido y sus ventas; cuánto lleva vendido y lo que quedó a cargo del chofer al cerrar. Marca en rojo los camiones en ruta que llevan más de 15 minutos sin mandar ubicación (app cerrada, pantalla apagada o sin señal) y las jornadas abiertas hace más de 18 horas, que nadie cerró. El detalle de cada jornada trae sus ventas (con cantidades y cómo se entregó el ticket: impreso, QR, por WhatsApp o sin ticket) y su merma, que en ruta nadie autoriza: aquí se revisa. Si el almacén contó el efectivo billete por billete en el teléfono, debajo de "Entregó" dice con qué se entregó ("1 de $1,000, 3 de $200, monedas $15.50"). Cada jornada dice qué vehículo salió y el resultado de su chequeo: una falla en un punto crítico (o salir sin chequeo) se marca. Arriba aparecen los **envíos con error** (algo que llegó de un teléfono y no se pudo registrar, p. ej. un producto que no existe): están guardados, se corrige lo que falta y se reintenta.
+- **Rutas › Rutas:** alta de cada ruta (es una sucursal: inventario, surtidos del almacén, folios; no lleva cajas de escritorio) con su prefijo de folios y el vehículo que sale normalmente, y los teléfonos ligados con su terminal y la última vez que subieron algo. Un teléfono perdido se da de baja aquí.
+- **Rutas › Vehículos:** número económico, placas, marca, modelo y kilometraje (sube solo con cada chequeo y cierre), con su último chequeo. El vehículo va aparte de la ruta: si uno se descompone, sale otro.
+- **Rutas › Chequeo:** los puntos que revisa el chofer al salir (llantas, frenos, luces, refrigeración, documentos…), cuáles son críticos, y si una falla crítica impide salir (lo aplica el teléfono).
+- **Descarga choferes:** el administrador publica cada versión de la app del camión (el APK queda en Storage, bucket `apps`). Los choferes la bajan de la página pública **`/descargas`**, que no pide sesión: trae el botón de descarga, un código QR para abrirla desde el teléfono y los pasos para instalarla.
+- **Distribuidores:** quién entra a la app del camión (chofer, encargado o almacenista) con su PIN de 4 dígitos, y lo que vendió y quedó a cargo de cada chofer en el periodo. El PIN se guarda cifrado (bcrypt) y no se puede volver a ver: solo cambiar. Dos personas pueden tener el mismo: en el teléfono se elige primero a la persona y luego se pone su PIN (antes, "ese PIN ya está en uso" le revelaba al administrador el PIN de otra persona). Para devolverle el acceso a alguien hace falta uno nuevo. Quitar el acceso llega a los teléfonos la próxima vez que bajan al personal (al empezar el día): quien ya está en ruta termina su jornada.
 
-Las tablas, vistas y funciones están en `cremeria-ruta/supabase/propuesta-ruta.sql`; las crea Luis como migración. Hasta entonces la base responde que no existen, y las pantallas lo dicen (código `SIN_TABLAS` en `aErrorDatos`) en lugar de mostrar ceros. Los pasos completos para ponerla a funcionar están en el README de cremeria-ruta.
+Las tablas, vistas y funciones están en la migración `20261223090000_venta_en_ruta.sql` de la base (`cremeriaChinos/supabase/migrations`), y lo que tiene que mandar la app del camión está en `cremeriaChinos/supabase/RUTA.md`. Mientras la migración no se aplique, la base responde que no existen y las pantallas lo dicen (código `SIN_TABLAS` en `aErrorDatos`) en lugar de mostrar ceros.
 
 ## Pendiente
 
 Cosas que la web todavía no hace porque dependen de la base:
 
-- **Rutas y Distribuidores** ya leen de las tablas de venta en ruta, pero la base todavía no las tiene (ver "Venta en ruta"). Mientras tanto dicen que falta la migración y no muestran datos; en el modo demostración se ven con datos de ejemplo.
+- **Rutas y Distribuidores** leen de las tablas de venta en ruta: hasta que se aplique la migración dicen que falta y no muestran datos; en el modo demostración se ven con datos de ejemplo.
 - **Compras** no tiene tablas: sigue fuera del menú. Lo mismo las secciones de empresa, impuestos, métodos de pago y tickets en Configuración.
 - **Precio y costo de los productos** (`lotes`, `lote_precios`) y **utilidad**: la guía recomienda pedir una vista en vez de armarlo en el navegador.
 - **Ventas por turno de caja**: falta saber qué columna liga `ventas` con `turnos_caja`.

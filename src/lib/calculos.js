@@ -237,8 +237,29 @@ export function armarInventario({ productos = [], existencias = [], limites = []
 }
 
 /* ── Ventas en ruta (camiones) ───────────────────────────── */
-// Una jornada es un día de un chofer en un camión (v_ruta_jornadas). Sigue EN_RUTA hasta que sube el cierre.
+// Una jornada es un día de un chofer en un vehículo cubriendo una ruta (v_ruta_jornadas). Sigue EN_RUTA
+// hasta que sube el cierre.
 export const enRuta = (jornada) => jornada.estado === 'EN_RUTA'
+
+// Chequeo del vehículo al salir: FALLA_CRITICA en rojo; sin chequeo también se señala.
+const CHEQUEO = {
+  FALLA_CRITICA: { label: 'Falla crítica', color: 'red', normal: false },
+  CON_FALLAS:    { label: 'Con fallas', color: 'amber', normal: false },
+  BIEN:          { label: 'Chequeo bien', color: 'green', normal: true },
+}
+export function estadoChequeo(jornada) {
+  return CHEQUEO[jornada.chequeo_resultado] ?? { label: 'Sin chequeo', color: 'amber', normal: false }
+}
+
+export function resumenChequeos(jornadas) {
+  const r = { criticos: 0, conFallas: 0, sinChequeo: 0 }
+  for (const j of jornadas) {
+    if (j.chequeo_resultado === 'FALLA_CRITICA') r.criticos++
+    else if (j.chequeo_resultado === 'CON_FALLAS') r.conFallas++
+    else if (!j.chequeo_resultado) r.sinChequeo++
+  }
+  return r
+}
 
 // Abierta desde hace más de 18 h: nadie la cerró (teléfono perdido, sin pila o sin regresar al almacén).
 // Ya no cuenta como "en ruta ahora": hay que ir a cerrarla.

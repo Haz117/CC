@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Building2, MapPin, Monitor, Banknote, LayoutGrid, LayoutList, Search, Target, Warehouse, HandCoins, Store, Users } from 'lucide-react'
+import { Building2, MapPin, Monitor, Banknote, LayoutGrid, LayoutList, Search, Target, Warehouse, HandCoins, Store, Users, Truck } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import { SkeletonCardGrid } from '../components/Skeleton'
 import Badge from '../components/Badge'
@@ -115,9 +115,10 @@ export default function Sucursales() {
     return { activas, inactivas: data.length - activas, vendido, meta, saldo, cajas, avance: meta ? Math.round(vendido / meta * 100) : null }
   }, [data])
 
-  // Solo las tiendas entran al comparativo de ventas (el almacén no vende al público).
+  // Solo las tiendas entran al comparativo de ventas (el almacén no vende al público y las rutas venden
+  // desde el camión: sus ventas están en Rutas).
   const tiendas = useMemo(
-    () => data.filter(s => !s.es_almacen).sort((a, b) => b.vendido - a.vendido),
+    () => data.filter(s => !s.es_almacen && s.tipo !== 'RUTA').sort((a, b) => b.vendido - a.vendido),
     [data],
   )
   const rango = (id) => tiendas.findIndex(s => s.id === id) + 1
@@ -297,8 +298,15 @@ export default function Sucursales() {
                           <div className={`progress-fill ${r.clase}`} style={{ width: `${Math.min(100, s.avance)}%` }} />
                         </div>
                       </div>
-                    ) : !s.es_almacen && (
+                    ) : !s.es_almacen && s.tipo !== 'RUTA' && (
                       <p className="text-xs" style={{ color: '#627080' }}>Sin meta capturada para {mes}.</p>
+                    )}
+
+                    {s.tipo === 'RUTA' && (
+                      <div className="flex items-center gap-2.5 border-t pt-3 mt-auto" style={{ borderColor: '#E8EBEF' }}>
+                        <Truck className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
+                        <span className="text-xs" style={{ color: '#627080' }}>Ruta: vende desde el camión. Sus ventas están en Rutas.</span>
+                      </div>
                     )}
 
                     {s.es_almacen && (
@@ -375,7 +383,7 @@ export default function Sucursales() {
                               : <Store className="w-4 h-4 flex-shrink-0" style={{ color: s.activa ? '#627080' : '#8A4A42' }} aria-hidden="true" />}
                             <div className="min-w-0">
                               <p className="text-sm font-semibold truncate" style={{ color: '#263442' }}>{s.nombre}</p>
-                              <p className="text-xs truncate" style={{ color: '#627080' }}>{s.es_almacen ? 'Almacén central' : s.direccion}</p>
+                              <p className="text-xs truncate" style={{ color: '#627080' }}>{s.es_almacen ? 'Almacén central' : s.tipo === 'RUTA' ? 'Ruta (camión)' : s.direccion}</p>
                             </div>
                           </div>
                         </td>

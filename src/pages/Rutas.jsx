@@ -1,5 +1,5 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react'
-import { Truck, Navigation, ShoppingCart, AlertTriangle, Eye, MapPin, ChevronRight, Plus, Edit, Receipt } from 'lucide-react'
+import { Truck, Navigation, ShoppingCart, AlertTriangle, Eye, MapPin, ChevronRight, Plus, Edit, Receipt, Route, ClipboardCheck, RotateCcw, Camera } from 'lucide-react'
 import { MapContainer, TileLayer, Polyline, CircleMarker, Tooltip as Etiqueta, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import PageHeader from '../components/PageHeader'
@@ -16,6 +16,7 @@ import ModalFooter from '../components/ModalFooter'
 import FormField from '../components/FormField'
 import Interruptor from '../components/Interruptor'
 import InfoCell from '../components/InfoCell'
+import ConfirmDialog from '../components/ConfirmDialog'
 import EmptyState from '../components/EmptyState'
 import { SkeletonTableRows } from '../components/Skeleton'
 import { useConsulta } from '../hooks/useConsulta'
@@ -23,18 +24,29 @@ import { usePeriodo } from '../hooks/usePeriodo'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
 import { useEscapeKey } from '../hooks/useEscapeKey'
 import { useSucursales } from '../hooks/useSucursales'
-import { listarJornadas, listarVentasDeJornada, listarMermasDeJornada, listarRecorrido, listarCamiones, guardarCamion } from '../api/rutas'
-import { resumenJornadas, enRuta, sinCerrar, sinUbicacionReciente, limitesDe, etiquetaMetodo, textoDesglose, MINUTOS_SIN_UBICACION } from '../lib/calculos'
+import {
+  listarJornadas, listarVentasDeJornada, listarMermasDeJornada, listarRecorrido, obtenerChequeo,
+  listarRutas, guardarRuta, cambiarTelefono, listarVehiculos, guardarVehiculo,
+  listarPuntosChequeo, guardarPuntoChequeo, configurarChequeo, listarEnviosConError, reprocesarEnvio,
+} from '../api/rutas'
+import { resumenJornadas, resumenChequeos, estadoChequeo, enRuta, sinCerrar, sinUbicacionReciente, limitesDe, etiquetaMetodo, textoDesglose, MINUTOS_SIN_UBICACION } from '../lib/calculos'
 import { pesos, hora, horario, diaCorto, fechaHora, haceCuanto, plural, rangoCorto } from '../utils/fmt'
 import toast from '../utils/toast'
 
 /* Ventas en ruta: lo que suben los teléfonos de los camiones (app cremeria-ruta).
-   Solo consulta, salvo dar de alta los camiones (ruta_guardar_camion, solo administrador). */
+   La ruta es una sucursal; el vehículo va aparte y cada jornada dice cuál salió. Solo consulta, salvo
+   rutas, vehículos, el chequeo y reintentar envíos (funciones que revisan que sea administrador). */
 
 const CENTRO_QRO = [20.5888, -100.3899]
 // Cómo se entregó el ticket, tal como se lee en el renglón de la venta
 const TICKET = { QR: 'ticket QR', IMPRESO: 'ticket impreso', REIMPRESO: 'ticket reimpreso', ENVIADO: 'ticket por WhatsApp', SIN_TICKET: 'sin ticket' }
 const COLOR = { enRuta: '#C2410C', cerrada: '#627080', sinSenal: '#8A4A42', venta: '#047857', cancelada: '#8A4A42' }
+const TIPO_ENVIO = {
+  CHEQUEO: 'Chequeo', JORNADA_INICIO: 'Salida', VENTA: 'Venta', CANCELACION: 'Cancelación', TICKET: 'Ticket',
+  MERMA: 'Merma', UBICACIONES: 'Ubicaciones', JORNADA_CIERRE: 'Cierre',
+}
+const kilometros = (km) => (km == null ? '—' : `${Number(km).toLocaleString('es-MX')} km`)
+const nombreVehiculo = (v) => (v ? [v.numero_economico, v.placas].filter(Boolean).join(' · ') : '—')
 
 function estadoDe(jornada, ahora) {
   if (!enRuta(jornada)) return { label: 'Cerrada', color: 'gray', normal: true, punto: COLOR.cerrada }
@@ -66,17 +78,17 @@ function Encuadre({ limites, clave }) {
 function MapaRutas({ jornadas, elegida, onElegir, ahora }) {
   // Cada respuesta dice de qué jornada es: al elegir otra, useConsulta conserva la anterior mientras
   // carga, y sin esto se dibujaría (y encuadraría) el recorrido equivocado.
-  const turno = elegida?.turno_id
-  const recorrido = useConsulta(() => listarRecorrido(turno).then(filas => ({ turno, filas })), [turno], { activo: !!turno, enVivo: ['ruta_envios'] })
-  const ventas = useConsulta(() => listarVentasDeJornada(turno).then(filas => ({ turno, filas })), [turno], { activo: !!turno, enVivo: ['ruta_envios'] })
-  const deEsta = (consulta) => (consulta.datos?.turno === turno ? consulta.datos.filas : null)
+  const jornadaId = elegida?.jornada_id
+  const recorrido = useConsulta(() => listarRecorrido(jornadaId).then(filas => ({ jornadaId, filas })), [jornadaId], { activo: !!jornadaId, enVivo: ['ruta_envios'] })
+  const ventas = useConsulta(() => listarVentasDeJornada(jornadaId).then(filas => ({ jornadaId, filas })), [jornadaId], { activo: !!jornadaId, enVivo: ['ruta_envios'] })
+  const deEsta = (consulta) => (consulta.datos?.jornadaId === jornadaId ? consulta.datos.filas : null)
   const puntos = deEsta(recorrido)
   const linea = (puntos ?? []).map(p => [p.lat, p.lng])
   const conVentas = (deEsta(ventas) ?? []).filter(v => Number.isFinite(v.lat))
   const posiciones = jornadas.filter(j => Number.isFinite(j.lat))
 
   const limites = limitesDe(linea.length ? [...linea, ...conVentas.map(v => [v.lat, v.lng])] : posiciones.map(j => [j.lat, j.lng]))
-  const clave = `${turno}|${puntos ? 'listo' : 'cargando'}|${linea.length > 0}|${posiciones.length}`
+  const clave = `${jornadaId}|${puntos ? 'listo' : 'cargando'}|${linea.length > 0}|${posiciones.length}`
 
   return (
     <div className="card overflow-hidden">
@@ -104,12 +116,12 @@ function MapaRutas({ jornadas, elegida, onElegir, ahora }) {
           ))}
           {posiciones.map(j => {
             const est = estadoDe(j, ahora)
-            const actual = j.turno_id === elegida?.turno_id
+            const actual = j.jornada_id === elegida?.jornada_id
             return (
-              <CircleMarker key={j.turno_id} center={[j.lat, j.lng]} radius={actual ? 11 : 8}
+              <CircleMarker key={j.jornada_id} center={[j.lat, j.lng]} radius={actual ? 11 : 8}
                 pathOptions={{ color: '#fff', weight: 3, fillColor: est.punto, fillOpacity: 1 }}
-                eventHandlers={{ click: () => onElegir(j.turno_id) }}>
-                <Etiqueta>{`${j.ruta} · ${j.chofer ?? '—'} · ${est.label}`}</Etiqueta>
+                eventHandlers={{ click: () => onElegir(j.jornada_id) }}>
+                <Etiqueta>{`${j.ruta} · ${j.vehiculo ?? ''} · ${j.chofer ?? '—'} · ${est.label}`}</Etiqueta>
               </CircleMarker>
             )
           })}
@@ -124,12 +136,63 @@ function MapaRutas({ jornadas, elegida, onElegir, ahora }) {
   )
 }
 
-/* ── Detalle de una jornada: liquidación, merma y ventas ──── */
+/* ── Chequeo del vehículo de una jornada: lo que falló, con comentario y foto ── */
+function ChequeoJornada({ jornada }) {
+  const est = estadoChequeo(jornada)
+  const { datos: chequeo, cargando, error, recargar } = useConsulta(() => obtenerChequeo(jornada.chequeo_id), [jornada.chequeo_id], { activo: !!jornada.chequeo_id })
+  const fallas = (chequeo?.respuestas ?? []).filter(r => r.estado === 'MAL').sort((a, b) => Number(b.critico) - Number(a.critico))
+
+  return (
+    <div>
+      <div className="flex items-center gap-2 mb-2">
+        <p className="text-[0.8125rem] font-semibold" style={{ color: '#627080' }}>Chequeo del vehículo</p>
+        <Badge label={est.label} color={est.color} />
+      </div>
+      {!jornada.chequeo_id ? (
+        <p className="text-sm" style={{ color: '#627080' }}>El vehículo salió sin chequeo registrado.</p>
+      ) : (
+        <>
+          <AvisoError error={error} onReintentar={recargar} />
+          {cargando ? <SkeletonTableRows rows={2} /> : chequeo && (
+            <>
+              <p className="text-xs mb-2" style={{ color: '#627080' }}>
+                {[chequeo.quien?.nombre_completo, fechaHora(chequeo.fecha), chequeo.kilometraje != null && kilometros(chequeo.kilometraje), `${plural(chequeo.respuestas.length, 'punto')} revisado${chequeo.respuestas.length === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}
+              </p>
+              {fallas.length === 0 ? (
+                <p className="text-sm" style={{ color: '#047857' }}>Todos los puntos bien.</p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {fallas.map(r => (
+                    <li key={r.id} className="rounded-xl px-3 py-2 flex items-center justify-between gap-3" style={{ background: r.critico ? 'rgba(201,122,109,.10)' : 'rgba(217,119,6,.08)' }}>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold" style={{ color: r.critico ? '#8A4A42' : '#263442' }}>{r.punto}{r.critico ? ' · crítico' : ''}</span>
+                        {r.comentario && <span className="block text-xs" style={{ color: '#627080' }}>{r.comentario}</span>}
+                      </span>
+                      {r.foto_url && (
+                        <a href={r.foto_url} target="_blank" rel="noreferrer" className="action-btn flex-shrink-0" title="Ver foto" aria-label={`Ver foto de ${r.punto}`}>
+                          <Camera className="w-4 h-4" />
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {chequeo.notas && <p className="text-xs mt-2" style={{ color: '#627080' }}>Notas: {chequeo.notas}</p>}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+/* ── Detalle de una jornada: liquidación, chequeo, merma y ventas ──── */
 function DetalleJornada({ jornada, onClose }) {
-  const { datos: ventas, cargando, error, recargar } = useConsulta(() => listarVentasDeJornada(jornada.turno_id), [jornada.turno_id], { enVivo: ['ruta_envios'] })
-  const mermas = useConsulta(() => listarMermasDeJornada(jornada.turno_id), [jornada.turno_id], { enVivo: ['ruta_envios'] })
+  const { datos: ventas, cargando, error, recargar } = useConsulta(() => listarVentasDeJornada(jornada.jornada_id), [jornada.jornada_id], { enVivo: ['ruta_envios'] })
+  const mermas = useConsulta(() => listarMermasDeJornada(jornada.jornada_id), [jornada.jornada_id], { enVivo: ['ruta_envios'] })
   const cerrada = !enRuta(jornada)
   const est = estadoDe(jornada, Date.now())
+  const recorridoKm = jornada.km_cierre != null && jornada.km_salida != null ? jornada.km_cierre - jornada.km_salida : null
 
   return (
     <Modal
@@ -141,7 +204,7 @@ function DetalleJornada({ jornada, onClose }) {
             <h3 className="font-bold" style={{ color: '#263442' }}>{jornada.ruta}</h3>
             <Badge label={est.label} color={est.color} />
           </div>
-          <p className="text-xs mt-0.5" style={{ color: '#627080' }}>{jornada.camion} · {diaCorto(jornada.salida)}</p>
+          <p className="text-xs mt-0.5" style={{ color: '#627080' }}>{jornada.vehiculo} · {diaCorto(jornada.salida)}</p>
         </div>
       }
     >
@@ -153,6 +216,9 @@ function DetalleJornada({ jornada, onClose }) {
           <InfoCell label="Fondo" value={pesos(jornada.fondo_centavos)} center />
           <InfoCell label="Vendido" value={pesos(jornada.vendido_centavos)} center bold />
           <InfoCell label="Ventas" value={`${jornada.ventas}${jornada.canceladas ? ` · ${jornada.canceladas} canc.` : ''}`} center />
+          <InfoCell label="Km al salir" value={kilometros(jornada.km_salida)} center />
+          <InfoCell label="Km al cerrar" value={kilometros(jornada.km_cierre)} center />
+          <InfoCell label="Recorrió" value={recorridoKm != null ? kilometros(recorridoKm) : '—'} center />
         </div>
 
         {cerrada && (
@@ -173,11 +239,13 @@ function DetalleJornada({ jornada, onClose }) {
             <div className="flex items-center justify-between px-4 py-3.5" style={{ background: jornada.a_cargo_centavos ? 'rgba(201,122,109,.08)' : 'rgba(5,150,105,.08)' }}>
               <span className="text-sm font-bold" style={{ color: '#263442' }}>A cargo del chofer</span>
               <span className="text-base font-bold" style={{ color: jornada.a_cargo_centavos ? '#8A4A42' : '#047857' }}>
-                {jornada.a_cargo_centavos ? pesos(jornada.a_cargo_centavos) : 'Sin diferencias'}
+                {jornada.a_cargo_centavos ? pesos(jornada.a_cargo_centavos) : jornada.diferencia_centavos > 0 ? `Sobraron ${pesos(jornada.diferencia_centavos)}` : 'Sin diferencias'}
               </span>
             </div>
           </div>
         )}
+
+        <ChequeoJornada jornada={jornada} />
 
         {(mermas.datos ?? []).length > 0 && (
           <div>
@@ -234,11 +302,60 @@ function DetalleJornada({ jornada, onClose }) {
   )
 }
 
+/* ── Envíos que no se pudieron pasar a sus tablas: están guardados, se corrige y se reintenta ── */
+function EnviosConError() {
+  const { datos, error, recargar } = useConsulta(listarEnviosConError, [], { enVivo: ['ruta_envios'] })
+  const [reintentando, setReintentando] = useState(null)
+  const envios = datos ?? []
+  if (error?.codigo === 'SIN_TABLAS' || (!error && envios.length === 0)) return null
+
+  const reintentar = async (envio) => {
+    setReintentando(envio.id)
+    try {
+      const r = await reprocesarEnvio(envio.id)
+      if (r?.estado === 'PROCESADO') toast.success('Envío procesado', TIPO_ENVIO[envio.tipo] ?? envio.tipo)
+      else toast.error('Sigue con error', r?.error ?? '')
+      recargar()
+    } catch (e) {
+      toast.error('No se pudo reintentar', e.message)
+    } finally {
+      setReintentando(null)
+    }
+  }
+
+  return (
+    <div className="card overflow-hidden" style={{ borderColor: 'rgba(201,122,109,.45)' }}>
+      <div className="section-head">
+        <div className="flex items-center gap-2 flex-wrap">
+          <AlertTriangle className="w-4 h-4 flex-shrink-0" style={{ color: '#8A4A42' }} aria-hidden="true" />
+          <span className="section-head-text"><strong>Envíos con error</strong></span>
+          <span style={{ fontSize: '.75rem', color: '#627080' }}>Llegaron de los teléfonos pero no se pudieron registrar. Están guardados: corrige lo que falta y reintenta.</span>
+        </div>
+      </div>
+      <AvisoError error={error} onReintentar={recargar} />
+      <ul style={{ maxHeight: 260, overflowY: 'auto' }}>
+        {envios.map(e => (
+          <li key={e.id} className="flex items-center justify-between gap-3 px-5 py-2.5" style={{ borderTop: '1px solid #E8EBEF' }}>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold" style={{ color: '#263442' }}>{TIPO_ENVIO[e.tipo] ?? e.tipo} · {e.sucursal?.nombre ?? '—'}</span>
+              <span className="block text-xs" style={{ color: '#8A4A42' }}>{e.error}</span>
+              <span className="block text-xs" style={{ color: '#627080' }}>Creado {fechaHora(e.creado_en)} · {plural(e.intentos, 'intento')}</span>
+            </span>
+            <button onClick={() => reintentar(e)} disabled={reintentando === e.id} className="action-btn flex-shrink-0" title="Reintentar" aria-label={`Reintentar ${TIPO_ENVIO[e.tipo] ?? e.tipo}`}>
+              <RotateCcw className={`w-4 h-4 ${reintentando === e.id ? 'animate-spin' : ''}`} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 /* ── Jornadas: camiones del periodo, en el mapa y en la tabla ──── */
-function Jornadas({ camiones }) {
+function Jornadas({ rutas }) {
   const periodo = usePeriodo('hoy', 'rutas')
   const { dateFrom, dateTo, desde, hasta } = periodo
-  const [sucursalId, setSucursalId] = useEstadoSesion('rutas:camion', '')
+  const [sucursalId, setSucursalId] = useEstadoSesion('rutas:ruta', '')
   const [elegidaId, setElegidaId] = useState(null)
   const [detalle, setDetalle] = useState(null)
   const [ahora, setAhora] = useState(Date.now)
@@ -257,17 +374,18 @@ function Jornadas({ camiones }) {
 
   const jornadas = useMemo(() => datos ?? [], [datos])
   const r = useMemo(() => resumenJornadas(jornadas, ahora), [jornadas, ahora])
+  const ch = useMemo(() => resumenChequeos(jornadas), [jornadas])
   const sinSenal = jornadas.filter(j => sinUbicacionReciente(j, ahora)).length
-  const elegida = jornadas.find(j => j.turno_id === elegidaId) ?? jornadas.find(enRuta) ?? jornadas[0] ?? null
+  const elegida = jornadas.find(j => j.jornada_id === elegidaId) ?? jornadas.find(enRuta) ?? jornadas[0] ?? null
   const estadoKpi = cargando ? 'cargando' : datos === undefined ? 'error' : null
 
-  const opcionesCamion = [{ valor: '', texto: 'Todos los camiones' }, ...camiones.map(c => ({ valor: c.sucursal_id, texto: `${c.sucursal?.nombre ?? c.nombre} · ${c.nombre}` }))]
+  const opcionesRuta = [{ valor: '', texto: 'Todas las rutas' }, ...rutas.map(ru => ({ valor: ru.sucursal_id, texto: ru.nombre }))]
 
   return (
     <>
       <div className="barra-filtros">
         <FiltroPeriodo periodo={periodo} />
-        <Selector value={sucursalId} onChange={setSucursalId} opciones={opcionesCamion} etiqueta="Camión" icono={Truck} />
+        <Selector value={sucursalId} onChange={setSucursalId} opciones={opcionesRuta} etiqueta="Ruta" icono={Route} />
         <EnVivo actualizando={actualizando} error={error} />
       </div>
 
@@ -278,12 +396,14 @@ function Jornadas({ camiones }) {
             sinSenal && `${sinSenal} sin ubicación`,
           ].filter(Boolean).join(', ') || (r.enRuta ? 'con ubicación' : '—') },
         { icon: ShoppingCart, label: 'Vendido', value: pesos(r.vendido), sub: `${plural(r.ventas, 'venta')}${r.merma ? ` · merma ${pesos(r.merma)}` : ''}` },
-        { icon: Truck, label: 'Jornadas', value: r.jornadas, sub: `${plural(r.jornadas - r.enRuta - r.sinCerrar, 'cerrada')} · ${rangoCorto(dateFrom, dateTo)}` },
+        { icon: ClipboardCheck, label: 'Chequeos', value: r.jornadas - ch.criticos - ch.conFallas - ch.sinChequeo, alert: ch.criticos > 0, good: r.jornadas > 0 && !ch.criticos && !ch.sinChequeo,
+          sub: [ch.criticos && `${ch.criticos} con falla crítica`, ch.conFallas && `${ch.conFallas} con fallas`, ch.sinChequeo && `${ch.sinChequeo} sin chequeo`].filter(Boolean).join(', ') || (r.jornadas ? 'todos bien' : '—') },
         { icon: AlertTriangle, label: 'A cargo de choferes', value: pesos(r.aCargo), alert: r.aCargo > 0, good: r.aCargo === 0 && r.jornadas > r.enRuta,
           sub: r.conCargo ? plural(r.conCargo, 'jornada') : '—' },
       ]} />
 
       <AvisoError error={error} onReintentar={recargar} />
+      <EnviosConError />
 
       {!cargando && !error && jornadas.length === 0 ? (
         <div className="card">
@@ -306,18 +426,20 @@ function Jornadas({ camiones }) {
               <ul className="sm:hidden lista-movil">
                 {jornadas.map(j => {
                   const est = estadoDe(j, ahora)
+                  const chq = estadoChequeo(j)
                   return (
-                    <li key={j.turno_id}>
+                    <li key={j.jornada_id}>
                       <button type="button" onClick={() => setDetalle(j)} className="lista-movil-fila" aria-label={`Ver jornada de ${j.ruta}, ${j.chofer ?? ''}`}>
                         <span className="flex items-center justify-between gap-3">
                           <span className="text-sm font-semibold truncate" style={{ color: '#263442' }}>{j.ruta} · {j.chofer ?? '—'}</span>
                           <span className="text-sm font-semibold flex-shrink-0" style={{ color: '#263442', fontVariantNumeric: 'tabular-nums' }}>{pesos(j.vendido_centavos)}</span>
                         </span>
                         <span className="flex items-center justify-between gap-3 mt-1">
-                          <span className="text-xs truncate" style={{ color: '#627080' }}>{diaCorto(j.salida)} · {horario(j.salida, j.cierre)}</span>
+                          <span className="text-xs truncate" style={{ color: '#627080' }}>{diaCorto(j.salida)} · {horario(j.salida, j.cierre)} · {j.vehiculo}</span>
                           <Estado label={est.label} color={est.color} normal={est.normal} />
                           <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#D4DDE6' }} aria-hidden="true" />
                         </span>
+                        {!chq.normal && <span className="block mt-1"><Badge label={chq.label} color={chq.color} /></span>}
                       </button>
                     </li>
                   )
@@ -328,10 +450,11 @@ function Jornadas({ camiones }) {
                 <table className="table-modern">
                   <thead>
                     <tr>
-                      <th>Camión</th>
+                      <th>Ruta</th>
                       <th>Chofer</th>
                       <th>Horario</th>
                       <th>Estado</th>
+                      <th className="hidden lg:table-cell">Chequeo</th>
                       <th>Vendido</th>
                       <th className="hidden md:table-cell">A cargo</th>
                       <th>Ver</th>
@@ -340,12 +463,13 @@ function Jornadas({ camiones }) {
                   <tbody>
                     {jornadas.map(j => {
                       const est = estadoDe(j, ahora)
-                      const actual = j.turno_id === elegida?.turno_id
+                      const chq = estadoChequeo(j)
+                      const actual = j.jornada_id === elegida?.jornada_id
                       return (
-                        <tr key={j.turno_id} style={actual ? { background: '#FFF7ED' } : undefined}>
+                        <tr key={j.jornada_id} style={actual ? { background: '#FFF7ED' } : undefined}>
                           <td>
                             <p className="text-sm font-semibold" style={{ color: '#263442' }}>{j.ruta}</p>
-                            <p className="text-xs" style={{ color: '#627080' }}>{j.camion}</p>
+                            <p className="text-xs" style={{ color: '#627080' }}>{j.vehiculo}</p>
                           </td>
                           <td><span className="text-sm" style={{ color: '#627080' }}>{j.chofer ?? '—'}</span></td>
                           <td className="whitespace-nowrap" title={`Salió ${fechaHora(j.salida)}`}>
@@ -353,6 +477,7 @@ function Jornadas({ camiones }) {
                             <p className="text-xs" style={{ color: '#627080' }}>{diaCorto(j.salida)}</p>
                           </td>
                           <td><Estado label={est.label} color={est.color} normal={est.normal} /></td>
+                          <td className="hidden lg:table-cell"><Estado label={chq.label} color={chq.color} normal={chq.normal} /></td>
                           <td>
                             <p className="text-sm font-semibold" style={{ color: '#263442', fontVariantNumeric: 'tabular-nums' }}>{pesos(j.vendido_centavos)}</p>
                             <p className="text-xs" style={{ color: '#627080' }}>{plural(j.ventas, 'venta')}{j.canceladas ? ` · ${j.canceladas} canc.` : ''}</p>
@@ -367,10 +492,10 @@ function Jornadas({ camiones }) {
                           </td>
                           <td>
                             <div className="flex gap-1">
-                              <button onClick={() => setElegidaId(j.turno_id)} className="action-btn" title="Ver en el mapa" aria-label={`Ver en el mapa ${j.ruta}`} aria-pressed={actual}>
+                              <button onClick={() => setElegidaId(j.jornada_id)} className="action-btn" title="Ver en el mapa" aria-label={`Ver en el mapa ${j.ruta}`} aria-pressed={actual}>
                                 <MapPin className="w-4 h-4" />
                               </button>
-                              <button onClick={() => setDetalle(j)} className="action-btn" title="Ver ventas y liquidación" aria-label={`Ver jornada de ${j.ruta}`}>
+                              <button onClick={() => setDetalle(j)} className="action-btn" title="Ver ventas, chequeo y liquidación" aria-label={`Ver jornada de ${j.ruta}`}>
                                 <Eye className="w-4 h-4" />
                               </button>
                             </div>
@@ -391,30 +516,31 @@ function Jornadas({ camiones }) {
   )
 }
 
-/* ── Alta o cambio de un camión ──── */
-function FormCamion({ camion, camiones, onClose, onGuardado }) {
+/* ── Alta o cambio de una ruta (es una sucursal) ──── */
+function FormRuta({ ruta, rutas, vehiculos, onClose, onGuardado }) {
   const { sucursales } = useSucursales()
-  const nuevo = !camion
+  const nueva = !ruta
   const [form, setForm] = useState(() => ({
-    sucursalId: camion?.sucursal_id ?? '',
-    nombre: camion?.nombre ?? '',
-    placas: camion?.placas ?? '',
-    prefijo: camion?.prefijo ?? '',
-    activo: camion?.activo ?? true,
+    // '' = crear una sucursal nueva para la ruta
+    sucursalId: ruta?.sucursal_id ?? '',
+    nombre: ruta?.nombre ?? '',
+    prefijo: ruta?.prefijo ?? '',
+    vehiculoId: ruta?.vehiculo_id ?? '',
+    activo: ruta?.activo ?? true,
   }))
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
-  const libres = sucursales.filter(s => !s.es_almacen && !camiones.some(c => c.sucursal_id === s.id))
+  // Sucursales que ya existen y pueden ser ruta (sin cajas; la base lo revisa)
+  const libres = sucursales.filter(s => !s.es_almacen && s.activo !== false && !rutas.some(ru => ru.sucursal_id === s.id))
   const cambiar = (campo) => (valor) => { setForm(f => ({ ...f, [campo]: valor })); setError('') }
 
   const guardar = async () => {
-    if (!form.sucursalId) return setError('Elige la sucursal del camión')
-    if (!form.nombre.trim()) return setError('Escribe el nombre del camión')
+    if (!form.sucursalId && !form.nombre.trim()) return setError('Escribe el nombre de la ruta')
     if (!/^[A-Z0-9]{2,10}$/i.test(form.prefijo.trim())) return setError('El prefijo lleva de 2 a 10 letras o números, sin espacios')
     setGuardando(true)
     try {
-      await guardarCamion(form)
-      toast.success(nuevo ? 'Camión agregado' : 'Camión actualizado', form.nombre.trim())
+      await guardarRuta(form)
+      toast.success(nueva ? 'Ruta agregada' : 'Ruta actualizada', form.nombre.trim() || ruta?.nombre)
       onGuardado()
     } catch (e) {
       setError(e.message)
@@ -423,45 +549,209 @@ function FormCamion({ camion, camiones, onClose, onGuardado }) {
   }
 
   return (
-    <Modal title={nuevo ? 'Agregar camión' : `Editar ${camion.nombre}`} onClose={onClose}>
+    <Modal title={nueva ? 'Agregar ruta' : `Editar ${ruta.nombre}`} onClose={onClose}>
       <div className="p-6 space-y-4">
-        {nuevo ? (
-          <FormField label="Sucursal del camión" required>
-            {libres.length ? (
-              <Selector value={form.sucursalId} onChange={cambiar('sucursalId')} etiqueta="Sucursal del camión"
-                opciones={[{ valor: '', texto: 'Elige una sucursal' }, ...libres.map(s => ({ valor: s.id, texto: s.nombre }))]} />
-            ) : (
-              <p className="text-sm" style={{ color: '#627080' }}>No hay sucursales libres. Da de alta la sucursal en la caja del almacén.</p>
-            )}
+        {nueva && (
+          <FormField label="Sucursal">
+            <Selector value={form.sucursalId} onChange={cambiar('sucursalId')} etiqueta="Sucursal de la ruta"
+              opciones={[{ valor: '', texto: 'Crear una sucursal nueva para la ruta' }, ...libres.map(s => ({ valor: s.id, texto: `Usar ${s.nombre}` }))]} />
+            <p className="text-xs mt-1" style={{ color: '#627080' }}>La ruta es una sucursal: tiene su inventario, se surte desde el almacén y no lleva cajas de escritorio.</p>
           </FormField>
-        ) : (
-          <InfoCell label="Sucursal" value={camion.sucursal?.nombre ?? '—'} />
         )}
-        <div className="grid grid-cols-2 gap-3">
-          <FormField label="Nombre" required>
-            <input className="input-field" placeholder="Camión 1" value={form.nombre} onChange={e => cambiar('nombre')(e.target.value)} />
-          </FormField>
-          <FormField label="Placas">
-            <input className="input-field" placeholder="JAL-123-B" value={form.placas} onChange={e => cambiar('placas')(e.target.value.toUpperCase())} />
-          </FormField>
-        </div>
+        <FormField label="Nombre" required={!form.sucursalId}>
+          <input className="input-field" placeholder="Ruta Norte" value={form.nombre} onChange={e => cambiar('nombre')(e.target.value)} />
+        </FormField>
         <FormField label="Prefijo de folios" required>
           <input className="input-field" placeholder="RNORTE" maxLength={10} value={form.prefijo} onChange={e => cambiar('prefijo')(e.target.value.toUpperCase().replace(/\s/g, ''))} />
-          <p className="text-xs mt-1" style={{ color: '#627080' }}>Ej. {form.prefijo.trim() || 'RNORTE'}-3F25-000001</p>
+          <p className="text-xs mt-1" style={{ color: '#627080' }}>Ej. {form.prefijo.trim() || 'RNORTE'}-3F25-000001{nueva && !form.sucursalId ? '. También es el código de la sucursal.' : ''}</p>
         </FormField>
-        {!nuevo && <Interruptor activo={form.activo} onChange={cambiar('activo')}>Activo</Interruptor>}
+        <FormField label="Vehículo que sale normalmente">
+          <Selector value={form.vehiculoId} onChange={cambiar('vehiculoId')} etiqueta="Vehículo habitual"
+            opciones={[{ valor: '', texto: 'Ninguno fijo' }, ...vehiculos.filter(v => v.activo || v.id === form.vehiculoId).map(v => ({ valor: v.id, texto: nombreVehiculo(v) }))]} />
+          <p className="text-xs mt-1" style={{ color: '#627080' }}>En cada jornada el chofer confirma qué vehículo salió: si se descompone, sale otro.</p>
+        </FormField>
+        {!nueva && <Interruptor activo={form.activo} onChange={cambiar('activo')}>Activa</Interruptor>}
         {error && <p className="text-sm font-semibold" role="alert" style={{ color: '#8A4A42' }}>{error}</p>}
       </div>
-      <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando || (nuevo && !libres.length)} confirmLabel={guardando ? 'Guardando…' : 'Guardar'} />
+      <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando} confirmLabel={guardando ? 'Guardando…' : 'Guardar'} />
     </Modal>
   )
 }
 
-/* ── Camiones: alta, prefijo de folios y teléfonos ligados ──── */
-function Camiones({ consulta }) {
+/* ── Rutas: alta, prefijo de folios, vehículo habitual y teléfonos ligados ──── */
+function ListaRutas({ consulta, vehiculos }) {
   const { datos, cargando, error, recargar } = consulta
-  const [editando, setEditando] = useState(undefined) // undefined: cerrado · null: nuevo · camión: editar
-  const camiones = datos ?? []
+  const [editando, setEditando] = useState(undefined) // undefined: cerrado · null: nueva · ruta: editar
+  const [telefono, setTelefono] = useState(null)
+  const rutas = datos ?? []
+  useEscapeKey(() => { setEditando(undefined); setTelefono(null) })
+
+  const cambiarAcceso = async () => {
+    const t = telefono
+    setTelefono(null)
+    try {
+      await cambiarTelefono(t.id, !t.activo)
+      toast.success(t.activo ? 'Teléfono dado de baja' : 'Teléfono reactivado', `Terminal ${t.terminal}`)
+      recargar()
+    } catch (e) {
+      toast.error('No se pudo cambiar el teléfono', e.message)
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <AvisoError error={error} onReintentar={recargar} />
+      {cargando ? <SkeletonTableRows rows={3} /> : (
+        <div className="card overflow-hidden">
+          <div className="section-head">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Route className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
+              <span className="section-head-text"><strong>Rutas</strong></span>
+              {datos !== undefined && <span style={{ fontSize: '.75rem', color: '#627080' }}>{plural(rutas.length, 'ruta')}</span>}
+            </div>
+            <button className="btn-primary" onClick={() => setEditando(null)} disabled={datos === undefined}><Plus className="w-4 h-4" /> Agregar ruta</button>
+          </div>
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla de rutas">
+            <table className="table-modern">
+              <thead>
+                <tr>
+                  <th>Ruta</th>
+                  <th>Folios</th>
+                  <th className="hidden md:table-cell">Teléfonos</th>
+                  <th>Estado</th>
+                  <th>Editar</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rutas.map(ru => (
+                  <tr key={ru.sucursal_id}>
+                    <td>
+                      <p className="text-sm font-semibold" style={{ color: '#263442' }}>{ru.nombre}</p>
+                      <p className="text-xs" style={{ color: '#627080' }}>{ru.vehiculo ? `Sale normalmente ${nombreVehiculo(ru.vehiculo)}` : 'Sin vehículo fijo'}</p>
+                    </td>
+                    <td><span className="text-sm font-semibold" style={{ color: '#263442', fontFamily: 'ui-monospace, monospace' }}>{ru.prefijo}</span></td>
+                    <td className="hidden md:table-cell">
+                      {ru.telefonos.length === 0 ? <span className="text-sm" style={{ color: '#627080' }}>Ninguno ligado</span> : ru.telefonos.map(t => (
+                        <p key={t.id} className="text-xs flex items-center gap-1.5" style={{ color: '#627080', opacity: t.activo ? 1 : 0.6 }}>
+                          <span>
+                            Terminal <strong style={{ color: '#263442' }}>{t.terminal}</strong>{t.nombre ? ` · ${t.nombre}` : ''} · {t.cuenta?.usuario ?? '—'} · {!t.activo ? 'dado de baja' : t.ultimo_contacto ? `subió ${haceCuanto(new Date(t.ultimo_contacto).getTime())}` : 'sin subir nada'}
+                          </span>
+                          <button type="button" onClick={() => setTelefono(t)} className="underline" style={{ color: t.activo ? '#8A4A42' : '#C2410C' }}>
+                            {t.activo ? 'Dar de baja' : 'Reactivar'}
+                          </button>
+                        </p>
+                      ))}
+                    </td>
+                    <td><Estado label={ru.activo ? 'Activa' : 'Inactiva'} color="gray" normal={ru.activo} /></td>
+                    <td>
+                      <button onClick={() => setEditando(ru)} className="action-btn" title="Editar ruta" aria-label={`Editar ${ru.nombre}`}><Edit className="w-4 h-4" /></button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {datos !== undefined && rutas.length === 0 && (
+            <EmptyState icon={Route} title="Sin rutas" subtitle="Da de alta los vehículos y luego las rutas." />
+          )}
+        </div>
+      )}
+
+      {editando !== undefined && (
+        <FormRuta ruta={editando} rutas={rutas} vehiculos={vehiculos} onClose={() => setEditando(undefined)} onGuardado={() => { setEditando(undefined); recargar() }} />
+      )}
+      {telefono && (
+        <ConfirmDialog
+          title={telefono.activo ? `¿Dar de baja la terminal ${telefono.terminal}?` : `¿Reactivar la terminal ${telefono.terminal}?`}
+          message={telefono.activo
+            ? 'El teléfono ya no podrá subir ventas ni registrarse (por ejemplo, si se perdió o lo robaron). Lo que ya subió se conserva.'
+            : 'El teléfono podrá volver a subir lo que tenga pendiente.'}
+          confirmLabel={telefono.activo ? 'Dar de baja' : 'Reactivar'}
+          type={telefono.activo ? 'danger' : 'info'}
+          onConfirm={cambiarAcceso}
+          onCancel={() => setTelefono(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+/* ── Alta o cambio de un vehículo ──── */
+function FormVehiculo({ vehiculo, onClose, onGuardado }) {
+  const nuevo = !vehiculo
+  const [form, setForm] = useState(() => ({
+    id: vehiculo?.id ?? null,
+    numeroEconomico: vehiculo?.numero_economico ?? '',
+    placas: vehiculo?.placas ?? '',
+    marca: vehiculo?.marca ?? '',
+    modelo: vehiculo?.modelo ?? '',
+    anio: vehiculo?.anio ?? '',
+    kilometraje: vehiculo?.kilometraje ?? '',
+    notas: vehiculo?.notas ?? '',
+    activo: vehiculo?.activo ?? true,
+  }))
+  const [error, setError] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  const cambiar = (campo) => (valor) => { setForm(f => ({ ...f, [campo]: valor })); setError('') }
+
+  const guardar = async () => {
+    if (!form.numeroEconomico.trim()) return setError('Escribe el número económico')
+    if (!form.placas.trim()) return setError('Escribe las placas')
+    if (form.anio !== '' && !/^\d{4}$/.test(String(form.anio))) return setError('El año son 4 números')
+    if (form.kilometraje !== '' && !/^\d+$/.test(String(form.kilometraje))) return setError('El kilometraje es un número entero')
+    setGuardando(true)
+    try {
+      // Sin cambio en el kilometraje se manda vacío: así no pisa el que subió un chequeo mientras tanto
+      const datos = { ...form, kilometraje: vehiculo && String(form.kilometraje) === String(vehiculo.kilometraje) ? null : form.kilometraje }
+      await guardarVehiculo(datos)
+      toast.success(nuevo ? 'Vehículo agregado' : 'Vehículo actualizado', form.numeroEconomico.trim())
+      onGuardado()
+    } catch (e) {
+      setError(e.message)
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <Modal title={nuevo ? 'Agregar vehículo' : `Editar ${vehiculo.numero_economico}`} onClose={onClose}>
+      <div className="p-6 space-y-4">
+        <div className="grid grid-cols-2 gap-3">
+          <FormField label="Número económico" required>
+            <input className="input-field" placeholder="Eco 12" value={form.numeroEconomico} onChange={e => cambiar('numeroEconomico')(e.target.value)} />
+          </FormField>
+          <FormField label="Placas" required>
+            <input className="input-field" placeholder="JAL-123-B" value={form.placas} onChange={e => cambiar('placas')(e.target.value.toUpperCase())} />
+          </FormField>
+          <FormField label="Marca">
+            <input className="input-field" placeholder="Isuzu" value={form.marca} onChange={e => cambiar('marca')(e.target.value)} />
+          </FormField>
+          <FormField label="Modelo">
+            <input className="input-field" placeholder="ELF 400" value={form.modelo} onChange={e => cambiar('modelo')(e.target.value)} />
+          </FormField>
+          <FormField label="Año">
+            <input className="input-field" inputMode="numeric" maxLength={4} placeholder="2021" value={form.anio} onChange={e => cambiar('anio')(e.target.value.replace(/\D/g, ''))} />
+          </FormField>
+          <FormField label="Kilometraje">
+            <input className="input-field" inputMode="numeric" placeholder="85000" value={form.kilometraje} onChange={e => cambiar('kilometraje')(e.target.value.replace(/\D/g, ''))} />
+          </FormField>
+        </div>
+        <p className="text-xs" style={{ color: '#627080' }}>El kilometraje se actualiza solo con cada chequeo y cierre; aquí solo se corrige.</p>
+        <FormField label="Notas">
+          <input className="input-field" placeholder="Póliza, próximo servicio…" value={form.notas} onChange={e => cambiar('notas')(e.target.value)} />
+        </FormField>
+        {!nuevo && <Interruptor activo={form.activo} onChange={cambiar('activo')}>Activo</Interruptor>}
+        {error && <p className="text-sm font-semibold" role="alert" style={{ color: '#8A4A42' }}>{error}</p>}
+      </div>
+      <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando} confirmLabel={guardando ? 'Guardando…' : 'Guardar'} />
+    </Modal>
+  )
+}
+
+/* ── Vehículos: placas, kilometraje y último chequeo ──── */
+function Vehiculos({ consulta }) {
+  const { datos, cargando, error, recargar } = consulta
+  const [editando, setEditando] = useState(undefined)
+  const vehiculos = datos ?? []
   useEscapeKey(() => setEditando(undefined))
 
   return (
@@ -472,54 +762,171 @@ function Camiones({ consulta }) {
           <div className="section-head">
             <div className="flex items-center gap-2 flex-wrap">
               <Truck className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
-              <span className="section-head-text"><strong>Camiones</strong></span>
-              {datos !== undefined && <span style={{ fontSize: '.75rem', color: '#627080' }}>{plural(camiones.length, 'camión', 'camiones')}</span>}
+              <span className="section-head-text"><strong>Vehículos</strong></span>
+              {datos !== undefined && <span style={{ fontSize: '.75rem', color: '#627080' }}>{plural(vehiculos.length, 'vehículo')}</span>}
             </div>
-            <button className="btn-primary" onClick={() => setEditando(null)} disabled={datos === undefined}><Plus className="w-4 h-4" /> Agregar camión</button>
+            <button className="btn-primary" onClick={() => setEditando(null)} disabled={datos === undefined}><Plus className="w-4 h-4" /> Agregar vehículo</button>
           </div>
-          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla de camiones">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla de vehículos">
             <table className="table-modern">
               <thead>
                 <tr>
-                  <th>Camión</th>
-                  <th>Folios</th>
-                  <th className="hidden md:table-cell">Teléfonos</th>
+                  <th>Vehículo</th>
+                  <th>Kilometraje</th>
+                  <th className="hidden md:table-cell">Último chequeo</th>
                   <th>Estado</th>
                   <th>Editar</th>
                 </tr>
               </thead>
               <tbody>
-                {camiones.map(c => (
-                  <tr key={c.sucursal_id}>
-                    <td>
-                      <p className="text-sm font-semibold" style={{ color: '#263442' }}>{c.nombre}{c.placas ? ` · ${c.placas}` : ''}</p>
-                      <p className="text-xs" style={{ color: '#627080' }}>{c.sucursal?.nombre ?? '—'}</p>
-                    </td>
-                    <td><span className="text-sm font-semibold" style={{ color: '#263442', fontFamily: 'ui-monospace, monospace' }}>{c.prefijo}</span></td>
-                    <td className="hidden md:table-cell">
-                      {c.telefonos.length === 0 ? <span className="text-sm" style={{ color: '#627080' }}>Ninguno ligado</span> : c.telefonos.map(t => (
-                        <p key={t.dispositivo_id} className="text-xs" style={{ color: '#627080' }}>
-                          Terminal <strong style={{ color: '#263442' }}>{t.terminal}</strong> · {t.cuenta?.usuario ?? '—'} · {t.ultimo_contacto ? `subió ${haceCuanto(new Date(t.ultimo_contacto).getTime())}` : 'sin subir nada'}
-                        </p>
-                      ))}
-                    </td>
-                    <td><Estado label={c.activo ? 'Activo' : 'Inactivo'} color="gray" normal={c.activo} /></td>
-                    <td>
-                      <button onClick={() => setEditando(c)} className="action-btn" title="Editar camión" aria-label={`Editar ${c.nombre}`}><Edit className="w-4 h-4" /></button>
-                    </td>
-                  </tr>
-                ))}
+                {vehiculos.map(v => {
+                  const chq = v.ultimo_chequeo ? estadoChequeo({ chequeo_resultado: v.ultimo_chequeo.resultado }) : null
+                  return (
+                    <tr key={v.id}>
+                      <td>
+                        <p className="text-sm font-semibold" style={{ color: '#263442' }}>{nombreVehiculo(v)}</p>
+                        <p className="text-xs" style={{ color: '#627080' }}>{[v.marca, v.modelo, v.anio].filter(Boolean).join(' ') || '—'}</p>
+                      </td>
+                      <td>
+                        <p className="text-sm" style={{ color: '#263442', fontVariantNumeric: 'tabular-nums' }}>{kilometros(v.kilometraje)}</p>
+                        {v.kilometraje_en && <p className="text-xs" style={{ color: '#627080' }}>{diaCorto(v.kilometraje_en)}</p>}
+                      </td>
+                      <td className="hidden md:table-cell">
+                        {chq ? (
+                          <span className="flex items-center gap-2">
+                            <Estado label={chq.label} color={chq.color} normal={chq.normal} />
+                            <span className="text-xs" style={{ color: '#627080' }}>{diaCorto(v.ultimo_chequeo.fecha)}</span>
+                          </span>
+                        ) : <span className="text-sm" style={{ color: '#627080' }}>Nunca</span>}
+                      </td>
+                      <td><Estado label={v.activo ? 'Activo' : 'Inactivo'} color="gray" normal={v.activo} /></td>
+                      <td>
+                        <button onClick={() => setEditando(v)} className="action-btn" title="Editar vehículo" aria-label={`Editar ${v.numero_economico}`}><Edit className="w-4 h-4" /></button>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
-          {datos !== undefined && camiones.length === 0 && (
-            <EmptyState icon={Truck} title="Sin camiones" />
-          )}
+          {datos !== undefined && vehiculos.length === 0 && <EmptyState icon={Truck} title="Sin vehículos" />}
         </div>
       )}
 
       {editando !== undefined && (
-        <FormCamion camion={editando} camiones={camiones} onClose={() => setEditando(undefined)} onGuardado={() => { setEditando(undefined); recargar() }} />
+        <FormVehiculo vehiculo={editando} onClose={() => setEditando(undefined)} onGuardado={() => { setEditando(undefined); recargar() }} />
+      )}
+    </div>
+  )
+}
+
+/* ── Alta o cambio de un punto del chequeo ──── */
+function FormPunto({ punto, onClose, onGuardado }) {
+  const nuevo = !punto
+  const [form, setForm] = useState(() => ({
+    id: punto?.id ?? null, nombre: punto?.nombre ?? '', descripcion: punto?.descripcion ?? '',
+    critico: punto?.critico ?? false, orden: punto?.orden ?? null, activo: punto?.activo ?? true,
+  }))
+  const [error, setError] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  const cambiar = (campo) => (valor) => { setForm(f => ({ ...f, [campo]: valor })); setError('') }
+
+  const guardar = async () => {
+    if (!form.nombre.trim()) return setError('Escribe el nombre del punto')
+    setGuardando(true)
+    try {
+      await guardarPuntoChequeo(form)
+      toast.success(nuevo ? 'Punto agregado' : 'Punto actualizado', form.nombre.trim())
+      onGuardado()
+    } catch (e) {
+      setError(e.message)
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <Modal title={nuevo ? 'Agregar punto' : `Editar ${punto.nombre}`} onClose={onClose}>
+      <div className="p-6 space-y-4">
+        <FormField label="Qué se revisa" required>
+          <input className="input-field" placeholder="Llantas" value={form.nombre} onChange={e => cambiar('nombre')(e.target.value)} />
+        </FormField>
+        <FormField label="Cómo se revisa">
+          <input className="input-field" placeholder="Presión, desgaste y llanta de refacción" value={form.descripcion} onChange={e => cambiar('descripcion')(e.target.value)} />
+        </FormField>
+        <Interruptor activo={form.critico} onChange={cambiar('critico')}>Crítico: si falla, la jornada se marca en rojo</Interruptor>
+        {!nuevo && <Interruptor activo={form.activo} onChange={cambiar('activo')}>Se revisa (activo)</Interruptor>}
+        {error && <p className="text-sm font-semibold" role="alert" style={{ color: '#8A4A42' }}>{error}</p>}
+      </div>
+      <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando} confirmLabel={guardando ? 'Guardando…' : 'Guardar'} />
+    </Modal>
+  )
+}
+
+/* ── Chequeo: qué revisa el chofer al salir y si una falla crítica impide salir ──── */
+function Chequeo() {
+  const { datos, cargando, error, recargar } = useConsulta(listarPuntosChequeo)
+  const [editando, setEditando] = useState(undefined)
+  const [cambiando, setCambiando] = useState(false)
+  const puntos = datos?.puntos ?? []
+  useEscapeKey(() => setEditando(undefined))
+
+  const cambiarBloqueo = async (bloquea) => {
+    setCambiando(true)
+    try {
+      await configurarChequeo(bloquea)
+      toast.success(bloquea ? 'Una falla crítica ya no deja salir' : 'Una falla crítica ya no impide salir', 'Los teléfonos lo toman al empezar el día')
+      recargar()
+    } catch (e) {
+      toast.error('No se pudo cambiar', e.message)
+    } finally {
+      setCambiando(false)
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <AvisoError error={error} onReintentar={recargar} />
+      {cargando ? <SkeletonTableRows rows={4} /> : datos && (
+        <>
+          <div className="card p-5 space-y-2">
+            <Interruptor activo={datos.bloqueaSalida} onChange={cambiando ? () => {} : cambiarBloqueo}>
+              No dejar salir si falla un punto crítico
+            </Interruptor>
+            <p className="text-xs" style={{ color: '#627080' }}>
+              El chofer hace el chequeo en el teléfono antes de salir: cada punto bien o mal, con comentario y foto opcional. Si esto está apagado puede salir igual, y la jornada aparece en rojo aquí.
+            </p>
+          </div>
+
+          <div className="card overflow-hidden">
+            <div className="section-head">
+              <div className="flex items-center gap-2 flex-wrap">
+                <ClipboardCheck className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
+                <span className="section-head-text"><strong>Puntos del chequeo</strong></span>
+                <span style={{ fontSize: '.75rem', color: '#627080' }}>{plural(puntos.filter(p => p.activo).length, 'punto')} activo{puntos.filter(p => p.activo).length === 1 ? '' : 's'}</span>
+              </div>
+              <button className="btn-primary" onClick={() => setEditando(null)}><Plus className="w-4 h-4" /> Agregar punto</button>
+            </div>
+            <ul>
+              {puntos.map(p => (
+                <li key={p.id} className="flex items-center justify-between gap-3 px-5 py-3" style={{ borderTop: '1px solid #E8EBEF', opacity: p.activo ? 1 : 0.55 }}>
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-2">
+                      <span className="text-sm font-semibold" style={{ color: '#263442' }}>{p.nombre}</span>
+                      {p.critico && <Badge label="Crítico" color="red" />}
+                      {!p.activo && <Badge label="No se revisa" color="gray" />}
+                    </span>
+                    {p.descripcion && <span className="block text-xs" style={{ color: '#627080' }}>{p.descripcion}</span>}
+                  </span>
+                  <button onClick={() => setEditando(p)} className="action-btn flex-shrink-0" title="Editar punto" aria-label={`Editar ${p.nombre}`}><Edit className="w-4 h-4" /></button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
+      )}
+
+      {editando !== undefined && (
+        <FormPunto punto={editando} onClose={() => setEditando(undefined)} onGuardado={() => { setEditando(undefined); recargar() }} />
       )}
     </div>
   )
@@ -527,19 +934,28 @@ function Camiones({ consulta }) {
 
 export default function Rutas() {
   const [vista, setVista] = useEstadoSesion('rutas:vista', 'jornadas')
-  const camiones = useConsulta(listarCamiones, [], { enVivo: ['ruta_envios'] })
+  const rutas = useConsulta(listarRutas, [], { enVivo: ['ruta_envios'] })
+  const vehiculos = useConsulta(listarVehiculos, [], { enVivo: ['ruta_envios'] })
 
   return (
     <div className="space-y-6">
       <PageHeader title="Rutas">
         <Segmentado
-          opciones={[{ valor: 'jornadas', texto: 'Jornadas', icono: Receipt }, { valor: 'camiones', texto: 'Camiones', icono: Truck, cuenta: camiones.datos?.length }]}
+          opciones={[
+            { valor: 'jornadas', texto: 'Jornadas', icono: Receipt },
+            { valor: 'rutas', texto: 'Rutas', icono: Route, cuenta: rutas.datos?.length },
+            { valor: 'vehiculos', texto: 'Vehículos', icono: Truck, cuenta: vehiculos.datos?.length },
+            { valor: 'chequeo', texto: 'Chequeo', icono: ClipboardCheck },
+          ]}
           value={vista}
           onChange={setVista}
           etiqueta="Vista"
         />
       </PageHeader>
-      {vista === 'camiones' ? <Camiones consulta={camiones} /> : <Jornadas camiones={camiones.datos ?? []} />}
+      {vista === 'rutas' ? <ListaRutas consulta={rutas} vehiculos={vehiculos.datos ?? []} />
+        : vista === 'vehiculos' ? <Vehiculos consulta={vehiculos} />
+        : vista === 'chequeo' ? <Chequeo />
+        : <Jornadas rutas={rutas.datos ?? []} />}
     </div>
   )
 }
