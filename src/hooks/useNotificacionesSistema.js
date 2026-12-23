@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePersistedState } from './usePersistedState'
+import { useAuth } from '../auth/contexto'
 import { porNotificar } from '../lib/notificaciones'
+import { soportaPush, suscribirEsteEquipo, olvidarEsteEquipo, probarAvisosPush } from '../api/push'
 
-/* Notificaciones del sistema (las del teléfono o la computadora) para los avisos urgentes de la
-   campana, mientras el panel está abierto aunque esté minimizado o en otra pestaña.
-   - Solo avisos tipo 'error' (falla crítica, sin señal, envíos con error, cortes con diferencia…).
-   - Solo cuando la página no se está viendo: si se ve, la campana ya basta.
-   - Avisa cuando un aviso aparece o su número cambia, no cada vez que se recarga.
-   - Se muestran con el service worker de la PWA (en Android es la única forma); al tocarlas se abre
-     la pantalla del aviso (public/sw-notificaciones.js).
-   Con la app cerrada no llegan: eso necesita notificaciones push desde el servidor. */
+/* Notificaciones del sistema (las del teléfono o la computadora) para los avisos urgentes de la campana.
+   Dos formas, según el equipo:
+   - Push (administradores, en la versión publicada): las manda el servidor cada 5 minutos aunque el panel
+     esté cerrado (supabase/functions/avisos-push). El service worker las muestra (public/sw-notificaciones.js).
+   - Locales (si push no se puede: iPhone sin instalar la app, modo demostración, no administrador): solo
+     mientras el panel está abierto aunque esté minimizado.
+   Con push, las locales se apagan para no avisar dos veces lo mismo.
+   Solo avisos tipo 'error' (falla crítica, sin señal, envíos con error, cortes con diferencia, mínimos). */
 
 export const soportaNotificaciones = () => typeof window !== 'undefined' && 'Notification' in window
 
@@ -24,28 +26,60 @@ async function mostrar({ id, texto, path }) {
 }
 
 export function useNotificacionesSistema(avisos, listo = true) {
+  const { perfil } = useAuth()
+  const esAdmin = perfil?.rol === 'ADMINISTRADOR'
+  const puedePush = soportaPush() && esAdmin
   const [activas, setActivas] = usePersistedState('notificaciones:activas', false)
+  const [conPush, setConPush] = useState(false)
   const [permiso, setPermiso] = useState(() => (soportaNotificaciones() ? Notification.permission : 'unsupported'))
   const vistos = useRef(null) // id → texto ya conocido
+
+  // Al abrir el panel: suscribe o renueva este equipo (el navegador puede cambiar la suscripción).
+  // Si no se puede, quedan las locales. Si quien entra no es administrador, el equipo deja de recibir.
+  useEffect(() => {
+    let vigente = true
+    if (!activas || permiso !== 'granted' || !puedePush) {
+      setConPush(false)
+      if (soportaPush() && perfil && !esAdmin) olvidarEsteEquipo()
+      return
+    }
+    suscribirEsteEquipo().then(() => vigente && setConPush(true), () => vigente && setConPush(false))
+    return () => { vigente = false }
+  }, [activas, permiso, puedePush, esAdmin, perfil])
 
   useEffect(() => {
     if (!listo) return // sin datos todavía: la lista vacía no cuenta como "lo que había"
     const { ahora, nuevos } = porNotificar(vistos.current, avisos)
     vistos.current = ahora
-    if (!activas || permiso !== 'granted' || document.visibilityState === 'visible') return
+    if (!activas || conPush || permiso !== 'granted' || document.visibilityState === 'visible') return
     nuevos.forEach(mostrar)
-  }, [avisos, listo, activas, permiso])
+  }, [avisos, listo, activas, conPush, permiso])
 
   const activar = useCallback(async () => {
     if (!soportaNotificaciones()) return 'unsupported'
     const p = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission
     setPermiso(p)
     setActivas(p === 'granted')
-    if (p === 'granted') mostrar({ id: 'prueba', texto: 'Listo: aquí te avisaremos de lo urgente aunque el panel esté minimizado.', path: '/dashboard' })
+    if (p !== 'granted') return p
+    if (puedePush) {
+      let suscrito = false
+      try {
+        await suscribirEsteEquipo()
+        suscrito = true
+        setConPush(true)
+        await probarAvisosPush() // la prueba llega por el mismo camino que los avisos de verdad
+        return p
+      } catch { if (!suscrito) setConPush(false) }
+    }
+    mostrar({ id: 'prueba', texto: 'Listo: aquí te avisaremos de lo urgente aunque el panel esté minimizado.', path: '/dashboard' })
     return p
+  }, [puedePush, setActivas])
+
+  const desactivar = useCallback(() => {
+    setActivas(false)
+    setConPush(false)
+    olvidarEsteEquipo()
   }, [setActivas])
 
-  const desactivar = useCallback(() => setActivas(false), [setActivas])
-
-  return { activas: activas && permiso === 'granted', permiso, activar, desactivar }
+  return { activas: activas && permiso === 'granted', conPush, permiso, activar, desactivar }
 }

@@ -3,6 +3,7 @@ import { AuthContext } from './contexto'
 import { supabase, supabaseConfigurado, errorConfiguracion, setRecordarSesion } from '../lib/supabase'
 import { cerrarCanales } from '../lib/tiempoReal'
 import { fijarDemo, esDemo, limpiarCache, demo } from '../api/fuente'
+import { olvidarEsteEquipo } from '../api/push'
 import { esAdmin } from '../lib/navegacion'
 
 const SIN_USUARIO = 'Sin acceso: tu cuenta no está ligada a un usuario activo. Pide a un administrador que la vincule.'
@@ -120,6 +121,8 @@ export default function AuthProvider({ children }) {
       salir()
       return
     }
+    // Este equipo deja de recibir los avisos push de quien sale (puede ser una computadora compartida)
+    await olvidarEsteEquipo()
     const { error } = await supabase.auth.signOut()
     // Sin internet no se puede avisar al servidor: se cierra al menos en este dispositivo.
     if (error) await supabase.auth.signOut({ scope: 'local' })

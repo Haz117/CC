@@ -227,9 +227,10 @@ export const TUTORIALES = [
     titulo: 'Recibir los avisos urgentes en el teléfono o la computadora',
     pasos: [
       'Toca la campana de arriba y, al final, «Activar». El navegador te pide permiso: acepta.',
-      'Desde ahí, lo urgente (falla crítica en un chequeo, un camión sin señal, envíos con error, cortes con diferencia) te llega como notificación aunque el panel esté minimizado o en otra pestaña.',
+      'Te llega una notificación de prueba. Desde ahí, lo urgente (falla crítica en un chequeo, un camión sin señal, envíos con error, cortes con diferencia, productos bajo el mínimo) te llega aunque el panel esté cerrado. El servidor revisa cada 5 minutos y avisa una sola vez de cada cosa.',
       'Al tocar la notificación se abre la pantalla del aviso.',
-      'En el teléfono conviene instalar el panel como app («Agregar a la pantalla de inicio») y dejarlo abierto en segundo plano. Con el panel cerrado del todo no llegan.',
+      'Se activa por equipo: hazlo en tu teléfono y en tu computadora si quieres recibirlos en los dos. Al cerrar sesión ese equipo deja de recibirlos.',
+      'En iPhone primero instala el panel como app (Compartir → «Agregar a inicio») y actívalo desde ahí; en el navegador de iPhone solo avisa con el panel abierto.',
     ],
   },
   {

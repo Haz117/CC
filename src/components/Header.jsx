@@ -306,7 +306,7 @@ export default function Header({ onMenuClick, onOpenPalette, avisos = [], notifi
 /* Pie del menú de avisos: activar las notificaciones del sistema en este equipo. */
 function AvisarEnEsteEquipo({ notificaciones }) {
   if (!notificaciones || notificaciones.permiso === 'unsupported') return null
-  const { activas, permiso, activar, desactivar } = notificaciones
+  const { activas, conPush, permiso, activar, desactivar } = notificaciones
   return (
     <div className="px-4 py-3 flex items-center gap-3" style={{ borderTop: '1px solid #F2F3F5', background: '#FAFBFC' }}>
       <BellRing className="w-4 h-4 flex-shrink-0" style={{ color: activas ? '#047857' : '#627080' }} aria-hidden="true" />
@@ -314,8 +314,10 @@ function AvisarEnEsteEquipo({ notificaciones }) {
         {permiso === 'denied'
           ? 'El navegador bloqueó las notificaciones. Actívalas en el candado junto a la dirección.'
           : activas
-            ? 'Te avisamos de lo urgente aunque el panel esté minimizado.'
-            : 'Recibe lo urgente como notificación aunque el panel esté minimizado.'}
+            ? (conPush
+              ? 'Te avisamos de lo urgente en este equipo aunque el panel esté cerrado.'
+              : 'Te avisamos de lo urgente aunque el panel esté minimizado.')
+            : 'Recibe lo urgente como notificación en este equipo.'}
       </p>
       {permiso !== 'denied' && (
         <button type="button" role="menuitem" onClick={activas ? desactivar : activar}
