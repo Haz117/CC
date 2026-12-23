@@ -1,7 +1,14 @@
 import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { accionEnter } from '../lib/teclado'
 
 const ENFOCABLES = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+// Campos donde se escribe. En el teléfono la tecla Enter del teclado pasa al siguiente y, en el último, guarda:
+// así se llena un formulario sin cerrar el teclado para buscar el botón.
+const ESCRIBIBLE = 'input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="tel"], input[type="url"], input[type="number"], input[type="password"], textarea'
+const camposDe = (nodo) => [...nodo.querySelectorAll(ESCRIBIBLE)].filter(el => !el.disabled && !el.readOnly && el.offsetParent !== null)
+
 
 export default function Modal({
   title,
@@ -19,6 +26,29 @@ export default function Modal({
   const cerrar = useRef(onClose)
   useEffect(() => { cerrar.current = onClose })
   const sizes = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg' }
+
+  const confirmar = () => tarjeta.current?.querySelector('[data-confirmar]:not([disabled])')
+  // Lo que el teclado del teléfono muestra en la tecla Enter: «Siguiente» o «Ir».
+  const alEnfocar = (e) => {
+    const el = e.target
+    if (!el.matches?.(ESCRIBIBLE) || el.tagName === 'TEXTAREA' || el.hasAttribute('enterkeyhint')) return
+    const accion = accionEnter(camposDe(tarjeta.current), el, !!confirmar())
+    if (accion) el.setAttribute('enterkeyhint', accion.tipo === 'siguiente' ? 'next' : 'go')
+  }
+  // onKeyDown de React: corre después del de cada campo, así que si un campo ya usa Enter (un buscador,
+  // el escáner) y lo detiene, aquí no se hace nada.
+  const alEnter = (e) => {
+    if (e.key !== 'Enter' || e.defaultPrevented || e.isPropagationStopped() || e.nativeEvent.isComposing) return
+    if (e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return
+    const el = e.target
+    if (!el.matches?.(ESCRIBIBLE) || el.tagName === 'TEXTAREA') return
+    const boton = confirmar()
+    const accion = accionEnter(camposDe(tarjeta.current), el, !!boton)
+    if (!accion) return
+    e.preventDefault()
+    if (accion.tipo === 'siguiente') accion.campo.focus()
+    else boton.click()
+  }
 
   // Al abrir, el foco entra al modal (salvo que un campo de adentro ya lo tenga); Tab da la vuelta
   // sin salirse; Escape lo cierra y, al cerrar, el foco regresa al botón que lo abrió.
@@ -68,6 +98,8 @@ export default function Modal({
         tabIndex={-1}
         className={`modal-card ${sizes[maxWidth]}${shake ? ' animate-shake' : ''}`}
         style={{ outline: 'none' }}
+        onFocus={alEnfocar}
+        onKeyDown={alEnter}
         {...(id ? { id } : {})}
       >
         <div className="modal-header">

@@ -85,7 +85,7 @@ function VincularCuenta({ usuario, onClose, onListo }) {
             placeholder="correo@ejemplo.com"
             value={correo}
             onChange={e => { setCorreo(e.target.value); setError('') }}
-            onKeyDown={e => { if (e.key === 'Enter') vincular() }}
+            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); vincular() } }}
             className={`input-field ${error ? 'input-field-error' : ''}`}
           />
         </FormField>

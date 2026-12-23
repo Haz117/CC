@@ -614,7 +614,7 @@ function FormRuta({ ruta, rutas, vehiculos, onClose, onGuardado }) {
           <input className="input-field" placeholder="Ruta Norte" value={form.nombre} onChange={e => cambiar('nombre')(e.target.value)} />
         </FormField>
         <FormField label="Prefijo de folios" required>
-          <input className="input-field" placeholder="RNORTE" maxLength={10} value={form.prefijo} onChange={e => cambiar('prefijo')(e.target.value.toUpperCase().replace(/\s/g, ''))} />
+          <input className="input-field" placeholder="RNORTE" maxLength={10} autoCapitalize="characters" autoCorrect="off" spellCheck={false} value={form.prefijo} onChange={e => cambiar('prefijo')(e.target.value.toUpperCase().replace(/\s/g, ''))} />
           <p className="text-xs mt-1" style={{ color: '#627080' }}>Ej. {form.prefijo.trim() || 'RNORTE'}-3F25-000001{nueva && !form.sucursalId ? '. También es el código de la sucursal.' : ''}</p>
         </FormField>
         <FormField label="Vehículo que sale normalmente">
@@ -776,16 +776,16 @@ function FormVehiculo({ vehiculo, onClose, onGuardado }) {
       <div className="p-6 space-y-4">
         <div className="grid grid-cols-2 gap-3">
           <FormField label="Número económico" required>
-            <input className="input-field" placeholder="Eco 12" value={form.numeroEconomico} onChange={e => cambiar('numeroEconomico')(e.target.value)} />
+            <input className="input-field" placeholder="Eco 12" autoCorrect="off" spellCheck={false} value={form.numeroEconomico} onChange={e => cambiar('numeroEconomico')(e.target.value)} />
           </FormField>
           <FormField label="Placas" required>
-            <input className="input-field" placeholder="JAL-123-B" value={form.placas} onChange={e => cambiar('placas')(e.target.value.toUpperCase())} />
+            <input className="input-field" placeholder="JAL-123-B" autoCapitalize="characters" autoCorrect="off" spellCheck={false} value={form.placas} onChange={e => cambiar('placas')(e.target.value.toUpperCase())} />
           </FormField>
           <FormField label="Marca">
             <input className="input-field" placeholder="Isuzu" value={form.marca} onChange={e => cambiar('marca')(e.target.value)} />
           </FormField>
           <FormField label="Modelo">
-            <input className="input-field" placeholder="ELF 400" value={form.modelo} onChange={e => cambiar('modelo')(e.target.value)} />
+            <input className="input-field" placeholder="ELF 400" autoCorrect="off" spellCheck={false} value={form.modelo} onChange={e => cambiar('modelo')(e.target.value)} />
           </FormField>
           <FormField label="Año">
             <input className="input-field" inputMode="numeric" maxLength={4} placeholder="2021" value={form.anio} onChange={e => cambiar('anio')(e.target.value.replace(/\D/g, ''))} />

@@ -42,7 +42,7 @@ export default function CambiarContrasena({ onClose }) {
         <FormField label="Repite la contraseña" required error={error}>
           <input type="password" autoComplete="new-password" className={`input-field ${error ? 'input-field-error' : ''}`}
             value={repetida} onChange={e => { setRepetida(e.target.value); setError('') }}
-            onKeyDown={e => { if (e.key === 'Enter') guardar() }} />
+            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); guardar() } }} />
         </FormField>
       </div>
       <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando} confirmLabel={guardando ? 'Guardando…' : 'Cambiar contraseña'} />

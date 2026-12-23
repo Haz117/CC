@@ -137,7 +137,7 @@ function Publicar({ actual, onPublicada }) {
       </FormField>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <FormField label="Versión" required>
-          <input className="input-field" placeholder="1.4.0" value={version} onChange={e => { setVersion(e.target.value.replace(/[^\d.]/g, '')); setError('') }} />
+          <input className="input-field" placeholder="1.4.0" inputMode="decimal" autoCorrect="off" spellCheck={false} value={version} onChange={e => { setVersion(e.target.value.replace(/[^\d.]/g, '')); setError('') }} />
         </FormField>
         <FormField label="Qué cambió" className="sm:col-span-2">
           <input className="input-field" placeholder="Chequeo del vehículo al salir" value={notas} onChange={e => setNotas(e.target.value)} />
