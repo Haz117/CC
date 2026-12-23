@@ -1680,3 +1680,34 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none }
 @media (prefers-reduced-motion: reduce) {
   .ilus * { animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important }
 }
+
+/* ── Teléfono (pantallas táctiles) ─────────────────────────────────────────────
+   El panel se usa sobre todo desde el celular. */
+@media (pointer: coarse) {
+  /* iPhone hace zoom al tocar un campo con letra de menos de 16 px (y no regresa solo) */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea, .input-field { font-size: 16px }
+  /* Área de toque de 44 px aunque el texto se vea chico (se crece hacia afuera, sin mover el diseño) */
+  .sincronia, .accion-tactil { position: relative; min-height: 44px }
+  .accion-tactil { padding: 12px 4px !important; margin: -10px -4px !important }
+}
+
+/* Botón sobre el mapa de Rutas (solo en táctil): el mapa no se arrastra hasta tocarlo */
+.mapa-mover {
+  position: absolute; right: 10px; bottom: 10px; z-index: 500;
+  min-height: 44px; padding: 0 16px; border-radius: 999px;
+  font: inherit; font-size: .8125rem; font-weight: 700;
+  background: #fff; color: #C2410C; border: 1px solid #FDBA74;
+  box-shadow: 0 4px 14px rgba(38,52,66,.18);
+}
+.mapa-mover[aria-pressed="true"] { background: #C2410C; color: #fff; border-color: #C2410C }
+
+/* Reportes en el celular: las seis pestañas a la vista, en renglones (deslizando de lado no se notaba que había más) */
+@media (max-width: 640px) {
+  .pestanas-reporte { flex-wrap: wrap; overflow: visible; gap: 4px; border-bottom: none }
+  .pestana-reporte {
+    flex: 1 1 calc(50% - 4px); justify-content: center; min-height: 44px;
+    padding: 8px 10px; margin: 0; font-size: .875rem;
+    border: 1px solid #E8EBEF; border-radius: 10px;
+  }
+  .pestana-reporte[aria-selected="true"] { background: #FFF7ED; border-color: #FDBA74 }
+}

@@ -81,7 +81,7 @@ export default function ReporteVentas({ filtro, groupBy, nombreCorto }) {
           </Grafica>
         )}
       </ChartCard>
-      <TableCard title="Detalle por sucursal" exportLabel="Exportar CSV"
+      <TableCard title="Detalle por sucursal" exportLabel="Exportar a Excel"
         onExport={() => downloadCSV(porSucursal.map(s => ({ sucursal: s.nombre, ventas: (s.centavos / 100).toFixed(2), tickets: s.tickets, ticket_promedio: s.tickets ? (s.centavos / s.tickets / 100).toFixed(2) : '0.00', canceladas: s.canceladas })), 'reporte_ventas')}>
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla del reporte">
           <table className="table-modern">

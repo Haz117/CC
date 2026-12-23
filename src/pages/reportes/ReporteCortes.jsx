@@ -82,7 +82,7 @@ export default function ReporteCortes({ filtro, nombreCorto }) {
           </Grafica>
         )}
       </ChartCard>
-      <TableCard title="Detalle de cortes" exportLabel="Exportar CSV" onExport={exportar}>
+      <TableCard title="Detalle de cortes" exportLabel="Exportar a Excel" onExport={exportar}>
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla del reporte">
           <table className="table-modern">
             <thead><tr>{['Caja', 'Sucursal', 'Cajero', 'Cierre', 'Esperado', 'Contado', 'Diferencia'].map(t => <th key={t}>{t}</th>)}</tr></thead>

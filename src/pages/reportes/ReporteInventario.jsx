@@ -86,7 +86,7 @@ export default function ReporteInventario({ filtro, nombreCorto }) {
           </Grafica>
         )}
       </ChartCard>
-      <TableCard title="Detalle de inventario" exportLabel="Exportar CSV"
+      <TableCard title="Detalle de inventario" exportLabel="Exportar a Excel"
         onExport={() => downloadCSV(productos.map(p => ({ clave: p.clave, producto: p.nombre, categoria: p.categoria, unidad: p.unidad, existencia: p.existencia, minimo: p.minimo ?? '', maximo: p.maximo ?? '', estado: p.nivel.label })), 'reporte_inventario')}>
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla del reporte">
           <table className="table-modern">

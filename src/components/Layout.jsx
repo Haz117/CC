@@ -4,6 +4,7 @@ import { FlaskConical } from 'lucide-react'
 import Sidebar from './Sidebar'
 import Header from './Header'
 import BottomNav from './BottomNav'
+import ErrorPantalla from './ErrorPantalla'
 import ScrollToTop from './ScrollToTop'
 import CommandPalette from './CommandPalette'
 import { useAuth } from '../auth/contexto'
@@ -75,7 +76,7 @@ export default function Layout({ children }) {
         )}
         <main id="main-content" className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto pb-20 lg:pb-0" style={{ overscrollBehavior: 'contain' }}>
           <div key={location.key} className="max-w-screen-2xl min-w-0 mx-auto p-4 sm:p-5 lg:p-8" style={{ animation: 'fadeIn .18s ease-out both' }}>
-            {children}
+            <ErrorPantalla>{children}</ErrorPantalla>
           </div>
         </main>
       </div>

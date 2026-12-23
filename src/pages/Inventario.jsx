@@ -242,7 +242,7 @@ export default function Inventario() {
 
       <PageHeader breadcrumb="Inventario" title="Inventario">
         <button onClick={handleExportCSV} className="btn-secondary" disabled={filtered.length === 0}>
-          <Download className="w-4 h-4" /> Exportar CSV
+          <Download className="w-4 h-4" aria-hidden="true" /> Exportar a Excel
         </button>
         <Segmentado
           opciones={[{ valor: 'grid', texto: 'Tarjetas', icono: LayoutGrid }, { valor: 'list', texto: 'Lista', icono: List }]}

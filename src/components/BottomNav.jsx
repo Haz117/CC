@@ -3,7 +3,8 @@ import { MoreHorizontal } from 'lucide-react'
 import { PAGINAS } from '../lib/navegacion'
 
 // Las cuatro pestañas del móvil, en orden de preferencia; el resto del menú queda en "Más".
-const PREFERIDAS = ['/dashboard', '/ventas', '/inventario', '/cajas', '/configuracion']
+// Rutas va a un toque: el administrador sigue a los camiones (y sus alertas) desde el teléfono.
+const PREFERIDAS = ['/dashboard', '/rutas', '/ventas', '/inventario', '/cajas']
 
 function BottomTab({ path, icon: Icon, label, badge = 0 }) {
   const resolved = useResolvedPath(path)
@@ -26,7 +27,7 @@ function BottomTab({ path, icon: Icon, label, badge = 0 }) {
           <Icon size={isActive ? 20 : 19} style={{ color: isActive ? '#C2410C' : '#627080', transition: 'all .2s' }} strokeWidth={isActive ? 2.3 : 1.8} />
         </div>
         {badge > 0 && (
-          <span style={{
+          <span aria-hidden="true" style={{
             position: 'absolute', top: -2, right: 2,
             minWidth: 16, height: 16, borderRadius: 99,
             background: '#8A4A42', color: '#fff',
@@ -43,6 +44,7 @@ function BottomTab({ path, icon: Icon, label, badge = 0 }) {
         style={{ color: isActive ? '#C2410C' : '#627080', letterSpacing: isActive ? '.01em' : '0' }}>
         {label}
       </span>
+      {badge > 0 && <span className="sr-only">, {badge} {badge === 1 ? 'aviso' : 'avisos'}</span>}
     </NavLink>
   )
 }

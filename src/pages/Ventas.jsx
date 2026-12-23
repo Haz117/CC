@@ -226,7 +226,7 @@ export default function Ventas() {
       <PageHeader breadcrumb="Ventas" title="Ventas">
         <EnVivo actualizando={actualizando} error={error} />
         <button onClick={handleExportCSV} className="btn-secondary" disabled={sorted.length === 0}>
-          <Download className="w-4 h-4" /> Exportar CSV
+          <Download className="w-4 h-4" aria-hidden="true" /> Exportar a Excel
         </button>
       </PageHeader>
 

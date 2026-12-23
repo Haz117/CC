@@ -71,14 +71,31 @@ function Encuadre({ limites, clave }) {
     const l = ultimos.current
     if (!l) return
     const [[s, o], [n, e]] = l
-    if (s === n && o === e) mapa.setView([s, o], 15)
-    else mapa.fitBounds(l, { padding: [36, 36], maxZoom: 15 })
+    // Sin animación: si se sale de la pantalla a media animación (pasa en celulares lentos), Leaflet
+    // la terminaba sobre un mapa ya quitado y fallaba (_leaflet_pos).
+    if (s === n && o === e) mapa.setView([s, o], 15, { animate: false })
+    else mapa.fitBounds(l, { padding: [36, 36], maxZoom: 15, animate: false })
   }, [mapa, clave])
+  return null
+}
+
+// En el teléfono un mapa que se arrastra con un dedo atrapa la página: al querer bajar se mueve el mapa.
+// Ahí el mapa queda quieto hasta que se toca «Mover el mapa»; con dos dedos se puede acercar siempre.
+const esTactil = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
+function ArrastreTactil({ activo }) {
+  const mapa = useMap()
+  useEffect(() => {
+    if (!esTactil()) return
+    if (activo) mapa.dragging.enable()
+    else mapa.dragging.disable()
+  }, [mapa, activo])
   return null
 }
 
 /* ── Mapa: dónde está cada camión y el recorrido de la jornada elegida ── */
 function MapaRutas({ jornadas, elegida, onElegir, ahora }) {
+  const [moviendo, setMoviendo] = useState(false)
+  const tactil = esTactil()
   // Cada respuesta dice de qué jornada es: al elegir otra, useConsulta conserva la anterior mientras
   // carga, y sin esto se dibujaría (y encuadraría) el recorrido equivocado.
   const jornadaId = elegida?.jornada_id
@@ -106,10 +123,11 @@ function MapaRutas({ jornadas, elegida, onElegir, ahora }) {
           )}
         </div>
       </div>
-      <div style={{ height: 380 }} role="region" aria-label="Mapa de los camiones">
+      <div style={{ height: tactil ? 300 : 380, position: 'relative' }} role="region" aria-label="Mapa de los camiones">
         <MapContainer center={CENTRO_QRO} zoom={12} style={{ height: '100%', width: '100%' }} scrollWheelZoom={false}>
           <TileLayer attribution="&copy; OpenStreetMap" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
           <Encuadre limites={limites} clave={clave} />
+          <ArrastreTactil activo={moviendo} />
           {linea.length > 1 && <Polyline positions={linea} pathOptions={{ color: COLOR.enRuta, weight: 4, opacity: 0.75 }} />}
           {conVentas.map(v => (
             <CircleMarker key={v.id} center={[v.lat, v.lng]} radius={6}
@@ -129,6 +147,12 @@ function MapaRutas({ jornadas, elegida, onElegir, ahora }) {
             )
           })}
         </MapContainer>
+        {tactil && (
+          <button type="button" onClick={() => setMoviendo(m => !m)} aria-pressed={moviendo}
+            className="mapa-mover">
+            {moviendo ? 'Listo' : 'Mover el mapa'}
+          </button>
+        )}
       </div>
       <div className="flex flex-wrap gap-x-5 gap-y-1 px-5 py-3 text-xs" style={{ color: '#627080', borderTop: '1px solid #E8EBEF' }}>
         {[[COLOR.enRuta, 'En ruta'], [COLOR.sinSenal, `Sin ubicación (+${MINUTOS_SIN_UBICACION} min)`], [COLOR.cerrada, 'Cerrada'], [COLOR.venta, 'Venta'], [COLOR.cancelada, 'Cancelada']].map(([c, t]) => (

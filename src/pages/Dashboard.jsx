@@ -37,7 +37,7 @@ function Encabezado({ icon: Icon, titulo, nota, accion, onAccion }) {
         </h2>
         {nota && <p style={{ fontSize: '0.75rem', color: '#627080', marginTop: 3 }}>{nota}</p>}
       </div>
-      {accion && <button onClick={onAccion} style={enlace}>{accion}</button>}
+      {accion && <button onClick={onAccion} style={enlace} className="accion-tactil">{accion}</button>}
     </div>
   )
 }

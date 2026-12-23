@@ -70,7 +70,7 @@ export default function ReporteMermas({ filtro, nombreCorto }) {
           </div>
         )}
       </ChartCard>
-      <TableCard title="Historial de mermas" exportLabel="Exportar CSV"
+      <TableCard title="Historial de mermas" exportLabel="Exportar a Excel"
         onExport={() => downloadCSV(filas.map(m => ({ folio: m.folio, fecha: `${fecha(m.fecha)} ${hora(m.fecha)}`, producto: m.productos?.nombre ?? '', cantidad: m.cantidad, unidad: m.productos?.unidad ?? '', motivo: m.motivo ?? '', sucursal: nombreCorto(m.sucursal_id), costo: ((m.costo_centavos ?? 0) / 100).toFixed(2) })), 'reporte_mermas')}>
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla del reporte">
           <table className="table-modern">

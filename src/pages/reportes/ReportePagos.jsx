@@ -63,7 +63,7 @@ export default function ReportePagos({ filtro }) {
             </Grafica>
           )}
         </div>
-        <TableCard title="Detalle por método" exportLabel="Exportar CSV" className="lg:col-span-2"
+        <TableCard title="Detalle por método" exportLabel="Exportar a Excel" className="lg:col-span-2"
           onExport={() => downloadCSV(metodos.map(m => ({ metodo: etiquetaMetodo(m.metodo), pagos: m.pagos, monto: (m.centavos / 100).toFixed(2), porcentaje: pct(m.centavos) })), 'reporte_pagos')}>
           <table className="table-modern">
             <thead><tr>{['Método', 'Pagos', 'Monto', '%'].map(t => <th key={t}>{t}</th>)}</tr></thead>

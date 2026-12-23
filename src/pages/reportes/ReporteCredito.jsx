@@ -51,7 +51,7 @@ export default function ReporteCredito({ filtro, nombreSucursal, nombreCorto }) 
           </Grafica>
         )}
       </ChartCard>
-      <TableCard title="Saldo por sucursal" exportLabel="Exportar CSV"
+      <TableCard title="Saldo por sucursal" exportLabel="Exportar a Excel"
         onExport={() => downloadCSV(saldos.map(s => ({ sucursal: nombreSucursal(s.sucursal_id), saldo: (s.saldo_centavos / 100).toFixed(2) })), 'reporte_credito')}>
         <table className="table-modern">
           <thead><tr>{['Sucursal', 'Saldo con el almacén', 'Estado'].map(t => <th key={t}>{t}</th>)}</tr></thead>
