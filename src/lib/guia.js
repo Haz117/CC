@@ -313,6 +313,7 @@ export const GLOSARIO = [
   ['Fondo', 'El efectivo con el que sale el chofer para dar cambio.'],
   ['A cargo', 'Lo que el chofer debía entregar y no entregó (efectivo esperado − efectivo contado).'],
   ['Merma', 'Producto que se echó a perder o se dañó. Se descuenta del inventario con su costo.'],
+  ['Folio de venta en ruta', 'Ruta, terminal y número, por ejemplo RNORTE-3F25-000001. El teléfono lo enseña con código de barras para buscar la venta.'],
   ['Terminal', 'El número de 4 caracteres que identifica cada teléfono; va dentro de los folios.'],
   ['Envío con error', 'Algo que mandó un teléfono y no se pudo registrar. Queda guardado para reintentarlo.'],
   ['Sin señal', 'Un camión en ruta que lleva más de 2 horas sin mandar su ubicación. La campana lo avisa.'],
@@ -341,7 +342,7 @@ export const AYUDA = {
     puntos: [
       'Todas las ventas de las tiendas. Filtra por periodo y sucursal, busca por folio o cajero, o muestra solo las canceladas.',
       'Toca una venta para ver el ticket completo; las canceladas aparecen marcadas.',
-      'Las ventas de los camiones están en Rutas → Jornadas.',
+      'Las ventas de los camiones están en Rutas → Jornadas: ahí se buscan por folio, también con el escáner.',
     ],
   },
   '/inventario': {
@@ -358,6 +359,7 @@ export const AYUDA = {
       'Rutas y Vehículos: da de alta camiones y rutas; aquí también das de baja un teléfono perdido.',
       'Chequeo: los puntos que el chofer revisa antes de salir y si una falla crítica impide salir.',
       'Pedidos: los pedidos a sucursales, si esperan en el almacén, en qué camión van y si ya los recibieron.',
+      'Para encontrar una venta de ruta, escanea en Jornadas el código del folio que enseña el teléfono del chofer.',
       'Una venta de ruta mal hecha se cancela aquí (en la jornada): el chofer no puede cancelar.',
       '«Envíos con error» aparece solo si algo del teléfono no se pudo registrar: dice qué falta.',
     ],

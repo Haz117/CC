@@ -64,8 +64,8 @@ export const RECORRIDOS = {
     pasos: [
       {
         objetivo: 'main .page-header-acciones .segmentado',
-        titulo: 'Cuatro partes',
-        texto: 'Jornadas: los camiones del día. Rutas, Vehículos y Chequeo: lo que configuras una vez.',
+        titulo: 'Cinco partes',
+        texto: 'Jornadas: los camiones del día. Pedidos: lo que llevan a las sucursales. Rutas, Vehículos y Chequeo: lo que configuras una vez.',
       },
       {
         objetivo: 'main .filtro-periodo',
@@ -86,7 +86,7 @@ export const RECORRIDOS = {
       {
         objetivo: '[data-recorrido="jornadas"]',
         titulo: 'Cada camión',
-        texto: 'Toca una jornada para ver su cierre, ventas y merma. «Exportar a Excel» descarga la tabla.',
+        texto: 'Toca una jornada para ver su cierre, ventas y merma. Arriba puedes buscar una venta por su folio. «Exportar a Excel» descarga la tabla.',
       },
       AYUDA,
     ],
