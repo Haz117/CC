@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom'
 import { useState, useEffect, useMemo } from 'react'
 import { Building2, MapPin, Monitor, Banknote, LayoutGrid, LayoutList, Search, Target, Warehouse, HandCoins, Store, Users, Truck } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts'
@@ -48,6 +49,7 @@ function ViewToggle({ viewMode, setViewMode }) {
 }
 
 export default function Sucursales() {
+  const navigate = useNavigate()
   const { sucursales, nombreCorto, cargando: cargandoSucursales, error: errorSucursales } = useSucursales()
 
   const [search, setSearch]             = usePersistedState('sucursales-search', '')
@@ -174,7 +176,8 @@ export default function Sucursales() {
 
       <KpiBar estado={estadoKpi} items={[
         { icon: Building2, label: 'Sucursales', value: data.length,             sub: `${stats.activas} activas` },
-        { icon: Monitor, label: 'Cajas abiertas', value: stats.cajas,             good: stats.cajas > 0, sub: 'en este momento' },
+        { icon: Monitor, label: 'Cajas abiertas', value: stats.cajas,             good: stats.cajas > 0, sub: 'en este momento',
+          onClick: () => navigate('/cajas'), ayuda: 'Ir a Cajas para ver quién está cobrando' },
         { icon: Banknote, label: 'Ventas del mes', value: pesosCorto(stats.vendido), sub: mes },
         { icon: Target, label: 'Avance de meta', value: stats.avance == null ? '—' : `${stats.avance}%`, sub: stats.meta ? `meta ${pesosCorto(stats.meta)}` : 'sin meta este mes' },
         { icon: HandCoins, label: 'Crédito almacén', value: pesosCorto(stats.saldo), alert: stats.saldo > 0, sub: 'saldo por pagar' },

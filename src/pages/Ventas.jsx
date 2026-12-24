@@ -143,6 +143,11 @@ export default function Ventas() {
   const [search, setSearch] = usePersistedState('ventas-search', '')
   const debouncedSearch = useDebounce(search)
   const [filterEstado, setFilterEstado] = useState('Todas')
+  // Tocar «Canceladas» (tarjeta o aviso) deja solo esas en la lista y baja hasta ella.
+  const verCanceladas = () => {
+    setFilterEstado('CANCELADA')
+    requestAnimationFrame(() => document.getElementById('ventas-lista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
   const periodo = usePeriodo('hoy', 'ventas')
   const { dateFrom, dateTo, desde, hasta } = periodo
   const [sucursalId, setSucursalId] = useEstadoSesion('ventas:sucursal', '')
@@ -240,7 +245,8 @@ export default function Ventas() {
         { icon: Banknote, label: 'Total vendido',   value: pesos(resumen.vendido),        sub: 'sin contar canceladas' },
         { icon: ShoppingCart, label: 'Tickets', value: resumen.completadas,           sub: notas.sucursales ? `en ${plural(notas.sucursales, 'sucursal', 'sucursales')}` : 'ninguno en el periodo' },
         { icon: Wallet, label: 'Ticket promedio', value: pesos(resumen.ticketPromedio), sub: notas.maximo ? `el más alto, ${pesos(notas.maximo)}` : ' ' },
-        { icon: XCircle, label: 'Canceladas', value: resumen.canceladas,            sub: resumen.canceladas ? pesos(resumen.cancelado) : 'sin cancelaciones', alert: resumen.canceladas > 0 },
+        { icon: XCircle, label: 'Canceladas', value: resumen.canceladas,            sub: resumen.canceladas ? pesos(resumen.cancelado) : 'sin cancelaciones', alert: resumen.canceladas > 0,
+          onClick: resumen.canceladas ? verCanceladas : undefined, ayuda: 'Ver solo las canceladas en la lista' },
       ]} />
 
       <AvisoError error={error} onReintentar={recargar} />
@@ -299,11 +305,12 @@ export default function Ventas() {
           icon={AlertTriangle}
           title={`${canceladas.length} venta${canceladas.length > 1 ? 's' : ''} cancelada${canceladas.length > 1 ? 's' : ''} en el periodo`}
           subtitle={canceladas.slice(0, 4).map(v => `${v.folio} · ${pesos(v.total_centavos)}`).join('  ·  ') + (canceladas.length > 4 ? `  ·  y ${canceladas.length - 4} más` : '')}
+          accion={{ texto: 'Ver canceladas', onClick: verCanceladas }}
         />
       )}
 
       {/* ══ Data Section ══════════════════════════════════════════ */}
-      {cargando ? <SkeletonTableRows /> : <div className="card overflow-hidden">
+      {cargando ? <SkeletonTableRows /> : <div className="card overflow-hidden" id="ventas-lista">
 
         {/* Toolbar */}
         <div className="data-toolbar">
@@ -330,7 +337,9 @@ export default function Ventas() {
             {!sinDatos && <div className="toolbar-summary">
               <span><b>{filtered.length}</b> venta{filtered.length !== 1 ? 's' : ''}</span>
               <span className="sep">·</span>
-              <span>Total: <b>{pesos(filtrado.vendido)}</b></span>
+              {filtrado.completadas > 0 && <span>Vendido: <b>{pesos(filtrado.vendido)}</b></span>}
+              {filtrado.completadas > 0 && filtrado.canceladas > 0 && <span className="sep">·</span>}
+              {filtrado.canceladas > 0 && <span style={{ color: '#8A4A42' }}>Cancelado: <b>{pesos(filtrado.cancelado)}</b></span>}
             </div>}
           </div>
         </div>
