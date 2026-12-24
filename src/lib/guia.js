@@ -104,6 +104,7 @@ export const PASOS = [
       'En la caja del almacén abre Nuevo surtido y elige la ruta.',
       'Escanea cada producto: la caja de 12 suma 12 piezas; «3*código» suma tres; lo de granel te pide el peso.',
       'Revisa la lista y confirma con «Surtir». El chofer la verá como «Tu carga de hoy».',
+      'Al surtir, la caja enseña el QR del pedido. Los pedidos a sucursales el chofer los escanea para llevarlos.',
     ],
   },
 ]
@@ -158,6 +159,29 @@ export const RUTINA = [
 
 /* ── Tutoriales por tarea ── */
 export const TUTORIALES = [
+  {
+    id: 'pedidos-sucursales',
+    escena: 'camion',
+    titulo: 'Mandar pedidos a las sucursales con un camión',
+    pasos: [
+      'En la caja del almacén surte la sucursal como siempre (Nuevo surtido). Al terminar sale el QR del pedido.',
+      'El chofer, al empezar el día, escanea ese QR con su teléfono: el pedido queda a su nombre.',
+      'Rutas → Pedidos: ves qué pedidos esperan en el almacén, cuáles van en camino y en qué camión.',
+      'En la sucursal escanean los códigos de barras que enseña el teléfono del chofer (Recibir surtido → Verificar con escáner).',
+      'Cuando la sucursal confirma, el pedido pasa a «Recibido». Si faltó o llegó dañado algo, sale «Con diferencias».',
+    ],
+  },
+  {
+    id: 'cancelar-venta-ruta',
+    escena: 'reintento',
+    titulo: 'Cancelar una venta de un camión',
+    pasos: [
+      'El chofer no puede cancelar ventas en el teléfono: si hubo un error, te avisa.',
+      'Rutas → Jornadas, abre la jornada del camión y busca la venta.',
+      'Toca «Cancelar venta», escribe el motivo y confirma.',
+      'La mercancía regresa al camión y lo vendido y el efectivo esperado de la jornada se recalculan.',
+    ],
+  },
   {
     id: 'cerrar-jornada',
     escena: 'cierre',
@@ -333,9 +357,11 @@ export const AYUDA = {
       'Jornadas: los camiones del día en el mapa, lo vendido, la merma, el chequeo y el efectivo «a cargo».',
       'Rutas y Vehículos: da de alta camiones y rutas; aquí también das de baja un teléfono perdido.',
       'Chequeo: los puntos que el chofer revisa antes de salir y si una falla crítica impide salir.',
+      'Pedidos: los pedidos a sucursales, si esperan en el almacén, en qué camión van y si ya los recibieron.',
+      'Una venta de ruta mal hecha se cancela aquí (en la jornada): el chofer no puede cancelar.',
       '«Envíos con error» aparece solo si algo del teléfono no se pudo registrar: dice qué falta.',
     ],
-    tutoriales: ['cerrar-jornada', 'sin-senal', 'envio-error', 'cambio-camion', 'telefono-perdido', 'notificaciones'],
+    tutoriales: ['pedidos-sucursales', 'cancelar-venta-ruta', 'cerrar-jornada', 'sin-senal', 'envio-error', 'cambio-camion', 'telefono-perdido', 'notificaciones'],
     seccion: 'primeros-pasos',
   },
   '/distribuidores': {

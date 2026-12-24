@@ -1,5 +1,5 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react'
-import { Truck, Navigation, ShoppingCart, AlertTriangle, Eye, MapPin, ChevronRight, Plus, Edit, Receipt, Route, ClipboardCheck, RotateCcw, Camera, BookOpen, ArrowRight } from 'lucide-react'
+import { Truck, Navigation, ShoppingCart, AlertTriangle, Eye, MapPin, ChevronRight, Plus, Edit, Receipt, Route, ClipboardCheck, RotateCcw, Camera, BookOpen, ArrowRight, Store, Ban, PackageCheck } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { MapContainer, TileLayer, Polyline, CircleMarker, Tooltip as Etiqueta, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -31,6 +31,7 @@ import {
   listarJornadas, listarVentasDeJornada, listarMermasDeJornada, listarRecorrido, obtenerChequeo,
   listarRutas, guardarRuta, cambiarTelefono, listarVehiculos, guardarVehiculo,
   listarPuntosChequeo, guardarPuntoChequeo, configurarChequeo, listarEnviosConError, reprocesarEnvio,
+  cancelarVentaRuta, listarPedidosSucursales,
 } from '../api/rutas'
 import { resumenJornadas, resumenChequeos, estadoChequeo, enRuta, sinCerrar, sinUbicacionReciente, limitesDe, etiquetaMetodo, textoDesglose, MINUTOS_SIN_UBICACION } from '../lib/calculos'
 import { pesos, hora, horario, diaCorto, fechaHora, haceCuanto, plural, rangoCorto } from '../utils/fmt'
@@ -216,6 +217,18 @@ function ChequeoJornada({ jornada }) {
 /* ── Detalle de una jornada: liquidación, chequeo, merma y ventas ──── */
 function DetalleJornada({ jornada, onClose }) {
   const { datos: ventas, cargando, error, recargar } = useConsulta(() => listarVentasDeJornada(jornada.jornada_id), [jornada.jornada_id], { enVivo: ['ruta_envios'] })
+  // El chofer no cancela en el teléfono: si una venta salió mal, se cancela aquí con su motivo
+  const [cancelando, setCancelando] = useState(null)
+  const [motivo, setMotivo] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  async function cancelar(v) {
+    setGuardando(true)
+    try {
+      await cancelarVentaRuta(v.id, motivo)
+      toast.success(`Venta ${v.folio.split('-').pop()} cancelada. La mercancía regresó al camión.`)
+      setCancelando(null); setMotivo(''); recargar()
+    } catch (e) { toast.error(e.message) } finally { setGuardando(false) }
+  }
   const mermas = useConsulta(() => listarMermasDeJornada(jornada.jornada_id), [jornada.jornada_id], { enVivo: ['ruta_envios'] })
   const cerrada = !enRuta(jornada)
   const est = estadoDe(jornada, Date.now())
@@ -317,6 +330,21 @@ function DetalleJornada({ jornada, onClose }) {
                     {[etiquetaMetodo(v.metodo), v.ticket ? TICKET[v.ticket] ?? `ticket ${v.ticket}` : 'ticket pendiente', (v.detalle ?? []).map(r => `${r.cantidad}${r.unidad === 'KG' ? ' kg' : ''} ${r.descripcion}`).join(', ')].filter(Boolean).join(' · ')}
                   </p>
                   {v.estado === 'CANCELADA' && <p className="text-xs mt-0.5 font-semibold" style={{ color: '#8A4A42' }}>Cancelada{v.motivo_cancelacion ? `: ${v.motivo_cancelacion}` : ''}</p>}
+                  {v.estado !== 'CANCELADA' && cancelando !== v.id && (
+                    <button type="button" onClick={() => { setCancelando(v.id); setMotivo('') }} className="mt-1 text-xs font-semibold inline-flex items-center gap-1 min-h-[32px]" style={{ color: '#8A4A42' }}>
+                      <Ban className="w-3.5 h-3.5" aria-hidden="true" /> Cancelar venta
+                    </button>
+                  )}
+                  {cancelando === v.id && (
+                    <form className="mt-2 space-y-2" onSubmit={e => { e.preventDefault(); if (motivo.trim()) cancelar(v) }}>
+                      <label className="block text-xs font-semibold" style={{ color: '#263442' }} htmlFor={`motivo-${v.id}`}>¿Por qué se cancela? La mercancía regresa al camión.</label>
+                      <input id={`motivo-${v.id}`} className="input-field w-full" autoFocus value={motivo} onChange={e => setMotivo(e.target.value)} placeholder="Ej. Cobró de más, el cliente la regresó" maxLength={200} />
+                      <div className="flex gap-2 justify-end">
+                        <button type="button" className="btn-secondary" onClick={() => setCancelando(null)}>No cancelar</button>
+                        <button type="submit" className="btn-primary" style={{ background: '#8A4A42' }} disabled={!motivo.trim() || guardando}>{guardando ? 'Cancelando…' : 'Cancelar venta'}</button>
+                      </div>
+                    </form>
+                  )}
                 </li>
               ))}
             </ul>
@@ -1001,6 +1029,56 @@ function Chequeo() {
   )
 }
 
+/* ── Pedidos a sucursales: el almacén los prepara, un camión los lleva y la sucursal los recibe ── */
+function estadoPedido(p) {
+  if (p.recibido_en) return p.con_diferencia ? { texto: 'Recibido con diferencias', color: 'red' } : { texto: 'Recibido', color: 'green' }
+  if (p.ruta) return { texto: `En camino · ${p.ruta}`, color: 'orange' }
+  return { texto: 'Espera en el almacén', color: 'amber' }
+}
+
+function PedidosSucursales() {
+  const { datos, cargando, error, recargar } = useConsulta(() => listarPedidosSucursales(7), [], { enVivo: ['ruta_envios'] })
+  const pedidos = datos ?? []
+  const cuenta = (f) => pedidos.filter(f).length
+  return (
+    <div className="space-y-4">
+      <p className="text-sm" style={{ color: '#627080' }}>
+        Surtidos a sucursales de los últimos 7 días. El chofer escanea el QR del pedido en el almacén y queda a su nombre; pasa a «Recibido» cuando la sucursal lo confirma en su caja.
+      </p>
+      <KpiBar items={[
+        { label: 'En el almacén', value: cuenta(p => !p.ruta && !p.recibido_en) },
+        { label: 'En camino', value: cuenta(p => p.ruta && !p.recibido_en) },
+        { label: 'Recibidos', value: cuenta(p => p.recibido_en), good: true },
+        { label: 'Con diferencias', value: cuenta(p => p.con_diferencia), alert: cuenta(p => p.con_diferencia) > 0 },
+      ]} />
+      <AvisoError error={error} onReintentar={recargar} />
+      {cargando && !datos ? <SkeletonTableRows rows={4} /> : pedidos.length === 0 ? (
+        <EmptyState icon={PackageCheck} title="No hay pedidos a sucursales" description="Cuando el almacén surta una sucursal desde la caja, aparecerá aquí." />
+      ) : (
+        <ul className="space-y-2">
+          {pedidos.map(p => {
+            const est = estadoPedido(p)
+            return (
+              <li key={p.id} className="card p-4 flex flex-wrap items-start gap-3">
+                <span className="w-10 h-10 rounded-xl grid place-items-center flex-shrink-0" style={{ background: '#FFF4E8', color: '#9A3412' }} aria-hidden="true"><Store className="w-5 h-5" /></span>
+                <div className="flex-1 min-w-[12rem]">
+                  <p className="font-bold" style={{ color: '#263442' }}>{p.sucursal}</p>
+                  <p className="text-sm" style={{ color: '#627080' }}>Pedido {p.folio} · {plural(p.productos, 'producto')} · {fechaHora(p.fecha)}</p>
+                  {p.notas && <p className="text-sm font-semibold" style={{ color: '#92400E' }}>{p.notas}</p>}
+                  <p className="text-xs mt-1" style={{ color: '#627080' }}>
+                    {[p.tomado_en && `Lo tomó ${p.ruta} a las ${hora(p.tomado_en)}`, p.recibido_en && `Recibido a las ${hora(p.recibido_en)}`].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
+                <Badge label={est.texto} color={est.color} />
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 export default function Rutas() {
   const [vista, setVista] = useEstadoSesion('rutas:vista', 'jornadas')
   const rutas = useConsulta(listarRutas, [], { enVivo: ['ruta_envios'] })
@@ -1012,6 +1090,7 @@ export default function Rutas() {
         <Segmentado
           opciones={[
             { valor: 'jornadas', texto: 'Jornadas', icono: Receipt },
+            { valor: 'pedidos', texto: 'Pedidos', icono: Store },
             { valor: 'rutas', texto: 'Rutas', icono: Route, cuenta: rutas.datos?.length },
             { valor: 'vehiculos', texto: 'Vehículos', icono: Truck, cuenta: vehiculos.datos?.length },
             { valor: 'chequeo', texto: 'Chequeo', icono: ClipboardCheck },
@@ -1025,6 +1104,7 @@ export default function Rutas() {
       {vista === 'rutas' ? <ListaRutas consulta={rutas} vehiculos={vehiculos.datos ?? []} onIrA={setVista} />
         : vista === 'vehiculos' ? <Vehiculos consulta={vehiculos} />
         : vista === 'chequeo' ? <Chequeo />
+        : vista === 'pedidos' ? <PedidosSucursales />
         : <Jornadas rutas={rutas.datos ?? []} cargandoRutas={rutas.cargando || rutas.datos === undefined} />}
     </div>
   )

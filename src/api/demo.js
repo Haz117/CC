@@ -768,6 +768,34 @@ export async function listarEnviosConError() {
   return ENVIOS_CON_ERROR.map(e => ({ ...e }))
 }
 
+export async function cancelarVentaRuta(id, motivo) {
+  await espera()
+  if (!String(motivo ?? '').trim()) throw new Error('Escribe por qué se cancela')
+  for (const j of jornadasRuta()) {
+    const v = j._ventas.find(x => x.id === id)
+    if (!v) continue
+    if (v.estado === 'CANCELADA') return 'YA_CANCELADA'
+    v.estado = 'CANCELADA'; v.motivo_cancelacion = motivo.trim()
+    j.canceladas = (j.canceladas ?? 0) + 1; j.ventas = Math.max(0, (j.ventas ?? 1) - 1)
+    j.vendido_centavos -= v.total_centavos
+    if (v.metodo === 'EFECTIVO' && j.efectivo_esperado_centavos != null) j.efectivo_esperado_centavos -= v.total_centavos
+    return 'CANCELADA'
+  }
+  throw new Error('No existe esa venta')
+}
+
+const hora0 = (h) => { const d = new Date(); d.setHours(h, 0, 0, 0); return d.toISOString() }
+const PEDIDOS_SUCURSALES = [
+  { id: 'ped-1', folio: 'SUR-000131', fecha: hora0(6), notas: null, sucursal: 'Sucursal Centro', productos: 3, ruta: 'Ruta Norte', tomado_en: hora0(7), recibido_en: hora0(9), con_diferencia: false },
+  { id: 'ped-2', folio: 'SUR-000132', fecha: hora0(6), notas: 'Entregar antes de las 12', sucursal: 'Sucursal Norte', productos: 2, ruta: 'Ruta Norte', tomado_en: hora0(7), recibido_en: null, con_diferencia: null },
+  { id: 'ped-3', folio: 'SUR-000133', fecha: hora0(6), notas: null, sucursal: 'Sucursal Sur', productos: 5, ruta: 'Ruta Sur', tomado_en: hora0(7), recibido_en: hora0(10), con_diferencia: true },
+  { id: 'ped-4', folio: 'SUR-000134', fecha: hora0(8), notas: null, sucursal: 'Sucursal Oriente', productos: 4, ruta: null, tomado_en: null, recibido_en: null, con_diferencia: null },
+]
+export async function listarPedidosSucursales() {
+  await espera()
+  return PEDIDOS_SUCURSALES.map(p => ({ ...p }))
+}
+
 export async function reprocesarEnvio(id) {
   await espera()
   const e = ENVIOS_CON_ERROR.find(x => x.id === id)

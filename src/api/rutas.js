@@ -153,6 +153,19 @@ export async function listarEnviosConError() {
   )
 }
 
+// El chofer ya no cancela ventas en el teléfono: si hubo un error, la oficina la cancela aquí.
+// La mercancía regresa al camión y la jornada se recalcula (migración 20261223140000).
+export async function cancelarVentaRuta(id, motivo) {
+  if (esDemo()) return (await demo()).cancelarVentaRuta(id, motivo)
+  return rpc('ruta_cancelar_venta', { p_venta_id: id, p_motivo: motivo })
+}
+
+// Pedidos a sucursales que preparó el almacén: qué camión los lleva y si ya los recibieron.
+export async function listarPedidosSucursales(dias = 7) {
+  if (esDemo()) return (await demo()).listarPedidosSucursales(dias)
+  return (await rpc('ruta_pedidos_panel', { p_dias: dias })) ?? []
+}
+
 export async function reprocesarEnvio(id) {
   if (esDemo()) return (await demo()).reprocesarEnvio(id)
   const [resultado] = await rpc('ruta_reprocesar', { p_envio_id: id })
