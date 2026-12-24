@@ -127,6 +127,11 @@ export default function Inventario() {
   const debouncedSearch = useDebounce(search)
   const [cat, setCat] = useState('Todos')
   const [soloBajos, setSoloBajos] = useState(false)
+  // Tocar una tarjeta filtra la lista y baja hasta ella.
+  const verLista = (bajos) => {
+    setSoloBajos(bajos)
+    requestAnimationFrame(() => document.getElementById('inventario-lista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
   const [sucursalId, setSucursalId] = useEstadoSesion('inventario:sucursal', '')
   const [page, setPage] = useState(1)
   const [detalle, setDetalle] = useState(null)
@@ -224,7 +229,7 @@ export default function Inventario() {
           icono={Tags}
         />
       </div>
-      {!sinDatos && <div className="data-toolbar-footer">
+      {!sinDatos && <div className="data-toolbar-footer" id="inventario-lista">
         <div className="toolbar-summary">
           <span><b>{filtered.length}</b> producto{filtered.length !== 1 ? 's' : ''}</span>
           <span className="sep">·</span>
@@ -258,8 +263,10 @@ export default function Inventario() {
       </div>
 
       <KpiBar estado={estadoKpi} items={[
-        { icon: Package, label: 'Productos', value: productos.length,                          sub: `en ${plural(categorias.length, 'categoría')}` },
-        { icon: AlertTriangle, label: 'Bajo mínimo', value: bajos.length, alert: bajos.length > 0,     sub: bajos.length ? 'productos en alguna sucursal' : 'todo arriba del mínimo' },
+        { icon: Package, label: 'Productos', value: productos.length,                          sub: `en ${plural(categorias.length, 'categoría')}`,
+          onClick: () => verLista(false), ayuda: 'Ver todos los productos en la lista' },
+        { icon: AlertTriangle, label: 'Bajo mínimo', value: bajos.length, alert: bajos.length > 0,     sub: bajos.length ? 'productos en alguna sucursal' : 'todo arriba del mínimo',
+          onClick: bajos.length ? () => verLista(true) : undefined, ayuda: 'Ver solo los que están bajo el mínimo' },
         { icon: AlertCircle, label: 'Críticos', value: criticos, alert: criticos > 0,             sub: 'a la mitad del mínimo o menos' },
         { icon: Truck, label: 'Por reabastecer', value: ordenes.length, alert: ordenes.length > 0, sub: ordenes.length ? `pedidos en ${plural(new Set(ordenes.map(o => o.sucursal_id)).size, 'sucursal', 'sucursales')}` : 'sin pedidos pendientes' },
       ]} />
@@ -388,7 +395,7 @@ export default function Inventario() {
 
               <div className="mb-3">
                 <div className="flex justify-between text-xs mb-1 gap-2">
-                  <span className="font-medium" style={{ color: '#627080' }}>Existencia</span>
+                  <span className="font-medium" style={{ color: '#627080' }}>{p.porSucursal.length > 1 ? 'Existencia total' : 'Existencia'}</span>
                   <span className="font-bold text-right" style={{ color: tonoTotal(p) }}>
                     {cantidad(p.existencia, p.unidad)}
                     {p.minimo != null && <span className="font-normal" style={{ color: '#627080' }}> / mín {cantidad(p.minimo)}</span>}
@@ -399,6 +406,12 @@ export default function Inventario() {
                 </div>
               </div>
 
+              {/* La suma puede verse bien aunque una tienda esté baja: se dice cuál y cuánto tiene. */}
+              {bajo(p) && p.peor && p.porSucursal.length > 1 && (
+                <p className="text-xs mb-2" style={{ color: p.nivel.tono }}>
+                  Bajo en <strong>{nombreSucursal(p.peor.sucursal_id)}</strong>: {cantidad(p.peor.existencia, p.unidad)} / mín {cantidad(p.peor.minimo)}
+                </p>
+              )}
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs" style={{ color: '#627080' }}>{p.categoria}</span>
                 {p.porSucursal.length > 1 && p.bajos > 0 && (
