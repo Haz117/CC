@@ -177,7 +177,7 @@ export const TUTORIALES = [
     titulo: 'Cancelar una venta de un camión',
     pasos: [
       'El chofer no puede cancelar ventas en el teléfono: si hubo un error, te avisa.',
-      'Rutas → Jornadas, abre la jornada del camión y busca la venta.',
+      'Rutas → Jornadas: en «Buscar una venta por folio» escanea el código de barras que enseña el teléfono del chofer (o escribe el folio). Se abre su jornada con la venta marcada.',
       'Toca «Cancelar venta», escribe el motivo y confirma.',
       'La mercancía regresa al camión y lo vendido y el efectivo esperado de la jornada se recalculan.',
     ],

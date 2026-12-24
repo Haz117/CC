@@ -34,6 +34,20 @@ export async function listarVentasDeJornada(jornadaId) {
   )
 }
 
+// Buscar una venta de ruta por su folio (el código de barras que enseña el teléfono), con su jornada.
+export async function buscarVentaRuta(folio) {
+  const q = folio.trim()
+  if (!q) return []
+  if (esDemo()) return (await demo()).buscarVentaRuta(q)
+  const ventas = await filas(
+    supabase.from('v_ruta_ventas').select('id, folio, fecha, total_centavos, estado, jornada_id')
+      .ilike('folio', `%${q.replace(/[%_,()]/g, '')}%`).order('fecha', { ascending: false }).limit(10),
+  )
+  if (!ventas.length) return []
+  const jornadas = await filas(supabase.from('v_ruta_jornadas').select('*').in('jornada_id', [...new Set(ventas.map(v => v.jornada_id))]))
+  return ventas.map(v => ({ ...v, jornada: jornadas.find(j => j.jornada_id === v.jornada_id) ?? null }))
+}
+
 // Merma de una jornada, con su valor a precio de venta. En ruta nadie la autoriza: aquí se revisa.
 export async function listarMermasDeJornada(jornadaId) {
   if (esDemo()) return (await demo()).listarMermasDeJornada(jornadaId)

@@ -32,6 +32,7 @@ import {
   listarRutas, guardarRuta, cambiarTelefono, listarVehiculos, guardarVehiculo,
   listarPuntosChequeo, guardarPuntoChequeo, configurarChequeo, listarEnviosConError, reprocesarEnvio,
   cancelarVentaRuta, listarPedidosSucursales,
+  buscarVentaRuta,
 } from '../api/rutas'
 import { resumenJornadas, resumenChequeos, estadoChequeo, enRuta, sinCerrar, sinUbicacionReciente, limitesDe, etiquetaMetodo, textoDesglose, MINUTOS_SIN_UBICACION } from '../lib/calculos'
 import { pesos, hora, horario, diaCorto, fechaHora, haceCuanto, plural, rangoCorto } from '../utils/fmt'
@@ -215,7 +216,7 @@ function ChequeoJornada({ jornada }) {
 }
 
 /* ── Detalle de una jornada: liquidación, chequeo, merma y ventas ──── */
-function DetalleJornada({ jornada, onClose }) {
+function DetalleJornada({ jornada, onClose, resaltar = null }) {
   const { datos: ventas, cargando, error, recargar } = useConsulta(() => listarVentasDeJornada(jornada.jornada_id), [jornada.jornada_id], { enVivo: ['ruta_envios'] })
   // El chofer no cancela en el teléfono: si una venta salió mal, se cancela aquí con su motivo
   const [cancelando, setCancelando] = useState(null)
@@ -317,7 +318,7 @@ function DetalleJornada({ jornada, onClose }) {
           ) : (
             <ul className="space-y-1.5" style={{ maxHeight: 320, overflowY: 'auto' }}>
               {ventas.map(v => (
-                <li key={v.id} className="rounded-xl px-3 py-2" style={{ background: v.estado === 'CANCELADA' ? 'rgba(201,122,109,.08)' : '#F2F3F5' }}>
+                <li key={v.id} ref={v.folio === resaltar ? (el) => el?.scrollIntoView({ block: 'center' }) : undefined} className="rounded-xl px-3 py-2" style={{ background: v.estado === 'CANCELADA' ? 'rgba(201,122,109,.08)' : '#F2F3F5', outline: v.folio === resaltar ? '3px solid #E8590C' : undefined }}>
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-sm font-semibold" style={{ color: '#263442', fontVariantNumeric: 'tabular-nums' }}>
                       {v.folio.split('-').pop()} · {hora(v.fecha)}
@@ -432,7 +433,22 @@ function Jornadas({ rutas, cargandoRutas }) {
   const [sucursalId, setSucursalId] = useEstadoSesion('rutas:ruta', '')
   const [elegidaId, setElegidaId] = useState(null)
   const [detalle, setDetalle] = useState(null)
+  const [resaltar, setResaltar] = useState(null)
   const [ahora, setAhora] = useState(Date.now)
+  // Buscar una venta por su folio: el chofer enseña el código de barras y el escáner lo escribe aquí
+  const [folio, setFolio] = useState('')
+  const [hallazgos, setHallazgos] = useState(null)
+  const [buscando, setBuscando] = useState(false)
+  async function buscarFolio(e) {
+    e.preventDefault()
+    if (!folio.trim()) return
+    setBuscando(true)
+    try {
+      const res = await buscarVentaRuta(folio)
+      if (res.length === 1 && res[0].jornada) { setResaltar(res[0].folio); setDetalle(res[0].jornada); setHallazgos(null) }
+      else setHallazgos(res)
+    } catch (err) { toast.error(err.message) } finally { setBuscando(false) }
+  }
 
   const { datos, cargando, actualizando, error, recargar } = useConsulta(
     () => listarJornadas({ desde, hasta, sucursalId: sucursalId || undefined }),
@@ -444,7 +460,7 @@ function Jornadas({ rutas, cargandoRutas }) {
     const reloj = setInterval(() => setAhora(Date.now()), 30000)
     return () => clearInterval(reloj)
   }, [])
-  useEscapeKey(() => setDetalle(null))
+  useEscapeKey(() => { setDetalle(null); setResaltar(null) })
 
   const jornadas = useMemo(() => datos ?? [], [datos])
   const r = useMemo(() => resumenJornadas(jornadas, ahora), [jornadas, ahora])
@@ -462,6 +478,25 @@ function Jornadas({ rutas, cargandoRutas }) {
         <Selector value={sucursalId} onChange={setSucursalId} opciones={opcionesRuta} etiqueta="Ruta" icono={Route} />
         <EnVivo actualizando={actualizando} error={error} />
       </div>
+
+      <form role="search" aria-label="Buscar una venta de ruta" onSubmit={buscarFolio} className="card p-3 mb-4" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+        <label style={{ flex: '1 1 220px' }}>
+          <span className="text-sm font-semibold" style={{ display: 'block', marginBottom: 4 }}>Buscar una venta por folio</span>
+          <input className="input-field w-full" value={folio} onChange={e => { setFolio(e.target.value); setHallazgos(null) }} placeholder="Escanea o escribe el folio" autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="search" />
+        </label>
+        <button type="submit" className="btn-secondary" disabled={buscando || !folio.trim()}>{buscando ? 'Buscando…' : 'Buscar'}</button>
+        <div role="status" style={{ flexBasis: '100%' }}>
+          {hallazgos && (hallazgos.length === 0
+            ? <p className="text-sm">No hay ninguna venta de ruta con ese folio.</p>
+            : <ul style={{ display: 'grid', gap: 6 }}>
+                {hallazgos.map(h => (
+                  <li key={h.id}><button type="button" className="lista-movil-fila" disabled={!h.jornada} onClick={() => { setResaltar(h.folio); setDetalle(h.jornada) }}>
+                    <span className="font-semibold">{h.folio}</span>&nbsp;· {pesos(h.total_centavos)}{h.estado === 'CANCELADA' ? ' · Cancelada' : ''}{h.jornada ? ` · ${h.jornada.ruta}` : ''}
+                  </button></li>
+                ))}
+              </ul>)}
+        </div>
+      </form>
 
       <KpiBar estado={estadoKpi} items={[
         { icon: Navigation, label: 'En ruta ahora', value: r.enRuta, good: r.enRuta > 0 && !sinSenal && !r.sinCerrar, alert: sinSenal > 0 || r.sinCerrar > 0,
@@ -597,7 +632,7 @@ function Jornadas({ rutas, cargandoRutas }) {
         </div>
       )}
 
-      {detalle && <DetalleJornada jornada={detalle} onClose={() => setDetalle(null)} />}
+      {detalle && <DetalleJornada jornada={detalle} resaltar={resaltar} onClose={() => { setDetalle(null); setResaltar(null) }} />}
     </>
   )
 }

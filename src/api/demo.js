@@ -661,6 +661,13 @@ export async function listarVentasDeJornada(jornadaId) {
   return jornadasRuta().find(j => j.jornada_id === jornadaId)?._ventas ?? []
 }
 
+export async function buscarVentaRuta(q) {
+  await espera()
+  const t = q.toLowerCase()
+  return jornadasRuta().flatMap(j => j._ventas.filter(v => v.folio.toLowerCase().includes(t))
+    .map(v => ({ id: v.id, folio: v.folio, fecha: v.fecha, total_centavos: v.total_centavos, estado: v.estado, jornada_id: j.jornada_id, jornada: sinInternos(j) }))).slice(0, 10)
+}
+
 export async function listarMermasDeJornada(jornadaId) {
   await espera()
   return jornadasRuta().find(j => j.jornada_id === jornadaId)?._mermas ?? []
