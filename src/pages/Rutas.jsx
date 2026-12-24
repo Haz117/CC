@@ -29,7 +29,7 @@ import { useEscapeKey } from '../hooks/useEscapeKey'
 import { useSucursales } from '../hooks/useSucursales'
 import {
   listarJornadas, listarVentasDeJornada, listarMermasDeJornada, listarRecorrido, obtenerChequeo,
-  listarRutas, guardarRuta, cambiarTelefono, listarVehiculos, guardarVehiculo,
+  listarRutas, guardarRuta, sucursalesConCajas, cambiarTelefono, listarVehiculos, guardarVehiculo,
   listarPuntosChequeo, guardarPuntoChequeo, configurarChequeo, listarEnviosConError, reprocesarEnvio,
   cancelarVentaRuta, listarPedidosSucursales,
   buscarVentaRuta,
@@ -651,20 +651,36 @@ function FormRuta({ ruta, rutas, vehiculos, onClose, onGuardado }) {
   }))
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
-  // Sucursales que ya existen y pueden ser ruta (sin cajas; la base lo revisa)
-  const libres = sucursales.filter(s => !s.es_almacen && s.activo !== false && !rutas.some(ru => ru.sucursal_id === s.id))
+  // «Ruta nueva» es lo normal; convertir una tienda solo se ofrece con las que no tienen cajas.
+  const [convertir, setConvertir] = useState(false)
+  const [conCajas, setConCajas] = useState(null)
+  useEffect(() => {
+    if (nueva) sucursalesConCajas().then(setConCajas)
+  }, [nueva])
+  const libres = sucursales.filter(s => !s.es_almacen && s.activo !== false
+    && !rutas.some(ru => ru.sucursal_id === s.id) && !(conCajas?.has(s.id)))
   const cambiar = (campo) => (valor) => { setForm(f => ({ ...f, [campo]: valor })); setError('') }
+  const elegirModo = (aConvertir) => {
+    setConvertir(aConvertir)
+    setForm(f => ({ ...f, sucursalId: aConvertir ? (libres[0]?.id ?? '') : '' }))
+    setError('')
+  }
+  const tiendaElegida = sucursales.find(s => s.id === form.sucursalId)
 
   const guardar = async () => {
-    if (!form.sucursalId && !form.nombre.trim()) return setError('Escribe el nombre de la ruta')
-    if (!/^[A-Z0-9]{2,10}$/i.test(form.prefijo.trim())) return setError('El prefijo lleva de 2 a 10 letras o números, sin espacios')
+    if (convertir && !form.sucursalId) return setError('No hay tiendas sin cajas para convertir. Elige «Ruta nueva».')
+    if (!form.sucursalId && !form.nombre.trim()) return setError('Escribe el nombre de la ruta, por ejemplo «Ruta Centro».')
+    if (!/^[A-Z0-9]{2,10}$/i.test(form.prefijo.trim())) return setError('El prefijo lleva de 2 a 10 letras o números, sin espacios. Ejemplo: RCENTRO')
     setGuardando(true)
     try {
       await guardarRuta(form)
-      toast.success(nueva ? 'Ruta agregada' : 'Ruta actualizada', form.nombre.trim() || ruta?.nombre)
+      toast.success(nueva ? 'Ruta agregada' : 'Ruta actualizada', form.nombre.trim() || tiendaElegida?.nombre || ruta?.nombre)
       onGuardado()
     } catch (e) {
-      setError(e.message)
+      const m = e.message ?? ''
+      setError(m.includes('cajas de escritorio')
+        ? `${tiendaElegida?.nombre ?? 'Esa tienda'} tiene computadoras de caja, así que no puede ser ruta. Elige «Ruta nueva» arriba.`
+        : m)
       setGuardando(false)
     }
   }
@@ -673,18 +689,43 @@ function FormRuta({ ruta, rutas, vehiculos, onClose, onGuardado }) {
     <Modal title={nueva ? 'Agregar ruta' : `Editar ${ruta.nombre}`} onClose={onClose}>
       <div className="p-6 space-y-4">
         {nueva && (
-          <FormField label="Sucursal">
-            <Selector value={form.sucursalId} onChange={cambiar('sucursalId')} etiqueta="Sucursal de la ruta"
-              opciones={[{ valor: '', texto: 'Crear una sucursal nueva para la ruta' }, ...libres.map(s => ({ valor: s.id, texto: `Usar ${s.nombre}` }))]} />
-            <p className="text-xs mt-1" style={{ color: '#627080' }}>La ruta es una sucursal: tiene su inventario, se surte desde el almacén y no lleva cajas de escritorio.</p>
+          <div>
+            <p className="text-sm font-semibold mb-2" style={{ color: '#263442' }}>¿Qué quieres hacer?</p>
+            <div className="grid gap-2">
+              {[
+                { valor: false, titulo: 'Ruta nueva', texto: 'Lo normal: se crea una ruta (camión) desde cero, con su propio inventario.' },
+                { valor: true, titulo: 'Convertir una tienda que ya existe', texto: 'Solo para una tienda sin computadoras de caja que ahora será un camión.' },
+              ].map(o => (
+                <button key={String(o.valor)} type="button" onClick={() => elegirModo(o.valor)} aria-pressed={convertir === o.valor}
+                  className="text-left rounded-xl p-3 border-2 transition-colors"
+                  style={{ borderColor: convertir === o.valor ? '#C2410C' : '#E2E8F0', background: convertir === o.valor ? '#FFF7ED' : 'white' }}>
+                  <span className="block text-sm font-semibold" style={{ color: '#263442' }}>{convertir === o.valor ? '● ' : '○ '}{o.titulo}</span>
+                  <span className="block text-xs mt-0.5" style={{ color: '#627080' }}>{o.texto}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {nueva && convertir && (
+          <FormField label="Tienda que se convierte en ruta">
+            {libres.length > 0 ? (
+              <Selector value={form.sucursalId} onChange={cambiar('sucursalId')} etiqueta="Tienda que se convierte en ruta"
+                opciones={libres.map(s => ({ valor: s.id, texto: s.nombre }))} />
+            ) : (
+              <p className="text-sm" style={{ color: '#8A4A42' }}>No hay tiendas sin computadoras de caja. Elige «Ruta nueva».</p>
+            )}
+            <p className="text-xs mt-1" style={{ color: '#627080' }}>Las tiendas con computadoras de caja no aparecen aquí: una ruta no lleva cajas.</p>
           </FormField>
         )}
-        <FormField label="Nombre" required={!form.sucursalId}>
-          <input className="input-field" placeholder="Ruta Norte" value={form.nombre} onChange={e => cambiar('nombre')(e.target.value)} />
-        </FormField>
+        {!(nueva && convertir) && (
+          <FormField label="Nombre de la ruta" required={!form.sucursalId}>
+            <input className="input-field" placeholder="Ruta Norte" value={form.nombre} onChange={e => cambiar('nombre')(e.target.value)} />
+            <p className="text-xs mt-1" style={{ color: '#627080' }}>Así la verán los choferes y en los reportes.</p>
+          </FormField>
+        )}
         <FormField label="Prefijo de folios" required>
           <input className="input-field" placeholder="RNORTE" maxLength={10} autoCapitalize="characters" autoCorrect="off" spellCheck={false} value={form.prefijo} onChange={e => cambiar('prefijo')(e.target.value.toUpperCase().replace(/\s/g, ''))} />
-          <p className="text-xs mt-1" style={{ color: '#627080' }}>Ej. {form.prefijo.trim() || 'RNORTE'}-3F25-000001{nueva && !form.sucursalId ? '. También es el código de la sucursal.' : ''}</p>
+          <p className="text-xs mt-1" style={{ color: '#627080' }}>Unas letras cortas al inicio de cada ticket del camión, para saber de qué ruta es. Ej. {form.prefijo.trim() || 'RNORTE'}-3F25-000001</p>
         </FormField>
         <FormField label="Vehículo que sale normalmente">
           <Selector value={form.vehiculoId} onChange={cambiar('vehiculoId')} etiqueta="Vehículo habitual"

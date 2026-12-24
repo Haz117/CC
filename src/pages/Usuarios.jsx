@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Users, UserCheck, Search, Eye, Mail, Building2, Link2, Unlink, UserX, ChevronRight, Plus } from 'lucide-react'
+import { Users, UserCheck, Search, Eye, Mail, Building2, Link2, Unlink, UserX, ChevronRight, Plus, LockOpen, Clock } from 'lucide-react'
 import { SkeletonTableRows } from '../components/Skeleton'
 import Badge from '../components/Badge'
 import Estado from '../components/Estado'
@@ -24,8 +24,8 @@ import { usePersistedState } from '../hooks/usePersistedState'
 import { useConsulta } from '../hooks/useConsulta'
 import { useSucursales } from '../hooks/useSucursales'
 import { ROLES, etiquetaRol } from '../lib/navegacion'
-import { listarUsuarios, crearPersona, crearCuenta } from '../api/organizacion'
-import { iniciales, plural, sinAcentos, contiene } from '../utils/fmt'
+import { listarUsuarios, crearPersona, crearCuenta, listarBloqueos, darAcceso } from '../api/organizacion'
+import { iniciales, plural, sinAcentos, contiene, fechaHora } from '../utils/fmt'
 import { esCorreo } from '../utils/validar'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
 
@@ -177,6 +177,57 @@ function NuevoUsuario({ sucursales, onClose, onCreado }) {
   )
 }
 
+/* ── Alguien quiso entrar a una caja fuera de su horario: el administrador decide ──── */
+function AccesosBloqueados({ usuarios, nombreSucursal }) {
+  const bloqueos = useConsulta(listarBloqueos, [], { enVivo: ['bloqueos_acceso'] })
+  const [dando, setDando] = useState(null)
+  const lista = bloqueos.datos ?? []
+  if (lista.length === 0) return null
+  const persona = (id) => usuarios.find(u => u.id === id)
+  const dar = async (b) => {
+    setDando(b.id)
+    try {
+      await darAcceso(b)
+      toast.success('Acceso dado', `${persona(b.usuario_id)?.nombre_completo ?? 'La persona'} ya puede entrar una vez: que vuelva a intentarlo.`)
+      bloqueos.recargar()
+    } catch (e) {
+      toast.error('No se pudo dar el acceso', e.message)
+    } finally {
+      setDando(null)
+    }
+  }
+  return (
+    <div className="card overflow-hidden" style={{ borderColor: '#F3C6A5' }}>
+      <div className="section-head">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Clock className="w-4 h-4 flex-shrink-0" style={{ color: '#C2410C' }} aria-hidden="true" />
+          <span className="section-head-text"><strong>Intentaron entrar fuera de su horario</strong></span>
+          <span style={{ fontSize: '.75rem', color: '#627080' }}>La caja no los dejó entrar. Si está bien que trabajen, dales acceso: sirve una sola vez.</span>
+        </div>
+      </div>
+      <ul className="divide-y" style={{ borderColor: '#EEF0F3' }}>
+        {lista.map(b => {
+          const u = persona(b.usuario_id)
+          return (
+            <li key={b.id} className="flex items-center justify-between gap-3 px-5 py-3 flex-wrap">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold" style={{ color: '#263442' }}>{u?.nombre_completo ?? 'Empleado'}</p>
+                <p className="text-xs" style={{ color: '#627080' }}>
+                  {fechaHora(b.fecha)}{u?.sucursal_id ? ` · ${nombreSucursal(u.sucursal_id)}` : ''}{b.detalle ? ` · ${b.detalle}` : ''}
+                </p>
+              </div>
+              <button type="button" className="btn-primary" onClick={() => dar(b)} disabled={dando === b.id}
+                aria-label={`Dar acceso a ${u?.nombre_completo ?? 'este empleado'}`}>
+                <LockOpen className="w-4 h-4" /> {dando === b.id ? 'Dando acceso…' : 'Dar acceso'}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}
+
 export default function Usuarios() {
   const { sucursales, nombreCorto, nombreSucursal } = useSucursales()
 
@@ -258,6 +309,8 @@ export default function Usuarios() {
       ]} />
 
       <AvisoError error={error} onReintentar={recargar} />
+
+      <AccesosBloqueados usuarios={data} nombreSucursal={nombreSucursal} />
 
       {/* ══ Resumen visual ════════════════════════════════════════ */}
       {!sinDatos && <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">

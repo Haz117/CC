@@ -23,6 +23,7 @@ import { useConsulta } from '../hooks/useConsulta'
 import { usePeriodo } from '../hooks/usePeriodo'
 import { useSucursales } from '../hooks/useSucursales'
 import { listarTurnosAbiertos, listarCortes } from '../api/cajas'
+import { estadoCajas } from '../api/organizacion'
 import { movimientosDeTurno, signoMovimiento, diferenciasPorCajero } from '../lib/calculos'
 import { pesos, fecha, hora, fechaHora, diaCorto, rangoCorto, horario, plural, sinAcentos, contiene } from '../utils/fmt'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
@@ -150,6 +151,81 @@ function DetalleTurno({ turno, onClose }) {
   )
 }
 
+/* ── Computadoras de caja: cada una avisa a la nube cada minuto ──── */
+const MINUTOS_DESCONECTADA = 3
+
+function estadoDe(c) {
+  if (!c.activo) return { texto: 'Dada de baja', color: 'gray', orden: 4 }
+  if (!c.ultimo_contacto) return { texto: 'Sin avisos todavía', color: 'gray', orden: 3 }
+  const ahora = c.ahora ? new Date(c.ahora).getTime() : Date.now()
+  const minutos = (ahora - new Date(c.ultimo_contacto).getTime()) / 60000
+  if (minutos > MINUTOS_DESCONECTADA) return { texto: 'Desconectada', color: 'red', orden: 0 }
+  if (c.rechazados > 0) return { texto: 'Con errores al subir', color: 'amber', orden: 1 }
+  if (c.pendientes > 0) return { texto: 'Subiendo pendientes', color: 'amber', orden: 2 }
+  return { texto: 'En línea', color: 'green', orden: 5 }
+}
+
+function ComputadorasCaja() {
+  const consulta = useConsulta(estadoCajas, [])
+  useEffect(() => {
+    const id = setInterval(() => consulta.recargar(), 60000)
+    return () => clearInterval(id)
+  }, [consulta.recargar]) // eslint-disable-line react-hooks/exhaustive-deps
+  const lista = useMemo(() => (consulta.datos ?? [])
+    .map(c => ({ ...c, estado: estadoDe(c) }))
+    .sort((a, b) => a.estado.orden - b.estado.orden || String(a.sucursal).localeCompare(String(b.sucursal), 'es')),
+  [consulta.datos])
+  if (consulta.cargando) return <SkeletonTableRows rows={3} />
+  if (consulta.error || lista.length === 0) return null
+  const problemas = lista.filter(c => c.estado.orden <= 1).length
+  return (
+    <div className="card overflow-hidden">
+      <div className="section-head">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Monitor className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
+          <span className="section-head-text"><strong>Computadoras de caja</strong></span>
+          <span style={{ fontSize: '.75rem', color: problemas ? '#8A4A42' : '#627080' }}>
+            {problemas ? `${plural(problemas, 'necesita', 'necesitan')} revisión` : 'todas bien'} · cada una avisa cada minuto
+          </span>
+        </div>
+      </div>
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Estado de las computadoras de caja">
+        <table className="table-modern">
+          <thead>
+            <tr>
+              <th>Computadora</th>
+              <th>Estado</th>
+              <th className="hidden sm:table-cell">Último aviso</th>
+              <th className="hidden md:table-cell">Turno abierto</th>
+              <th className="hidden lg:table-cell">Versión</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lista.map(c => (
+              <tr key={c.dispositivo_id}>
+                <td>
+                  <p className="text-sm font-semibold" style={{ color: '#263442' }}>{c.nombre}</p>
+                  <p className="text-xs" style={{ color: '#627080' }}>{c.sucursal ?? 'Sin sucursal'}</p>
+                </td>
+                <td>
+                  <Badge label={c.estado.texto} color={c.estado.color} />
+                  {c.pendientes > 0 && <p className="text-xs mt-1" style={{ color: '#627080' }}>{plural(c.pendientes, 'cambio')} por subir</p>}
+                </td>
+                <td className="hidden sm:table-cell text-sm" style={{ color: '#627080' }}>{c.ultimo_contacto ? fechaHora(c.ultimo_contacto) : '—'}</td>
+                <td className="hidden md:table-cell text-sm" style={{ color: '#627080' }}>{c.turno_de ? `${c.turno_de} · desde ${hora(c.turno_desde)}` : '—'}</td>
+                <td className="hidden lg:table-cell text-sm" style={{ color: '#627080' }}>{c.version ?? '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs px-5 py-3" style={{ color: '#627080' }}>
+        «Desconectada»: lleva más de {MINUTOS_DESCONECTADA} minutos sin avisar (apagada o sin internet). Sigue vendiendo y sube todo al volver la conexión.
+      </p>
+    </div>
+  )
+}
+
 export default function Cajas() {
   const { sucursales, nombreCorto, nombreSucursal } = useSucursales()
 
@@ -242,6 +318,8 @@ export default function Cajas() {
       ]} />
 
       <AvisoError error={abiertas.error || cortes.error} onReintentar={() => { abiertas.recargar(); cortes.recargar() }} />
+
+      <ComputadorasCaja />
 
       {/* ══ Cajas abiertas: son de este momento, el periodo no las cambia.
            Tabla compacta como la de cortes; antes era una tarjeta grande por caja que repetía el mismo fondo ══ */}

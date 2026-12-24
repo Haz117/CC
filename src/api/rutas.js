@@ -99,6 +99,18 @@ export async function listarRutas() {
 }
 
 // Alta o cambio de una ruta. Sin sucursalId crea la sucursal de la ruta.
+/** Sucursales que tienen computadoras de caja activas: esas no pueden ser ruta. */
+export async function sucursalesConCajas() {
+  if (esDemo()) return new Set()
+  try {
+    const { data, error } = await supabase.rpc('estado_cajas')
+    if (error) return new Set()
+    return new Set((data ?? []).filter(c => c.activo !== false && c.sucursal_id).map(c => c.sucursal_id))
+  } catch {
+    return new Set()
+  }
+}
+
 export async function guardarRuta({ sucursalId = null, nombre, prefijo, vehiculoId = null, activo = true }) {
   if (esDemo()) return (await demo()).guardarRuta({ sucursalId, nombre, prefijo, vehiculoId, activo })
   return rpc('ruta_guardar', {

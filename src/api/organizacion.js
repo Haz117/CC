@@ -73,3 +73,34 @@ export async function listarSaldosCredito() {
   if (esDemo()) return (await demo()).listarSaldosCredito()
   return filas(supabase.from('v_saldo_credito').select('sucursal_id, saldo_centavos'))
 }
+
+/* ── Accesos bloqueados: alguien quiso entrar a una caja fuera de su horario ──── */
+export async function listarBloqueos() {
+  if (esDemo()) return []
+  return filas(supabase.from('bloqueos_acceso')
+    .select('id, folio, motivo, detalle, fecha, usuario_id, estado')
+    .eq('estado', 'PENDIENTE').order('fecha', { ascending: false }).limit(50))
+}
+
+/** Le da acceso una vez: la caja de esa persona lo recibe en su siguiente sincronización. */
+export async function darAcceso(bloqueo) {
+  if (esDemo()) return
+  const { data: perfil, error: errorPerfil } = await supabase.rpc('mi_perfil')
+  if (errorPerfil) throw aErrorDatos(errorPerfil)
+  const yo = Array.isArray(perfil) ? perfil[0] : perfil
+  if (!yo?.id) throw new Error('No se pudo saber quién da el acceso. Vuelve a iniciar sesión.')
+  if (yo.id === bloqueo.usuario_id) throw new Error('No puedes darte acceso a ti mismo.')
+  const { data, error } = await supabase.from('bloqueos_acceso')
+    .update({ estado: 'AUTORIZADO', autorizado_por: yo.id, autorizado_en: new Date().toISOString() })
+    .eq('id', bloqueo.id).eq('estado', 'PENDIENTE').select('id')
+  if (error) throw aErrorDatos(error)
+  if (!data?.length) throw new Error('Ese acceso ya lo había resuelto alguien más.')
+}
+
+/* ── Estado de las computadoras de caja (cada una avisa a la nube cada minuto) ──── */
+export async function estadoCajas() {
+  if (esDemo()) return []
+  const { data, error } = await supabase.rpc('estado_cajas')
+  if (error) throw aErrorDatos(error)
+  return data ?? []
+}

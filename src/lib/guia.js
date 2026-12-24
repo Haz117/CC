@@ -332,6 +332,7 @@ export const AYUDA = {
   },
   '/cajas': {
     puntos: [
+      '«Computadoras de caja» dice cuál está en línea, cuál está desconectada y cuál tiene ventas por subir. Se actualiza cada minuto.',
       'Cada turno muestra el fondo, las entradas, los retiros y el efectivo esperado contra el contado.',
       '«Con faltante» o «Con sobrante» es la diferencia al hacer el corte. Ábrelo para ver el detalle.',
       '«Sin corte» son cajas que se cerraron sin contar el efectivo.',
@@ -385,8 +386,10 @@ export const AYUDA = {
   },
   '/usuarios': {
     puntos: [
-      'Las personas del sistema se dan de alta en la caja del almacén; aquí ves su rol, sucursal y si tienen acceso a la web.',
-      '«Dar acceso a la app web» liga a la persona con su cuenta (también la cuenta de cada camión).',
+      'Si alguien quiso entrar a una caja fuera de su horario, arriba aparece con el botón «Dar acceso»: le sirve una sola vez.',
+      '«Nuevo usuario» da de alta a una persona: su nombre, su usuario y contraseña para la caja, su puesto y su sucursal o ruta.',
+      'El botón de la cadena le crea su cuenta: correo y contraseña. Si es de una ruta, es la cuenta del teléfono del camión; si no, la de esta página.',
+      'El PIN de los choferes se pone en Distribuidores.',
     ],
     seccion: 'primeros-pasos',
   },

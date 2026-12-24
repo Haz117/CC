@@ -137,6 +137,215 @@ export const RECORRIDOS = {
       AYUDA,
     ],
   },
+
+  '/sucursales': {
+    id: 'sucursales',
+    pasos: [
+      {
+        titulo: '¿Para qué sirve esta pantalla?',
+        texto: 'Para ver cómo va cada tienda: cuánto vendió este mes, si va llegando a su meta y si tiene cajas abiertas.',
+        escena: 'flujo',
+      },
+      {
+        objetivo: 'main .kpi-bar',
+        titulo: 'Los números de todas juntas',
+        texto: 'Arriba está el resumen de todas tus tiendas. Si un número sale en rojo, algo necesita tu atención.',
+      },
+      {
+        objetivo: 'main .segmentado',
+        titulo: 'Tarjetas o tabla',
+        texto: 'Toca aquí para cambiar cómo se ven: en tarjetas (más visual) o en tabla (para comparar). También puedes ver solo las activas.',
+        toca: true,
+      },
+      {
+        objetivo: ['main input[type="search"]', 'main input[placeholder^="Buscar"]'],
+        titulo: 'Buscar una tienda',
+        texto: 'Escribe su nombre para encontrarla rápido.',
+      },
+      {
+        titulo: 'Un dato importante',
+        texto: '«Crédito almacén» es lo que la tienda le debe al almacén por la mercancía que se le ha mandado.',
+      },
+      AYUDA,
+    ],
+  },
+
+  '/cajas': {
+    id: 'cajas',
+    pasos: [
+      {
+        titulo: '¿Para qué sirve esta pantalla?',
+        texto: 'Para revisar el dinero de cada caja: con cuánto abrió, cuánto entró y si al cerrar faltó o sobró efectivo.',
+        escena: 'flujo',
+      },
+      {
+        objetivo: 'main .filtro-periodo',
+        titulo: 'Elige el día',
+        texto: 'Primero escoge qué día o periodo quieres revisar. Lo normal es «Hoy».',
+        toca: true,
+      },
+      {
+        objetivo: 'main .kpi-bar',
+        titulo: 'El resumen del dinero',
+        texto: 'Cuántas cajas están abiertas y cuántas cerraron con faltante o sobrante.',
+      },
+      {
+        objetivo: 'main table',
+        titulo: 'Cada turno de caja',
+        texto: 'Cada renglón es un turno. «Con faltante»: faltó dinero al contar. «Con sobrante»: sobró. «Sin corte»: cerraron sin contar. Toca uno para ver el detalle.',
+        toca: true,
+      },
+      AYUDA,
+    ],
+  },
+
+  '/ventas': {
+    id: 'ventas',
+    pasos: [
+      {
+        titulo: '¿Para qué sirve esta pantalla?',
+        texto: 'Aquí están todas las ventas de las tiendas, con su ticket. Sirve para buscar una venta o revisar cancelaciones.',
+        escena: 'flujo',
+      },
+      {
+        objetivo: 'main .barra-filtros',
+        titulo: 'Busca y filtra',
+        texto: 'Escoge el día y la sucursal. Para encontrar una venta, escribe su folio o el nombre del cajero.',
+      },
+      {
+        objetivo: 'main .segmentado',
+        titulo: 'Solo las canceladas',
+        texto: 'Toca aquí para ver solo las ventas canceladas, o todas.',
+        toca: true,
+      },
+      {
+        objetivo: 'main table',
+        titulo: 'Ver el ticket',
+        texto: 'Toca cualquier venta para ver su ticket completo: qué se vendió, cuánto y cómo pagaron.',
+        toca: true,
+      },
+      {
+        titulo: '¿Y las ventas de los camiones?',
+        texto: 'No están aquí: las encuentras en Rutas → Jornadas.',
+      },
+      AYUDA,
+    ],
+  },
+
+  '/inventario': {
+    id: 'inventario',
+    pasos: [
+      {
+        titulo: '¿Para qué sirve esta pantalla?',
+        texto: 'Para saber cuánto hay de cada producto en cada sucursal y qué se está acabando.',
+        escena: 'flujo',
+      },
+      {
+        objetivo: 'main .kpi-bar',
+        titulo: 'Lo que se está acabando',
+        texto: '«Bajo mínimo» y «Críticos» te dicen qué hay que surtir primero. Empieza por ahí.',
+      },
+      {
+        objetivo: 'main .barra-filtros',
+        titulo: 'Busca un producto',
+        texto: 'Escribe el nombre del producto o elige una sucursal para ver solo esa.',
+      },
+      {
+        objetivo: 'main .segmentado',
+        titulo: 'Tarjetas o lista',
+        texto: 'Toca aquí para cambiar cómo se ven los productos.',
+        toca: true,
+      },
+      {
+        titulo: '¿Cómo se surte?',
+        texto: 'La mercancía se manda a las tiendas y camiones desde la caja del almacén, escaneando los productos. Aquí solo se consulta.',
+      },
+      AYUDA,
+    ],
+  },
+
+  '/usuarios': {
+    id: 'usuarios',
+    pasos: [
+      {
+        titulo: '¿Para qué sirve esta pantalla?',
+        texto: 'Aquí das de alta a las personas que usan el sistema y les das acceso a la web o al teléfono del camión.',
+        escena: 'flujo',
+      },
+      {
+        objetivo: { sel: 'main button', texto: 'Nuevo usuario' },
+        titulo: 'Agregar a alguien',
+        texto: 'Toca «Nuevo usuario». Escribe su nombre, su usuario y contraseña para la caja, su puesto y su sucursal. Si trabaja en un camión, elige su ruta.',
+        toca: true,
+      },
+      {
+        objetivo: 'main .segmentado',
+        titulo: 'Ver por puesto',
+        texto: 'Toca un puesto (administrador, supervisor o cajero) para ver solo a esas personas.',
+        toca: true,
+      },
+      {
+        objetivo: 'main table',
+        titulo: 'Darle acceso a la web o al camión',
+        texto: 'En cada persona, el botón de la cadena (🔗) le crea su cuenta: escribes un correo y una contraseña y listo. Si es de una ruta, es la cuenta del teléfono del camión.',
+      },
+      {
+        titulo: '¿Y los choferes?',
+        texto: 'Su PIN para el teléfono se pone en Distribuidores.',
+      },
+      AYUDA,
+    ],
+  },
+
+  '/reportes': {
+    id: 'reportes',
+    pasos: [
+      {
+        titulo: '¿Para qué sirve esta pantalla?',
+        texto: 'Para sacar reportes listos para imprimir o pasar a Excel: ventas, cortes, inventario, mermas y más.',
+        escena: 'flujo',
+      },
+      {
+        objetivo: 'main .filtro-periodo',
+        titulo: '1. Elige el periodo',
+        texto: 'Escoge de qué fechas quieres el reporte.',
+        toca: true,
+      },
+      {
+        objetivo: 'main .segmentado',
+        titulo: '2. Cómo agruparlo',
+        texto: 'Por día, por semana, por mes o por sucursal.',
+        toca: true,
+      },
+      {
+        titulo: '3. Imprímelo o pásalo a Excel',
+        texto: 'Cada reporte tiene su botón para imprimir (o guardar como PDF) y «Exportar CSV» para abrirlo en Excel.',
+      },
+      AYUDA,
+    ],
+  },
+
+  '/configuracion': {
+    id: 'configuracion',
+    pasos: [
+      {
+        titulo: '¿Para qué sirve esta pantalla?',
+        texto: 'Aquí se ajusta el sistema: datos de la empresa, tickets, impuestos, formas de pago y tu contraseña.',
+        escena: 'flujo',
+      },
+      {
+        objetivo: ['main nav', 'main [role="tablist"]', 'main .segmentado-ancho'],
+        titulo: 'Las secciones',
+        texto: 'Elige una sección. «Mi cuenta» es para cambiar tu contraseña. «Bitácora» te dice quién hizo qué y cuándo.',
+        toca: true,
+      },
+      {
+        titulo: 'Cuidado',
+        texto: 'Lo que cambies aquí (impuestos, formas de pago, tickets) lo usan todas las cajas. Cambia solo lo que conozcas.',
+      },
+      AYUDA,
+    ],
+  },
 }
 
 const CLAVE = (id) => `recorrido:${id}`
