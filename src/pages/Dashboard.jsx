@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import AvisoPrimerosPasos from '../components/AvisoPrimerosPasos'
 import { useNavigate } from 'react-router-dom'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts'
-import { Banknote, Truck, CalendarDays, Receipt, Monitor, Target, XCircle, Navigation } from 'lucide-react'
+import { Banknote, Truck, CalendarDays, Receipt, Monitor, Target, XCircle, Navigation, AlertTriangle, ChevronRight } from 'lucide-react'
 import ChartTooltip from '../components/ChartTooltip'
 import AvisoError from '../components/AvisoError'
 import EnVivo from '../components/EnVivo'
@@ -11,11 +11,11 @@ import { useConsulta } from '../hooks/useConsulta'
 import { useEnfocarTitulo } from '../hooks/useEnfocarTitulo'
 import { useSucursales } from '../hooks/useSucursales'
 import { listarVentasResumen, listarUltimasVentas } from '../api/ventas'
-import { listarTurnosAbiertos } from '../api/cajas'
+import { listarTurnosAbiertos, listarCortes } from '../api/cajas'
 import { listarOrdenesPendientes } from '../api/inventario'
-import { listarMetas } from '../api/organizacion'
-import { listarJornadas } from '../api/rutas'
-import { resumenVentas, ventasPorDia, ventasPorSucursal, esCancelada, resumenJornadas } from '../lib/calculos'
+import { listarMetas, listarBloqueos, estadoCajas } from '../api/organizacion'
+import { listarJornadas, listarEnviosConError } from '../api/rutas'
+import { resumenVentas, ventasPorDia, ventasPorSucursal, esCancelada, resumenJornadas, paraRevisar } from '../lib/calculos'
 import { pesos, pesosCorto, pesosEje, plural, hora, fmtDec, inicioDelDia, inicioDelMes, sumarDias, diaLargo, mesNombre, diaLocal } from '../utils/fmt'
 import Grafica from '../components/Grafica'
 
@@ -78,6 +78,19 @@ export default function Dashboard() {
     [hoyISO],
     { enVivo: ['ruta_envios'] },
   )
+  // Lo que necesita atención hoy. Cada consulta va por su lado: si una falla, las demás se muestran.
+  const revisar = useConsulta(async () => {
+    const o = (p) => p.then(x => x, () => null)
+    const [bloqueos, cortes, cajas, envios] = await Promise.all([
+      o(listarBloqueos()),
+      o(listarCortes({ desde: hoyISO, porPagina: 200 }).then(r => r.filas)),
+      o(estadoCajas()),
+      o(listarEnviosConError()),
+    ])
+    return paraRevisar({ bloqueos, cortes, cajas, envios })
+  }, [hoyISO], { enVivo: ['bloqueos_acceso', 'turnos_caja', 'ruta_envios'] })
+  const pendientes = revisar.datos ?? []
+
   const rRuta = useMemo(() => {
     const jornadas = ruta.datos ?? []
     return { ahora: resumenJornadas(jornadas), hoy: resumenJornadas(jornadas.filter(j => j.salida >= hoyISO)) }
@@ -169,6 +182,27 @@ export default function Dashboard() {
       </div>
 
       <AvisoError error={error} onReintentar={recargar} />
+
+      {pendientes.length > 0 && (
+        <section className="card" aria-labelledby="para-revisar" style={{ padding: '14px 16px', borderLeft: '4px solid #B45309' }}>
+          <h2 id="para-revisar" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.9375rem', fontWeight: 600, color: '#263442' }}>
+            <AlertTriangle size={16} color="#B45309" aria-hidden="true" /> Para revisar hoy
+          </h2>
+          <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {pendientes.map(p => (
+              <li key={p.clave}>
+                <button onClick={ir(p.path)} className="accion-tactil"
+                  style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '8px 6px', borderRadius: 8, background: 'none', border: 0, cursor: 'pointer', textAlign: 'left', color: '#263442', fontSize: '0.875rem' }}>
+                  <span>{p.texto}</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, color: '#B45309', fontWeight: 600, whiteSpace: 'nowrap', fontSize: '0.8125rem' }}>
+                    {p.accion} <ChevronRight size={14} aria-hidden="true" />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* ══ KPI GRID: cada indicador lleva a su pantalla; es un botón de verdad, también con teclado ══ */}
       <div data-recorrido="indicadores" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>

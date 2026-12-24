@@ -25,7 +25,7 @@ import { usePeriodo } from '../hooks/usePeriodo'
 import { useSucursales } from '../hooks/useSucursales'
 import { listarTurnosAbiertos, listarCortes } from '../api/cajas'
 import { estadoCajas } from '../api/organizacion'
-import { movimientosDeTurno, signoMovimiento, diferenciasPorCajero } from '../lib/calculos'
+import { movimientosDeTurno, signoMovimiento, diferenciasPorCajero, estadoCaja as estadoDe, MINUTOS_DESCONECTADA } from '../lib/calculos'
 import { pesos, fecha, hora, fechaHora, diaCorto, rangoCorto, horario, plural, sinAcentos, contiene } from '../utils/fmt'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
 
@@ -150,20 +150,6 @@ function DetalleTurno({ turno, onClose }) {
       </div>
     </Modal>
   )
-}
-
-/* ── Computadoras de caja: cada una avisa a la nube cada minuto ──── */
-const MINUTOS_DESCONECTADA = 3
-
-function estadoDe(c) {
-  if (!c.activo) return { texto: 'Dada de baja', color: 'gray', orden: 4 }
-  if (!c.ultimo_contacto) return { texto: 'Sin avisos todavía', color: 'gray', orden: 3 }
-  const ahora = c.ahora ? new Date(c.ahora).getTime() : Date.now()
-  const minutos = (ahora - new Date(c.ultimo_contacto).getTime()) / 60000
-  if (minutos > MINUTOS_DESCONECTADA) return { texto: 'Desconectada', color: 'red', orden: 0 }
-  if (c.rechazados > 0) return { texto: 'Con errores al subir', color: 'amber', orden: 1 }
-  if (c.pendientes > 0) return { texto: 'Subiendo pendientes', color: 'amber', orden: 2 }
-  return { texto: 'En línea', color: 'green', orden: 5 }
 }
 
 function ComputadorasCaja() {

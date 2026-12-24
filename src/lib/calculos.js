@@ -370,3 +370,51 @@ export function explicarEnvio(error) {
   }
   return { que: texto || 'No se pudo registrar.', hacer: 'Pulsa Reintentar; si vuelve a fallar, avisa a quien mantiene la app.', conocido: false }
 }
+
+/* ── Computadoras de caja: cada una avisa a la nube cada minuto ──── */
+export const MINUTOS_DESCONECTADA = 3
+
+export function estadoCaja(c) {
+  if (!c.activo) return { texto: 'Dada de baja', color: 'gray', orden: 4 }
+  if (!c.ultimo_contacto) return { texto: 'Sin avisos todavía', color: 'gray', orden: 3 }
+  const ahora = c.ahora ? new Date(c.ahora).getTime() : Date.now()
+  const minutos = (ahora - new Date(c.ultimo_contacto).getTime()) / 60000
+  if (minutos > MINUTOS_DESCONECTADA) return { texto: 'Desconectada', color: 'red', orden: 0 }
+  if (c.rechazados > 0) return { texto: 'Con errores al subir', color: 'amber', orden: 1 }
+  if (c.pendientes > 0) return { texto: 'Subiendo pendientes', color: 'amber', orden: 2 }
+  return { texto: 'En línea', color: 'green', orden: 5 }
+}
+
+/**
+ * Lo que necesita atención hoy, junto en un solo lugar del panel. Cada fuente puede venir en null
+ * (no se pudo consultar o la base aún no la tiene) y entonces simplemente no aparece.
+ */
+export function paraRevisar({ bloqueos, cortes, cajas, envios } = {}) {
+  const lista = []
+  const n = (x, uno, varios) => `${x} ${x === 1 ? uno : varios}`
+  if (bloqueos?.length) {
+    lista.push({ clave: 'bloqueos', path: '/usuarios',
+      texto: `${n(bloqueos.length, 'persona quiere', 'personas quieren')} entrar fuera de su horario`,
+      accion: 'Dejarlo entrar' })
+  }
+  const descuadrados = (cortes ?? []).filter(c => (c.diferencia_centavos ?? 0) !== 0)
+  if (descuadrados.length) {
+    const faltante = descuadrados.reduce((s, c) => s + Math.min(0, c.diferencia_centavos), 0)
+    lista.push({ clave: 'cortes', path: '/cajas',
+      texto: `${n(descuadrados.length, 'corte no cuadró', 'cortes no cuadraron')} hoy`
+        + (faltante < 0 ? ` (faltan ${(-faltante / 100).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })})` : ''),
+      accion: 'Ver cortes' })
+  }
+  const conProblema = (cajas ?? []).filter(c => estadoCaja(c).orden <= 1)
+  if (conProblema.length) {
+    lista.push({ clave: 'cajas', path: '/cajas',
+      texto: `${n(conProblema.length, 'computadora de caja', 'computadoras de caja')} sin conexión o con errores`,
+      accion: 'Ver cajas' })
+  }
+  if (envios?.length) {
+    lista.push({ clave: 'envios', path: '/rutas',
+      texto: `${n(envios.length, 'envío de un camión no se pudo', 'envíos de los camiones no se pudieron')} registrar`,
+      accion: 'Revisar' })
+  }
+  return lista
+}
