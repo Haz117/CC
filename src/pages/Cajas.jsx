@@ -9,6 +9,7 @@ import FilaDesglose from '../components/FilaDesglose'
 import TituloTarjeta from '../components/TituloTarjeta'
 import KpiBar from '../components/KpiBar'
 import Pagination from '../components/Pagination'
+import Interruptor from '../components/Interruptor'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
 import InfoCell from '../components/InfoCell'
@@ -236,6 +237,12 @@ export default function Cajas() {
   const [sucursalId, setSucursalId] = useEstadoSesion('cajas:sucursal', '')
   const [page, setPage] = useState(1)
   const [detalle, setDetalle] = useState(null)
+  // Solo los cortes que no cuadraron: lo que hay que revisar.
+  const [soloDiferencia, setSoloDiferencia] = useState(false)
+  const verDiferencias = () => {
+    setSoloDiferencia(true)
+    requestAnimationFrame(() => document.getElementById('cajas-cortes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
 
   const filtroSucursal = sucursalId || undefined
 
@@ -284,9 +291,10 @@ export default function Cajas() {
   // Quién cuadra y quién no: los cortes del periodo por cajero, primero quien más faltante acumula
   const porCajero = useMemo(() => diferenciasPorCajero(modelo.cortes, c => c.cajeroNombre), [modelo.cortes])
 
-  const paginados = useMemo(() => modelo.cortes.slice((page - 1) * PER_PAGE, page * PER_PAGE), [modelo.cortes, page])
+  const cortesVisibles = useMemo(() => soloDiferencia ? modelo.cortes.filter(c => (c.diferencia_centavos ?? 0) !== 0) : modelo.cortes, [modelo.cortes, soloDiferencia])
+  const paginados = useMemo(() => cortesVisibles.slice((page - 1) * PER_PAGE, page * PER_PAGE), [cortesVisibles, page])
 
-  useEffect(() => { setPage(1) }, [debouncedSearch, sucursalId, desde, hasta])
+  useEffect(() => { setPage(1) }, [debouncedSearch, sucursalId, desde, hasta, soloDiferencia])
   useEscapeKey(() => setDetalle(null))
 
   const totalCortes = cortes.datos?.total ?? 0
@@ -313,7 +321,8 @@ export default function Cajas() {
       <KpiBar estado={estadoKpi} items={[
         { icon: Monitor, label: 'Abiertas ahora', value: modelo.abiertas.length, good: modelo.abiertas.length > 0, sub: stats.primeraAbierta ? `la primera desde las ${hora(stats.primeraAbierta)}` : 'ninguna en este momento' },
         { icon: Scissors, label: 'Cortes', value: modelo.cortes.length,                                     sub: modelo.cortes.length ? `${pesos(stats.contado)} contados` : 'ninguno en el periodo' },
-        { icon: AlertTriangle, label: 'Con diferencia', value: conDiferencia, alert: conDiferencia > 0,                  sub: `${plural(stats.faltantes, 'faltante')} · ${plural(stats.sobrantes, 'sobrante')}` },
+        { icon: AlertTriangle, label: 'Con diferencia', value: conDiferencia, alert: conDiferencia > 0,                  sub: `${plural(stats.faltantes, 'faltante')} · ${plural(stats.sobrantes, 'sobrante')}`,
+          onClick: conDiferencia > 0 ? verDiferencias : undefined, ayuda: 'Ver solo los cortes que no cuadraron' },
         { icon: Scale, label: 'Diferencia neta', value: `${stats.neta < 0 ? '−' : ''}${pesos(Math.abs(stats.neta))}`, alert: stats.neta < 0, good: stats.neta === 0 && modelo.cortes.length > 0, sub: 'contado − esperado' },
       ]} />
 
@@ -449,14 +458,19 @@ export default function Cajas() {
 
       {/* ══ Cortes de caja ════════════════════════════════════════ */}
       {cortes.cargando ? <SkeletonTableRows /> : (
-        <div className="card overflow-hidden">
-          <div className="section-head">
+        <div className="card overflow-hidden" id="cajas-cortes">
+          <div className="section-head flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2 flex-wrap">
               <Scissors className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
               <span className="section-head-text"><strong>Cortes de caja</strong></span>
               <span style={{ fontSize: '.75rem', color: '#627080' }}>{rangoCorto(dateFrom, dateTo)}</span>
               {conDiferencia > 0 && <span className="badge" style={{ background: 'rgba(201,122,109,.1)', color: '#8A4A42' }}>{conDiferencia} con diferencia</span>}
             </div>
+            {conDiferencia > 0 && (
+              <Interruptor activo={soloDiferencia} onChange={setSoloDiferencia}>
+                Solo con diferencia <span className="interruptor-cuenta">{conDiferencia}</span>
+              </Interruptor>
+            )}
           </div>
           {totalCortes > MAX_CORTES && (
             <p className="px-5 py-2 text-xs font-semibold" style={{ color: '#C2410C', background: '#FFF7ED', borderBottom: '1px solid #E8EBEF' }}>
@@ -528,7 +542,7 @@ export default function Cajas() {
           {modelo.cortes.length === 0 && cortes.datos !== undefined && (
             <EmptyState icon={Scissors} title="Sin cortes en este periodo" subtitle="Prueba con un rango de fechas más amplio." />
           )}
-          <Pagination total={modelo.cortes.length} page={page} perPage={PER_PAGE} onChange={setPage} />
+          <Pagination total={cortesVisibles.length} page={page} perPage={PER_PAGE} onChange={setPage} />
         </div>
       )}
 
