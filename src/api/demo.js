@@ -359,6 +359,19 @@ export async function vincularUsuario(usuarioId) {
   usuario.auth_user_id = `auth-${usuarioId}`
 }
 
+export async function crearPersona({ nombre, usuario, rol, sucursalId }) {
+  await espera()
+  if (USUARIOS.some(u => u.usuario.toLowerCase() === usuario.toLowerCase())) {
+    throw new Error(`El usuario "${usuario}" ya existe.`)
+  }
+  const nuevo = {
+    id: `usr-${Date.now()}`, nombre_completo: nombre, usuario, rol, activo: true, auth_user_id: null,
+    sucursal_id: rol === 'ADMINISTRADOR' ? (SUCURSALES.find(s => s.es_almacen)?.id ?? sucursalId) : sucursalId,
+  }
+  USUARIOS.push(nuevo)
+  return { id: nuevo.id, correo: null, es_ruta: false, personal: null }
+}
+
 const METAS = { 'suc-centro': 18000000, 'suc-norte': 16000000, 'suc-sur': 11000000, 'suc-oriente': 12000000 }
 const SALDOS = { 'suc-centro': 1250000, 'suc-norte': 845000, 'suc-sur': 0, 'suc-oriente': 2310000 }
 

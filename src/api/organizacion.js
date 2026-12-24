@@ -33,6 +33,32 @@ export async function vincularUsuario(usuarioId, correo) {
   if (error) throw aErrorDatos(error)
 }
 
+// Cuentas de la app (función cuentas-app de Supabase): la función usa la sesión del administrador.
+async function cuentasApp(cuerpo) {
+  const { data, error } = await supabase.functions.invoke('cuentas-app', { body: cuerpo })
+  if (error) {
+    // La función responde { message } con el motivo (usuario repetido, correo de otra persona…).
+    let mensaje = error.message
+    try { mensaje = (await error.context?.json())?.message ?? mensaje } catch { /* sin cuerpo */ }
+    throw new Error(mensaje)
+  }
+  return data
+}
+
+// Alta de una persona con su contraseña de la caja (las mismas reglas que la caja de escritorio).
+// Con una ruta como sucursal, es la cuenta del teléfono de ese camión. Solo administrador.
+export async function crearPersona({ nombre, usuario, contrasena, rol, sucursalId }) {
+  if (esDemo()) return (await demo()).crearPersona({ nombre, usuario, contrasena, rol, sucursalId })
+  return cuentasApp({ accion: 'crear_persona', nombre, usuario_nuevo: usuario, contrasena_caja: contrasena, rol, sucursal_id: sucursalId })
+}
+
+// Crea (o le cambia la contraseña a) la cuenta con la que entra una persona: la del teléfono
+// del camión si es de una ruta, si no la del panel web. Ya no hace falta crearla en Supabase.
+export async function crearCuenta(usuarioId, correo, contrasena) {
+  if (esDemo()) return (await demo()).vincularUsuario(usuarioId, correo)
+  return cuentasApp({ accion: 'cuenta', usuario_id: usuarioId, correo, contrasena_nueva: contrasena })
+}
+
 // Meta mensual de venta por sucursal (una por año y mes).
 export async function listarMetas(dia = new Date()) {
   if (esDemo()) return (await demo()).listarMetas()

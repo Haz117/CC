@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Users, UserCheck, Search, Eye, Mail, Building2, Link2, Unlink, UserX, ChevronRight } from 'lucide-react'
+import { Users, UserCheck, Search, Eye, Mail, Building2, Link2, Unlink, UserX, ChevronRight, Plus } from 'lucide-react'
 import { SkeletonTableRows } from '../components/Skeleton'
 import Badge from '../components/Badge'
 import Estado from '../components/Estado'
@@ -16,6 +16,7 @@ import EmptyState from '../components/EmptyState'
 import FormField from '../components/FormField'
 import AvisoError from '../components/AvisoError'
 import SelectorSucursal from '../components/SelectorSucursal'
+import Selector from '../components/Selector'
 import toast from '../utils/toast'
 import { useEscapeKey } from '../hooks/useEscapeKey'
 import { useDebounce } from '../hooks/useDebounce'
@@ -23,7 +24,7 @@ import { usePersistedState } from '../hooks/usePersistedState'
 import { useConsulta } from '../hooks/useConsulta'
 import { useSucursales } from '../hooks/useSucursales'
 import { ROLES, etiquetaRol } from '../lib/navegacion'
-import { listarUsuarios, vincularUsuario } from '../api/organizacion'
+import { listarUsuarios, crearPersona, crearCuenta } from '../api/organizacion'
 import { iniciales, plural, sinAcentos, contiene } from '../utils/fmt'
 import { esCorreo } from '../utils/validar'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
@@ -43,54 +44,135 @@ const PLURAL_ROL = {
 }
 const avatarDe = (u) => (u.activo ? avatarBg[u.rol] ?? avatarBg.CAJERO : { bg: 'rgba(201,122,109,.12)', color: '#8A4A42' })
 
-/* ── Ligar una persona con su cuenta de Auth (solo administrador) ── */
-function VincularCuenta({ usuario, onClose, onListo }) {
-  const [correo,    setCorreo]    = useState('')
-  const [error,     setError]     = useState('')
-  const [guardando, setGuardando] = useState(false)
+/* ── Cuenta para entrar: la del teléfono del camión (si es de una ruta) o la del panel web ── */
+function DarAcceso({ usuario, esRuta, onClose, onListo }) {
+  const [correo,     setCorreo]     = useState('')
+  const [contrasena, setContrasena] = useState('')
+  const [errores,    setErrores]    = useState({})
+  const [guardando,  setGuardando]  = useState(false)
+  const destino = esRuta ? 'la app del camión' : 'el panel web'
 
-  const vincular = async () => {
+  const guardar = async () => {
     const limpio = correo.trim().toLowerCase()
-    if (!esCorreo(limpio)) { setError('Escribe un correo válido.'); return }
+    const e = {}
+    if (!esCorreo(limpio)) e.correo = 'Escribe un correo válido.'
+    if (contrasena.length < 8) e.contrasena = 'Al menos 8 caracteres.'
+    setErrores(e)
+    if (Object.keys(e).length) return
     setGuardando(true)
     try {
-      await vincularUsuario(usuario.id, limpio)
-      toast.success('Cuenta vinculada', `${usuario.nombre} ya puede entrar con ${limpio}`)
+      await crearCuenta(usuario.id, limpio, contrasena)
+      toast.success('Cuenta lista', `${usuario.nombre} ya puede entrar a ${destino} con ${limpio}`)
       onListo()
     } catch (err) {
-      setError(err.message)
+      setErrores({ general: err.message })
+      setGuardando(false)
+    }
+  }
+  const alEnter = e => { if (e.key === 'Enter') { e.preventDefault(); guardar() } }
+
+  return (
+    <Modal title={esRuta ? 'Cuenta del teléfono del camión' : 'Dar acceso al panel web'} subtitle={usuario.nombre} maxWidth="lg" onClose={onClose}>
+      <div className="p-6 space-y-4">
+        <p className="text-sm" style={{ color: '#627080' }}>
+          {esRuta
+            ? <>Con este correo y contraseña se entra a la app en el teléfono de esta ruta. Los choferes y encargados se agregan en <strong>Distribuidores</strong> con su PIN.</>
+            : <>Con este correo y contraseña {usuario.nombre.split(' ')[0]} entra a esta página. Si ya tenía una cuenta, se le cambia la contraseña.</>}
+        </p>
+        {errores.general && <p className="text-sm" role="alert" style={{ color: '#B42318' }}>{errores.general}</p>}
+        <FormField label="Correo" required error={errores.correo}>
+          <input type="email" autoFocus placeholder="correo@ejemplo.com" value={correo}
+            onChange={e => { setCorreo(e.target.value); setErrores({}) }} onKeyDown={alEnter}
+            className={`input-field ${errores.correo ? 'input-field-error' : ''}`} />
+        </FormField>
+        <FormField label="Contraseña" required error={errores.contrasena}>
+          <input type="password" autoComplete="new-password" placeholder="Al menos 8 caracteres" value={contrasena}
+            onChange={e => { setContrasena(e.target.value); setErrores({}) }} onKeyDown={alEnter}
+            className={`input-field ${errores.contrasena ? 'input-field-error' : ''}`} />
+        </FormField>
+      </div>
+      <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando} confirmLabel={guardando ? 'Creando…' : 'Crear cuenta'} />
+    </Modal>
+  )
+}
+
+// mlopez a partir de «María López Ruiz», como en la caja.
+const sugerirUsuario = (nombre) => {
+  const partes = sinAcentos(nombre.trim().toLowerCase()).replace(/[^a-z\s]/g, '').split(/\s+/).filter(Boolean)
+  if (!partes.length) return ''
+  return (partes[0][0] + (partes[1] ?? '')).slice(0, 30)
+}
+
+/* ── Alta de una persona (las mismas reglas que la caja de escritorio) ── */
+function NuevoUsuario({ sucursales, onClose, onCreado }) {
+  const [form, setForm] = useState({ nombre: '', usuario: '', contrasena: '', rol: 'CAJERO', sucursalId: '' })
+  const [sugerido,  setSugerido]  = useState(true)
+  const [errores,   setErrores]   = useState({})
+  const [guardando, setGuardando] = useState(false)
+  const cambiar = (campo) => (valor) => { setForm(f => ({ ...f, [campo]: valor })); setErrores({}) }
+  const lugares = sucursales.filter(s => !s.es_almacen && s.activo !== false)
+  const esRuta = lugares.find(s => String(s.id) === form.sucursalId)?.tipo === 'RUTA'
+
+  const guardar = async () => {
+    const e = {}
+    if (!form.nombre.trim()) e.nombre = 'Escribe el nombre completo.'
+    if (!/^[A-Za-z0-9._-]{3,30}$/.test(form.usuario.trim())) e.usuario = 'De 3 a 30 letras o números, sin espacios.'
+    if (form.contrasena.length < 6) e.contrasena = 'Al menos 6 caracteres.'
+    if (form.rol !== 'ADMINISTRADOR' && !form.sucursalId) e.sucursalId = 'Elige la sucursal o la ruta.'
+    setErrores(e)
+    if (Object.keys(e).length) return
+    setGuardando(true)
+    try {
+      const creado = await crearPersona({ ...form, nombre: form.nombre.trim(), usuario: form.usuario.trim(),
+        sucursalId: form.rol === 'ADMINISTRADOR' ? null : form.sucursalId })
+      toast.success('Usuario creado', `${form.nombre.trim()} ya puede entrar a las cajas con «${form.usuario.trim()}»`)
+      onCreado({ id: creado.id, nombre: form.nombre.trim(), esRuta })
+    } catch (err) {
+      setErrores({ general: err.message })
       setGuardando(false)
     }
   }
 
   return (
-    <Modal title="Dar acceso a la app web" subtitle={usuario.nombre} maxWidth="lg" onClose={onClose}>
+    <Modal title="Nuevo usuario" subtitle="Entra a las cajas con su usuario y contraseña" maxWidth="lg" onClose={onClose}>
       <div className="p-6 space-y-4">
-        <ol className="space-y-2.5">
-          {[
-            <>La persona ya existe en <strong>usuarios</strong> (se da de alta desde la caja del almacén).</>,
-            <>En el panel de Supabase abre <strong>Authentication → Users → Add user</strong> y crea la cuenta con su correo, una contraseña de mínimo 8 caracteres y <strong>Auto Confirm User</strong>.</>,
-            <>Escribe aquí ese mismo correo para ligar la cuenta con {usuario.nombre.split(' ')[0]}.</>,
-          ].map((paso, i) => (
-            <li key={i} className="flex items-start gap-3">
-              <span className="w-6 h-6 rounded-lg flex items-center justify-center text-[0.6875rem] font-bold flex-shrink-0" style={{ background: '#FFF7ED', color: '#C2410C' }}>{i + 1}</span>
-              <p className="text-sm" style={{ color: '#627080' }}>{paso}</p>
-            </li>
-          ))}
-        </ol>
-        <FormField label="Correo de la cuenta" required error={error}>
-          <input
-            type="email"
-            autoFocus
-            placeholder="correo@ejemplo.com"
-            value={correo}
-            onChange={e => { setCorreo(e.target.value); setError('') }}
-            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); vincular() } }}
-            className={`input-field ${error ? 'input-field-error' : ''}`}
-          />
+        {errores.general && <p className="text-sm" role="alert" style={{ color: '#B42318' }}>{errores.general}</p>}
+        <FormField label="Nombre completo" required error={errores.nombre}>
+          <input autoFocus value={form.nombre} placeholder="Ej. María López Ruiz"
+            onChange={e => { const v = e.target.value; setForm(f => ({ ...f, nombre: v, usuario: sugerido ? sugerirUsuario(v) : f.usuario })); setErrores({}) }}
+            className={`input-field ${errores.nombre ? 'input-field-error' : ''}`} />
         </FormField>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormField label="Usuario" required error={errores.usuario}>
+            <input value={form.usuario} placeholder="Ej. mlopez"
+              onChange={e => { setSugerido(!e.target.value); cambiar('usuario')(e.target.value) }}
+              className={`input-field ${errores.usuario ? 'input-field-error' : ''}`} />
+          </FormField>
+          <FormField label="Contraseña de la caja" required error={errores.contrasena}>
+            <input type="password" autoComplete="new-password" value={form.contrasena} placeholder="Al menos 6 caracteres"
+              onChange={e => cambiar('contrasena')(e.target.value)}
+              className={`input-field ${errores.contrasena ? 'input-field-error' : ''}`} />
+          </FormField>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormField label="Rol" required>
+            <Selector value={form.rol} onChange={cambiar('rol')} etiqueta="Rol"
+              opciones={ROLES.map(r => ({ valor: r, texto: etiquetaRol(r) }))} />
+          </FormField>
+          {form.rol === 'ADMINISTRADOR'
+            ? <FormField label="Sucursal"><p className="text-sm pt-2" style={{ color: '#627080' }}>Almacén central (administra todo).</p></FormField>
+            : <FormField label="Sucursal o ruta" required error={errores.sucursalId}>
+                <Selector value={form.sucursalId} onChange={cambiar('sucursalId')} etiqueta="Sucursal o ruta"
+                  opciones={[{ valor: '', texto: 'Elige' }, ...lugares.map(s => ({ valor: String(s.id), texto: s.tipo === 'RUTA' ? `${s.nombre} (ruta)` : s.nombre }))]} />
+              </FormField>}
+        </div>
+        {esRuta && (
+          <p className="text-sm" style={{ color: '#627080' }}>
+            Es una ruta: esta cuenta es la del <strong>teléfono del camión</strong>. Al guardar te pedimos su correo y contraseña para la app.
+          </p>
+        )}
       </div>
-      <ModalFooter onCancel={onClose} onConfirm={vincular} disabled={guardando} confirmLabel={guardando ? 'Vinculando…' : 'Vincular cuenta'} />
+      <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando} confirmLabel={guardando ? 'Creando…' : 'Crear usuario'} />
     </Modal>
   )
 }
@@ -105,6 +187,7 @@ export default function Usuarios() {
   const [page, setPage]                 = useState(1)
   const [selectedUser, setSelectedUser] = useState(null)
   const [porVincular, setPorVincular]   = useState(null)
+  const [creando, setCreando]           = useState(false)
 
   const { datos, cargando, error, recargar } = useConsulta(listarUsuarios)
 
@@ -147,7 +230,7 @@ export default function Usuarios() {
   }, [data])
 
   useEffect(() => { setPage(1) }, [debouncedSearch, filterRol, sucursalId])
-  useEscapeKey(() => { setSelectedUser(null); setPorVincular(null) })
+  useEscapeKey(() => { setSelectedUser(null); setPorVincular(null); setCreando(false) })
 
   const abrirVincular = (u) => { setSelectedUser(null); setPorVincular(u) }
   const maxSucursal = Math.max(1, ...stats.porSucursal.map(s => s.total))
@@ -160,7 +243,11 @@ export default function Usuarios() {
   return (
     <div className="space-y-6">
 
-      <PageHeader breadcrumb="Usuarios" title="Usuarios" />
+      <PageHeader breadcrumb="Usuarios" title="Usuarios">
+        <button className="btn-primary" onClick={() => setCreando(true)} disabled={datos === undefined}>
+          <Plus className="w-4 h-4" /> Nuevo usuario
+        </button>
+      </PageHeader>
 
       <KpiBar estado={estadoKpi} items={[
         { icon: Users, label: 'Total usuarios', value: data.length,       sub: `en ${plural(new Set(data.map(u => u.sucursal_id)).size, 'sucursal', 'sucursales')}` },
@@ -384,9 +471,17 @@ export default function Usuarios() {
         )
       })()}
 
+      {creando && (
+        <NuevoUsuario
+          sucursales={sucursales}
+          onClose={() => setCreando(false)}
+          onCreado={(u) => { setCreando(false); recargar(); setPorVincular(u) }}
+        />
+      )}
       {porVincular && (
-        <VincularCuenta
+        <DarAcceso
           usuario={porVincular}
+          esRuta={porVincular.esRuta ?? sucursales.find(s => s.id === porVincular.sucursal_id)?.tipo === 'RUTA'}
           onClose={() => setPorVincular(null)}
           onListo={() => { setPorVincular(null); recargar() }}
         />
