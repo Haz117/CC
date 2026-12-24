@@ -48,7 +48,7 @@ export const PASOS = [
     id: 'personal',
     escena: 'pin',
     titulo: 'Da acceso a choferes y encargados',
-    porque: 'En el teléfono del camión cada quien elige su nombre y entra con su PIN de 4 números.',
+    porque: 'En el teléfono del camión cada quien entra con su usuario y su PIN de 4 números.',
     como: [
       'La persona debe existir en Usuarios (se da de alta en la caja del almacén).',
       'Entra a Distribuidores → «Dar acceso», elige a la persona, su papel (chofer, encargado o almacén) y su PIN.',
@@ -240,7 +240,7 @@ export const TUTORIALES = [
     pasos: [
       'Distribuidores → la persona → edita y escribe un PIN nuevo.',
       'El teléfono lo toma la próxima vez que tenga señal.',
-      'Dos personas pueden tener el mismo PIN: cada quien elige primero su nombre.',
+      'Dos personas pueden tener el mismo PIN: cada quien entra con su usuario y su PIN.',
     ],
   },
   {
@@ -369,7 +369,8 @@ export const AYUDA = {
   '/distribuidores': {
     puntos: [
       'Aquí decides quién entra a la app del camión, con qué papel (chofer, encargado o almacén) y su PIN.',
-      'Dos personas pueden tener el mismo PIN: en el teléfono cada quien elige primero su nombre.',
+      'Dos personas pueden tener el mismo PIN: en el teléfono cada quien entra con su usuario y su PIN.',
+      'Dile a cada chofer su usuario (sale debajo de su nombre) y su PIN. El teléfono recuerda el último usuario.',
       '«A cargo» es el efectivo que cada chofer no ha entregado.',
     ],
     tutoriales: ['pin-olvidado', 'chofer-sale', 'cerrar-jornada'],

@@ -109,7 +109,7 @@ function FormPersona({ persona, personal, rutas, onClose, onGuardado, onQuitar }
             onChange={e => cambiar('pin')(e.target.value.replace(/\D/g, '').slice(0, 4))}
             style={{ letterSpacing: form.pin ? '.4em' : undefined, fontVariantNumeric: 'tabular-nums' }}
           />
-          <p className="text-xs mt-1" style={{ color: '#627080' }}>4 dígitos. En el teléfono se elige primero a la persona y luego se pone su PIN, así que dos personas pueden tener el mismo.</p>
+          <p className="text-xs mt-1" style={{ color: '#627080' }}>4 dígitos. En el teléfono se entra con el usuario y el PIN, así que dos personas pueden tener el mismo PIN.</p>
         </FormField>
         {error && <p className="text-sm font-semibold" role="alert" style={{ color: '#8A4A42' }}>{error}</p>}
         {/* En celular la tabla no trae columna de acciones: quitar el acceso también se hace desde aquí */}
@@ -316,7 +316,7 @@ export default function Distribuidores() {
               <EmptyState icon={Users} title="Sin resultados" subtitle="Nadie coincide con la búsqueda o el filtro." />
             ) : (
               <EmptyState icon={Truck} title="Nadie tiene acceso todavía"
-                subtitle="Da acceso a choferes, encargados y almacenistas: en el teléfono del camión cada quien elige su nombre y entra con su PIN.">
+                subtitle="Da acceso a choferes, encargados y almacenistas: en el teléfono del camión cada quien entra con su usuario y su PIN.">
                 <button type="button" className="btn-primary mt-3" onClick={() => setEditando(null)}><Plus className="w-4 h-4" /> Dar el primer acceso</button>
               </EmptyState>
             )
