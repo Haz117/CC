@@ -51,7 +51,7 @@ export const PASOS = [
     porque: 'En el teléfono del camión cada quien entra con su usuario y su PIN de 4 números.',
     como: [
       'La persona debe existir en Usuarios (se da de alta en la caja del almacén).',
-      'Entra a Distribuidores → «Dar acceso», elige a la persona, su papel (chofer, encargado o almacén) y su PIN.',
+      'Entra a Distribuidores → «Agregar chofer o encargado», elige a la persona, su papel (chofer, encargado o almacén) y su PIN.',
       'Si la limitas a una ruta, solo podrá entrar en el teléfono de esa ruta.',
     ],
     ir: { path: '/distribuidores', texto: 'Ir a Distribuidores' },
@@ -65,7 +65,7 @@ export const PASOS = [
     como: [
       'En la caja del almacén da de alta un usuario para el camión (por ejemplo «ruta-norte») con la sucursal de esa ruta.',
       'En el panel de Supabase: Authentication → Users → Add user, con el correo ruta-norte@cremerias.local, una contraseña y «Auto Confirm User».',
-      'Aquí en Usuarios, abre ese usuario → «Dar acceso a la app web» y escribe el mismo correo para ligarlos.',
+      'Aquí en Usuarios, abre ese usuario → «Crear cuenta web» y escribe el mismo correo para ligarlos.',
     ],
     ir: { path: '/usuarios', texto: 'Ir a Usuarios' },
   },
@@ -386,7 +386,7 @@ export const AYUDA = {
   },
   '/usuarios': {
     puntos: [
-      'Si alguien quiso entrar a una caja fuera de su horario, arriba aparece con el botón «Dar acceso»: le sirve una sola vez.',
+      'Si alguien quiso entrar a una caja fuera de su horario, arriba aparece con el botón «Dejarlo entrar»: le sirve una sola vez.',
       '«Nuevo usuario» da de alta a una persona: su nombre, su usuario y contraseña para la caja, su puesto y su sucursal o ruta.',
       'El botón de la cadena le crea su cuenta: correo y contraseña. Si es de una ruta, es la cuenta del teléfono del camión; si no, la de esta página.',
       'El PIN de los choferes se pone en Distribuidores.',

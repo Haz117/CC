@@ -349,3 +349,24 @@ export function limitesDe(puntos) {
   }
   return limites
 }
+
+/* ── Envíos de los teléfonos que la nube no pudo registrar: qué pasó y qué hacer ──── */
+const EXPLICACIONES_ENVIO = [
+  [/^No existe el producto/i, 'El teléfono vendió un producto que la nube no conoce: se borró, o se dio de alta en una caja que todavía no lo sube.', 'Revisa que la caja del almacén diga «Al día» y pulsa Reintentar.'],
+  [/^La (venta|jornada) .* todavía no llega/i, 'Llegó antes de tiempo: lo que va primero (la venta o la salida del camión) aún no sube del teléfono.', 'Se arregla solo: pulsa Reintentar en unos minutos.'],
+  [/^(No existe el vehículo|El vehículo no existe o está inactivo)/i, 'El camión con el que salió ya no está dado de alta o está desactivado.', 'Actívalo en Rutas › Vehículos y pulsa Reintentar.'],
+  [/^(No existe la persona|La persona no existe o está desactivada)/i, 'El chofer o encargado de ese envío está dado de baja o ya no existe.', 'Revísalo en Distribuidores y pulsa Reintentar.'],
+  [/^La presentación .* no es del producto/i, 'El teléfono tiene un catálogo viejo.', 'Pide al chofer que cierre y vuelva a abrir la app para actualizarlo, y pulsa Reintentar.'],
+  [/^La jornada .* es de otra ruta/i, 'El teléfono mandó datos de un camión de otra ruta.', 'Revisa en qué ruta está registrado ese teléfono.'],
+  [/^(Este teléfono|La ruta no está dada de alta)/i, 'El teléfono o la ruta está dado de baja o no registrado.', 'Revísalo en Rutas y pulsa Reintentar.'],
+  [/^(Falta|Cantidad inválida|La venta .* no trae productos|La merma necesita|El chequeo no trae)/i, 'El envío llegó incompleto desde el teléfono.', 'Avisa a quien mantiene la app de los choferes y pásale el detalle.'],
+]
+
+/** Traduce el error de un envío a { que, hacer }; si no se conoce, devuelve el texto tal cual. */
+export function explicarEnvio(error) {
+  const texto = String(error ?? '').trim()
+  for (const [patron, que, hacer] of EXPLICACIONES_ENVIO) {
+    if (patron.test(texto)) return { que, hacer, conocido: true }
+  }
+  return { que: texto || 'No se pudo registrar.', hacer: 'Pulsa Reintentar; si vuelve a fallar, avisa a quien mantiene la app.', conocido: false }
+}

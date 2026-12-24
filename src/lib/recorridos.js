@@ -96,8 +96,8 @@ export const RECORRIDOS = {
     id: 'distribuidores',
     pasos: [
       {
-        objetivo: { sel: 'main button', texto: 'Dar acceso' },
-        titulo: 'Dar acceso a la app',
+        objetivo: { sel: 'main button', texto: 'Agregar chofer o encargado' },
+        titulo: 'Agregar a alguien al camión',
         texto: 'Eliges a la persona, su papel (chofer, encargado o almacén) y su PIN de 4 dígitos. Con eso entra en el teléfono del camión.',
         toca: true,
       },

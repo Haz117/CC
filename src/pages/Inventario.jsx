@@ -175,7 +175,7 @@ export default function Inventario() {
   // Cada producto entra con la sucursal donde peor está, para que el almacén no tape a una tienda.
   const masBajos = useMemo(() => productos
     .filter(p => p.peor)
-    .map(p => ({ id: p.id, nombre: p.nombre, clave: p.clave, unidad: p.unidad, ...p.peor, pct: Math.round(p.peor.existencia / p.peor.minimo * 100) }))
+    .map(p => ({ id: p.id, nombre: p.nombre, corto: p.nombre.length > 11 ? p.nombre.slice(0, 10).trimEnd() + '…' : p.nombre, clave: p.clave, unidad: p.unidad, ...p.peor, pct: Math.round(p.peor.existencia / p.peor.minimo * 100) }))
     .sort((a, b) => a.pct - b.pct)
     .slice(0, 10), [productos])
 
@@ -278,7 +278,7 @@ export default function Inventario() {
               <ResponsiveContainer width="100%" height={148}>
                 <BarChart data={masBajos.map(p => ({ ...p, barra: Math.min(p.pct, 300) }))} maxBarSize={28} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                   <CartesianGrid vertical={false} stroke="#E8EBEF" />
-                  <XAxis dataKey="clave" tick={{ fontSize: 10, fill: '#627080' }} axisLine={false} tickLine={false} minTickGap={6} />
+                  <XAxis dataKey="corto" interval={typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches ? 0 : 'preserveStartEnd'} tick={{ fontSize: 10, fill: '#627080' }} axisLine={false} tickLine={false} minTickGap={6} />
                   <ReferenceLine y={100} stroke="#059669" strokeDasharray="5 3" label={{ value: 'Mínimo', position: 'insideBottomLeft', fontSize: 9, fill: '#047857', fontWeight: 700 }} />
                   <Tooltip
                     cursor={{ fill: '#FFF7ED' }}
@@ -328,7 +328,7 @@ export default function Inventario() {
               <span className="section-head-text"><strong>Reabastecimiento pendiente</strong></span>
               <span className="badge" style={{ background: 'rgba(201,122,109,.1)', color: '#8A4A42' }}>{ordenes.length} pedido{ordenes.length !== 1 ? 's' : ''}</span>
             </div>
-            <span className="hidden sm:inline text-xs" style={{ color: '#627080' }}>Los genera la base cuando un producto baja del mínimo</span>
+            <span className="hidden sm:inline text-xs" style={{ color: '#627080' }}>El sistema los genera solo cuando un producto baja de su mínimo</span>
           </div>
           {/* Móvil: un renglón por pedido (producto, sucursal y cantidad) en lugar de una tarjeta con etiquetas */}
           <ul className="sm:hidden lista-movil">

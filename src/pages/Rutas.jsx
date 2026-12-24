@@ -34,7 +34,7 @@ import {
   cancelarVentaRuta, listarPedidosSucursales,
   buscarVentaRuta,
 } from '../api/rutas'
-import { resumenJornadas, resumenChequeos, estadoChequeo, enRuta, sinCerrar, sinUbicacionReciente, limitesDe, etiquetaMetodo, textoDesglose, MINUTOS_SIN_UBICACION } from '../lib/calculos'
+import { resumenJornadas, resumenChequeos, estadoChequeo, enRuta, sinCerrar, sinUbicacionReciente, limitesDe, etiquetaMetodo, textoDesglose, MINUTOS_SIN_UBICACION, explicarEnvio } from '../lib/calculos'
 import { pesos, hora, horario, diaCorto, fechaHora, haceCuanto, plural, rangoCorto } from '../utils/fmt'
 import toast from '../utils/toast'
 
@@ -391,18 +391,25 @@ function EnviosConError() {
       </div>
       <AvisoError error={error} onReintentar={recargar} />
       <ul style={{ maxHeight: 260, overflowY: 'auto' }}>
-        {envios.map(e => (
-          <li key={e.id} className="flex items-center justify-between gap-3 px-5 py-2.5" style={{ borderTop: '1px solid #E8EBEF' }}>
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold" style={{ color: '#263442' }}>{TIPO_ENVIO[e.tipo] ?? e.tipo} · {e.sucursal?.nombre ?? '—'}</span>
-              <span className="block text-xs" style={{ color: '#8A4A42' }}>{e.error}</span>
-              <span className="block text-xs" style={{ color: '#627080' }}>Creado {fechaHora(e.creado_en)} · {plural(e.intentos, 'intento')}</span>
-            </span>
-            <button onClick={() => reintentar(e)} disabled={reintentando === e.id} className="action-btn flex-shrink-0" title="Reintentar" aria-label={`Reintentar ${TIPO_ENVIO[e.tipo] ?? e.tipo}`}>
-              <RotateCcw className={`w-4 h-4 ${reintentando === e.id ? 'animate-spin' : ''}`} />
-            </button>
-          </li>
-        ))}
+        {envios.map(e => {
+          const x = explicarEnvio(e.error)
+          return (
+            <li key={e.id} className="flex items-center justify-between gap-3 px-5 py-2.5" style={{ borderTop: '1px solid #E8EBEF' }}>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold" style={{ color: '#263442' }}>{TIPO_ENVIO[e.tipo] ?? e.tipo} · {e.sucursal?.nombre ?? '—'}</span>
+                <span className="block text-xs" style={{ color: '#8A4A42' }}>{x.que}</span>
+                <span className="block text-xs font-semibold" style={{ color: '#263442' }}>Qué hacer: {x.hacer}</span>
+                <span className="block text-xs" style={{ color: '#627080' }}>
+                  Creado {fechaHora(e.creado_en)} · {plural(e.intentos, 'intento')}{x.conocido ? <> · <span title="Detalle para soporte">detalle: {e.error}</span></> : null}
+                </span>
+              </span>
+              <button onClick={() => reintentar(e)} disabled={reintentando === e.id} className="btn-secondary flex-shrink-0 flex items-center gap-1.5" aria-label={`Reintentar ${TIPO_ENVIO[e.tipo] ?? e.tipo} de ${e.sucursal?.nombre ?? 'la ruta'}`}>
+                <RotateCcw className={`w-4 h-4 ${reintentando === e.id ? 'animate-spin' : ''}`} aria-hidden="true" />
+                {reintentando === e.id ? 'Reintentando…' : 'Reintentar'}
+              </button>
+            </li>
+          )
+        })}
       </ul>
     </div>
   )

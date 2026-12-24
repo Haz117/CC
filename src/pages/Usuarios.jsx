@@ -72,7 +72,7 @@ function DarAcceso({ usuario, esRuta, onClose, onListo }) {
   const alEnter = e => { if (e.key === 'Enter') { e.preventDefault(); guardar() } }
 
   return (
-    <Modal title={esRuta ? 'Cuenta del teléfono del camión' : 'Dar acceso al panel web'} subtitle={usuario.nombre} maxWidth="lg" onClose={onClose}>
+    <Modal title={esRuta ? 'Cuenta del teléfono del camión' : 'Cuenta para entrar al panel web'} subtitle={usuario.nombre} maxWidth="lg" onClose={onClose}>
       <div className="p-6 space-y-4">
         <p className="text-sm" style={{ color: '#627080' }}>
           {esRuta
@@ -217,8 +217,8 @@ function AccesosBloqueados({ usuarios, nombreSucursal }) {
                 </p>
               </div>
               <button type="button" className="btn-primary" onClick={() => dar(b)} disabled={dando === b.id}
-                aria-label={`Dar acceso a ${u?.nombre_completo ?? 'este empleado'}`}>
-                <LockOpen className="w-4 h-4" /> {dando === b.id ? 'Dando acceso…' : 'Dar acceso'}
+                aria-label={`Dejar entrar una vez a ${u?.nombre_completo ?? 'este empleado'}`}>
+                <LockOpen className="w-4 h-4" /> {dando === b.id ? 'Dejando entrar…' : 'Dejarlo entrar'}
               </button>
             </li>
           )
@@ -304,7 +304,7 @@ export default function Usuarios() {
         { icon: Users, label: 'Total usuarios', value: data.length,       sub: `en ${plural(new Set(data.map(u => u.sucursal_id)).size, 'sucursal', 'sucursales')}` },
         { icon: UserCheck, label: 'Activos', value: stats.activos,                                 sub: 'pueden operar' },
         { icon: Link2, label: 'Con acceso web', value: stats.vinculados,                              sub: `de ${stats.activos} activos` },
-        { icon: Unlink, label: 'Sin vincular', value: stats.sinVincular,                             sub: 'solo entran en la caja' },
+        { icon: Unlink, label: 'Sin cuenta web', value: stats.sinVincular,                           sub: 'solo entran en la caja' },
         { icon: UserX, label: 'Inactivos', value: stats.inactivos,   alert: stats.inactivos > 0, sub: 'dados de baja' },
       ]} />
 
@@ -327,7 +327,7 @@ export default function Usuarios() {
           <TituloTarjeta icon={Link2} titulo="Acceso a la app web" className="mb-0.5" />
           {[
             { label: 'Cuenta vinculada', count: stats.vinculados,  color: '#047857' },
-            { label: 'Sin vincular',     count: stats.sinVincular, color: '#8FA1B2' },
+            { label: 'Sin cuenta web',   count: stats.sinVincular, color: '#8FA1B2' },
           ].map(s => {
             const pct = stats.activos ? Math.round(s.count / stats.activos * 100) : 0
             return <FilaDesglose key={s.label} etiqueta={s.label} cuenta={plural(s.count, 'usuario')} derecha={`${pct}%`} pct={pct} color={s.color} />
@@ -437,14 +437,14 @@ export default function Usuarios() {
                     <td>
                       {u.vinculado
                         ? <span className="inline-flex items-center gap-1.5 text-sm" style={{ color: '#263442' }}><Link2 className="w-3.5 h-3.5" style={{ color: '#047857' }} aria-hidden="true" />Vinculada</span>
-                        : <span className="text-sm" style={{ color: '#627080' }}>Sin vincular</span>}
+                        : <span className="text-sm" style={{ color: '#627080' }}>Sin cuenta web</span>}
                     </td>
                     <td className="hidden lg:table-cell"><Estado label={u.activo ? 'Activo' : 'Inactivo'} color="red" normal={u.activo} /></td>
                     <td>
                       <div className="flex items-center justify-end gap-1">
                         <button className="action-btn" title="Ver" aria-label={`Ver a ${u.nombre}`} onClick={() => setSelectedUser(u)}><Eye className="w-4 h-4" /></button>
                         {u.activo && !u.vinculado && (
-                          <button className="action-btn" title="Dar acceso a la app web" aria-label={`Vincular cuenta de ${u.nombre}`} onClick={() => abrirVincular(u)}>
+                          <button className="action-btn" title="Crear cuenta web" aria-label={`Crear cuenta web de ${u.nombre}`} onClick={() => abrirVincular(u)}>
                             <Link2 className="w-4 h-4" />
                           </button>
                         )}
@@ -516,7 +516,7 @@ export default function Usuarios() {
               <button className="btn-secondary flex-1" onClick={() => setSelectedUser(null)}>Cerrar</button>
               {u.activo && !u.vinculado && (
                 <button className="btn-primary flex-1 flex items-center justify-center gap-2" onClick={() => abrirVincular(u)}>
-                  <Link2 className="w-4 h-4" /> Dar acceso web
+                  <Link2 className="w-4 h-4" /> Crear cuenta web
                 </button>
               )}
             </div>

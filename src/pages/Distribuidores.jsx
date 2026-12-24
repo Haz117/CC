@@ -77,7 +77,7 @@ function FormPersona({ persona, personal, rutas, onClose, onGuardado, onQuitar }
   }
 
   return (
-    <Modal title={nueva ? 'Dar acceso' : persona.usuario?.nombre_completo} subtitle={nueva ? undefined : persona.usuario?.usuario} onClose={onClose}>
+    <Modal title={nueva ? 'Agregar al personal de ruta' : persona.usuario?.nombre_completo} subtitle={nueva ? undefined : persona.usuario?.usuario} onClose={onClose}>
       <div className="p-6 space-y-4">
         {nueva && (
           <FormField label="Persona" required>
@@ -115,11 +115,11 @@ function FormPersona({ persona, personal, rutas, onClose, onGuardado, onQuitar }
         {/* En celular la tabla no trae columna de acciones: quitar el acceso también se hace desde aquí */}
         {!nueva && persona.activo && (
           <button type="button" onClick={() => onQuitar(persona)} className="text-sm font-semibold flex items-center gap-1.5" style={{ color: '#8A4A42', minHeight: 44 }}>
-            <UserX className="w-4 h-4" aria-hidden="true" /> Quitar acceso a la app de ruta
+            <UserX className="w-4 h-4" aria-hidden="true" /> Dar de baja del teléfono del camión
           </button>
         )}
       </div>
-      <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando || (nueva && !candidatos.length)} confirmLabel={guardando ? 'Guardando…' : nueva ? 'Dar acceso' : !persona.activo ? 'Devolver acceso' : 'Guardar'} />
+      <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando || (nueva && !candidatos.length)} confirmLabel={guardando ? 'Guardando…' : nueva ? 'Agregar' : !persona.activo ? 'Volver a dar de alta' : 'Guardar'} />
     </Modal>
   )
 }
@@ -165,7 +165,7 @@ export default function Distribuidores() {
     const st = porChofer.get(p.usuario_id)
     return {
       nombre: p.usuario?.nombre_completo ?? '', usuario: p.usuario?.usuario ?? '', papel: etiquetaRolRuta(p.rol_ruta),
-      ruta: nombreRuta(p.sucursal_id), acceso: p.activo ? 'Activo' : 'Sin acceso',
+      ruta: nombreRuta(p.sucursal_id), en_telefono: p.activo ? 'Activo' : 'Dado de baja',
       jornadas: st?.jornadas ?? 0, vendido: ((st?.vendido ?? 0) / 100).toFixed(2),
       merma: ((st?.merma ?? 0) / 100).toFixed(2), a_cargo: ((st?.aCargo ?? 0) / 100).toFixed(2),
     }
@@ -188,7 +188,7 @@ export default function Distribuidores() {
       <PageHeader title="Distribuidores">
         <EnVivo actualizando={personal.actualizando || jornadas.actualizando} error={error} />
         <button className="btn-primary" onClick={() => setEditando(null)} disabled={personal.datos === undefined}>
-          <Plus className="w-4 h-4" /> Dar acceso
+          <Plus className="w-4 h-4" /> Agregar chofer o encargado
         </button>
       </PageHeader>
 
@@ -239,7 +239,7 @@ export default function Distribuidores() {
                     <span className="flex items-center justify-between gap-3 mt-1">
                       <span className="text-xs truncate" style={{ color: '#627080' }}>
                         {[
-                          !p.activo && 'Sin acceso',
+                          !p.activo && 'Dado de baja',
                           stats?.enRuta && 'en ruta ahora',
                           esChofer && `${pesos(stats?.vendido ?? 0)} en ${plural(stats?.jornadas ?? 0, 'jornada')}`,
                           esChofer && stats?.aCargo > 0 && `a cargo ${pesos(stats.aCargo)}`,
@@ -262,7 +262,7 @@ export default function Distribuidores() {
                   <th className="hidden md:table-cell">Ruta</th>
                   <th>Vendido</th>
                   <th className="hidden md:table-cell">A cargo</th>
-                  <th>Acceso</th>
+                  <th>En el teléfono</th>
                   <th>Acciones</th>
                 </tr>
               </thead>
@@ -292,7 +292,7 @@ export default function Distribuidores() {
                           ? <span className="text-sm font-semibold" style={{ color: '#8A4A42' }}>{pesos(stats.aCargo)}</span>
                           : <span className="text-sm" style={{ color: '#627080' }}>—</span>}
                       </td>
-                      <td><Estado label={p.activo ? 'Con acceso' : 'Sin acceso'} color="gray" normal={p.activo} /></td>
+                      <td><Estado label={p.activo ? 'Puede entrar' : 'Dado de baja'} color="gray" normal={p.activo} /></td>
                       <td>
                         <div className="flex gap-1">
                           <button onClick={() => setEditando(p)} className="action-btn" title={p.activo ? 'Editar' : 'Devolver acceso'} aria-label={`Editar a ${p.usuario?.nombre_completo}`}>
