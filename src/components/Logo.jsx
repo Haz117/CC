@@ -5,7 +5,8 @@ const CUERPO = 'M222 130h68v34c0 18 12 30 26 44c22 22 34 44 34 74v128c0 22-18 40
 // Logo de Cremerías: el mismo dibujo que el ícono de la app (public/icon-*.png), para que la marca
 // se vea igual en el menú, la entrada, el arranque y el ticket. Como siempre va junto al nombre
 // escrito, es decorativo para el lector de pantalla.
-export default function Logo({ size = 48, redondeo = 22, className, style }) {
+// `animado`: la leche sube y se mece dentro de la botella (para el arranque).
+export default function Logo({ size = 48, redondeo = 22, className, style, animado = false }) {
   const id = useId().replace(/:/g, '')
   return (
     <svg width={size} height={size} viewBox="0 0 512 512" className={className} style={style} aria-hidden="true" focusable="false">
@@ -20,8 +21,10 @@ export default function Logo({ size = 48, redondeo = 22, className, style }) {
         <rect x="208" y="92" width="96" height="38" rx="13" fill="#FFF7ED" />
         <path d={CUERPO} fill={`url(#${id}v)`} />
         <g clipPath={`url(#${id}c)`}>
-          <path d="M150 304c30-16 70-16 106 0s76 16 106 0v170H150z" fill="#FED7AA" />
-          <path d="M150 304c30-16 70-16 106 0s76 16 106 0" fill="none" stroke="#FDBA74" strokeWidth="6" />
+          <g className={animado ? 'logo-leche' : undefined}>
+            <path d="M90 304c30-16 70-16 106 0s76 16 106 0s76 16 106 0s76 16 106 0v170H90z" fill="#FED7AA" className={animado ? 'logo-ola' : undefined} />
+            <path d="M90 304c30-16 70-16 106 0s76 16 106 0s76 16 106 0s76 16 106 0" fill="none" stroke="#FDBA74" strokeWidth="6" className={animado ? 'logo-ola' : undefined} />
+          </g>
           <rect x="184" y="238" width="16" height="150" rx="8" fill="#FFFFFF" opacity=".75" />
         </g>
       </g>

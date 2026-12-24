@@ -7,8 +7,9 @@ import Logo from './Logo'
 export default function SplashScreen() {
   return (
     <div className="splash-screen" role="status" aria-label="Cargando Cremerías Admin">
-      <Logo size={88} className="splash-logo" />
+      <Logo size={88} className="splash-logo" animado />
       <p className="splash-nombre">Cremerías</p>
+      <p className="splash-estado">Preparando tu panel<span className="splash-puntos" aria-hidden="true"><i /><i /><i /></span></p>
     </div>
   )
 }

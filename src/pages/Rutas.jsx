@@ -666,6 +666,12 @@ function FormRuta({ ruta, rutas, vehiculos, onClose, onGuardado }) {
     setError('')
   }
   const tiendaElegida = sucursales.find(s => s.id === form.sucursalId)
+  // Si se eligió una tienda antes de saber cuáles tienen cajas, y resulta que tiene, se cambia por una libre.
+  useEffect(() => {
+    if (convertir && form.sucursalId && !libres.some(s => s.id === form.sucursalId)) {
+      setForm(f => ({ ...f, sucursalId: libres[0]?.id ?? '' }))
+    }
+  }, [convertir, conCajas]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const guardar = async () => {
     if (convertir && !form.sucursalId) return setError('No hay tiendas sin cajas para convertir. Elige «Ruta nueva».')

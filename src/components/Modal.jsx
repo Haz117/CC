@@ -27,12 +27,16 @@ export default function Modal({
   useEffect(() => { cerrar.current = onClose })
   const sizes = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg' }
 
-  const confirmar = () => tarjeta.current?.querySelector('[data-confirmar]:not([disabled])')
+  // El nodo sale del evento (e.currentTarget) y no de la ref: un campo con autoFocus recibe el foco
+  // mientras React arma el modal, antes de que la ref esté puesta.
+  const confirmar = (nodo) => nodo?.querySelector('[data-confirmar]:not([disabled])')
   // Lo que el teclado del teléfono muestra en la tecla Enter: «Siguiente» o «Ir».
   const alEnfocar = (e) => {
     const el = e.target
     if (!el.matches?.(ESCRIBIBLE) || el.tagName === 'TEXTAREA' || el.hasAttribute('enterkeyhint')) return
-    const accion = accionEnter(camposDe(tarjeta.current), el, !!confirmar())
+    const nodo = e.currentTarget
+    if (!nodo) return
+    const accion = accionEnter(camposDe(nodo), el, !!confirmar(nodo))
     if (accion) el.setAttribute('enterkeyhint', accion.tipo === 'siguiente' ? 'next' : 'go')
   }
   // onKeyDown de React: corre después del de cada campo, así que si un campo ya usa Enter (un buscador,
@@ -42,8 +46,10 @@ export default function Modal({
     if (e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return
     const el = e.target
     if (!el.matches?.(ESCRIBIBLE) || el.tagName === 'TEXTAREA') return
-    const boton = confirmar()
-    const accion = accionEnter(camposDe(tarjeta.current), el, !!boton)
+    const nodo = e.currentTarget
+    if (!nodo) return
+    const boton = confirmar(nodo)
+    const accion = accionEnter(camposDe(nodo), el, !!boton)
     if (!accion) return
     e.preventDefault()
     if (accion.tipo === 'siguiente') accion.campo.focus()
