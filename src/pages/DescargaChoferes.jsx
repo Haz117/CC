@@ -16,6 +16,10 @@ import toast from '../utils/toast'
 
 export const RUTA_PUBLICA = '/descargas'
 const enlacePublico = () => `${window.location.origin}${RUTA_PUBLICA}`
+// En la computadora (localhost) la dirección de la página no sirve en un teléfono:
+// ahí el QR y el enlace llevan directo al APK, que está en internet.
+const esLocal = () => /^(localhost|127\.|192\.168\.|10\.|\[::1\])/.test(window.location.hostname)
+const enlaceParaTelefono = (app) => (esLocal() && app?.url && app.url !== '#' ? app.url : enlacePublico())
 const megas = (bytes) => (bytes ? `${(bytes / 1_000_000).toLocaleString('es-MX', { maximumFractionDigits: 1 })} MB` : null)
 
 const PASOS = [
@@ -70,8 +74,8 @@ function TarjetaApp({ consulta, Titulo = 'h2' }) {
           )}
         </div>
         <div className="flex flex-col items-center gap-1.5 flex-shrink-0">
-          <CodigoQR texto={enlacePublico()} />
-          <span className="text-xs" style={{ color: '#627080' }}>Escanéalo con el teléfono</span>
+          <CodigoQR texto={enlaceParaTelefono(app)} />
+          <span className="text-xs" style={{ color: '#627080' }}>{esLocal() && app ? 'Escanéalo: descarga la app directo' : 'Escanéalo con el teléfono'}</span>
         </div>
       </div>
 
@@ -156,12 +160,13 @@ function Publicar({ actual, onPublicada }) {
 /* ── Apartado del menú del administrador ── */
 export default function DescargaChoferes() {
   const consulta = useConsulta(obtenerAppChoferes)
+  const enlace = enlaceParaTelefono(consulta.datos)
   const copiar = async () => {
     try {
-      await navigator.clipboard.writeText(enlacePublico())
+      await navigator.clipboard.writeText(enlace)
       toast.success('Enlace copiado', 'Mándaselo a los choferes por WhatsApp')
     } catch {
-      toast.error('No se pudo copiar', enlacePublico())
+      toast.error('No se pudo copiar', enlace)
     }
   }
 
@@ -171,7 +176,9 @@ export default function DescargaChoferes() {
       <div className="card p-4 flex flex-wrap items-center gap-3" data-recorrido="enlace-publico">
         <ShieldCheck className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
         <span className="text-sm flex-1 min-w-0" style={{ color: '#627080' }}>
-          Página para los choferes, sin iniciar sesión: <strong style={{ color: '#263442', wordBreak: 'break-all' }}>{enlacePublico()}</strong>
+          {esLocal()
+            ? <>Estás en la copia de esta computadora: el enlace lleva directo al APK. Para los choferes usa la página publicada (tu panel en internet + <strong>/descargas</strong>).</>
+            : <>Página para los choferes, sin iniciar sesión: <strong style={{ color: '#263442', wordBreak: 'break-all' }}>{enlace}</strong></>}
         </span>
         <button className="action-btn" onClick={copiar} title="Copiar enlace" aria-label="Copiar enlace"><Copy className="w-4 h-4" /></button>
         <a className="action-btn" href={RUTA_PUBLICA} target="_blank" rel="noreferrer" title="Abrir la página" aria-label="Abrir la página pública"><ExternalLink className="w-4 h-4" /></a>
