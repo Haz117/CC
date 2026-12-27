@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AuthContext } from './contexto'
-import { supabase, supabaseConfigurado, errorConfiguracion, setRecordarSesion, sesionEnElEquipo } from '../lib/supabase'
+import { supabase, supabaseConfigurado, errorConfiguracion, setRecordarSesion, sesionEnElEquipo, olvidarSesion } from '../lib/supabase'
 import { cerrarCanales } from '../lib/tiempoReal'
 import { fijarDemo, esDemo, limpiarCache, demo } from '../api/fuente'
 import { olvidarEsteEquipo } from '../api/push'
@@ -28,6 +28,12 @@ const NO_ES_ADMIN = 'Sin acceso: la app web es solo para el administrador.'
 const demoDisponible = !supabaseConfigurado || import.meta.env.VITE_MODO_DEMO === 'true'
 
 class AccesoDenegado extends Error {}
+
+// Sin internet y con la sesión vencida, Auth insiste medio minuto en renovarla antes de contestar: no se le espera.
+const conLimite = (promesa, ms = 4000) => Promise.race([
+  promesa.catch(error => ({ error })),
+  new Promise(listo => setTimeout(() => listo({ error: new Error('Tardó demasiado') }), ms)),
+])
 
 function mensajeAuth(error) {
   const texto = error?.message || ''
@@ -62,6 +68,7 @@ export default function AuthProvider({ children }) {
   const enCurso = useRef(null)
   const entrarRef = useRef(null)
   const porValidar = useRef(false) // se entró con lo guardado: falta confirmarlo con la nube
+  const cerrada = useRef(false) // la persona cerró su sesión: nada que venga en camino la vuelve a abrir
 
   const salir = useCallback(() => {
     cuenta.current = null
@@ -77,11 +84,13 @@ export default function AuthProvider({ children }) {
 
   // Valida la sesión contra mi_perfil(). Si la cuenta no puede entrar, cierra la sesión.
   const entrar = useCallback((sesion) => {
+    if (cerrada.current) return Promise.resolve()
     if (enCurso.current?.id === sesion.user.id) return enCurso.current.promesa
 
     const promesa = (async () => {
       try {
         const nuevo = { ...(await consultarPerfil()), correo: sesion.user.email }
+        if (cerrada.current) return
         if (cuenta.current !== sesion.user.id) limpiarCache()
         cuenta.current = sesion.user.id
         porValidar.current = false
@@ -92,6 +101,7 @@ export default function AuthProvider({ children }) {
         setAviso(null)
         setEstado('dentro')
       } catch (error) {
+        if (cerrada.current) return
         if (error instanceof AccesoDenegado) {
           setAviso(error.message)
           await supabase.auth.signOut()
@@ -123,6 +133,7 @@ export default function AuthProvider({ children }) {
   // Sin señal y con la sesión vencida (dura 1 hora): se entra con el último perfil validado y las copias del
   // equipo. Al volver la señal se renueva y se valida; si ya no vale, se cierra.
   const entrarConLoGuardado = useCallback(() => {
+    if (cerrada.current) return false
     const sesion = sesionEnElEquipo()
     const conocido = sesion && perfilGuardado(sesion.user.id)
     if (!conocido) return false
@@ -154,7 +165,9 @@ export default function AuthProvider({ children }) {
           if (!esDemo()) salir()
           return
         }
-        if (evento === 'PASSWORD_RECOVERY') setRecuperando(true)
+        if (evento === 'PASSWORD_RECOVERY') { cerrada.current = false; setRecuperando(true) }
+        // Se cerró la sesión mientras se estaba renovando: la renovada también se quita
+        if (cerrada.current) { if (sesion) olvidarSesion(); return }
         if (!sesion) {
           if (evento !== 'INITIAL_SESSION') return
           if (cuenta.current === null && !entrarConLoGuardado()) setEstado('fuera')
@@ -169,6 +182,7 @@ export default function AuthProvider({ children }) {
 
   const iniciarSesion = useCallback(async (correo, contrasena, recordar) => {
     setRecordarSesion(recordar)
+    cerrada.current = false
     const { data, error } = await supabase.auth.signInWithPassword({ email: correo, password: contrasena })
     if (error) throw new Error(mensajeAuth(error))
     if (cuenta.current !== data.user.id) await entrar(data.session)
@@ -182,9 +196,11 @@ export default function AuthProvider({ children }) {
     }
     // Este equipo deja de recibir los avisos push de quien sale (puede ser una computadora compartida)
     await olvidarEsteEquipo()
-    const { error } = await supabase.auth.signOut()
+    cerrada.current = true
+    const { error } = await conLimite(supabase.auth.signOut())
     // Sin internet no se puede avisar al servidor: se cierra al menos en este dispositivo.
-    if (error) await supabase.auth.signOut({ scope: 'local' })
+    if (error) olvidarSesion()
+    salir()
   }, [salir])
 
   const recuperarContrasena = useCallback(async (correo) => {

@@ -59,9 +59,9 @@ export default function ReporteCredito({ filtro, nombreSucursal, nombreCorto }) 
             {saldos.map(s => (
               <tr key={s.sucursal_id}>
                 <td className="font-semibold" style={{ color: '#20242A' }}>{nombreSucursal(s.sucursal_id)}</td>
-                <td className="font-bold" style={{ color: s.saldo_centavos > 0 ? '#8A5100' : '#59636F' }}>{pesos(s.saldo_centavos)}</td>
+                <td className="font-bold" style={{ color: s.saldo_centavos > 0 ? '#8A5100' : '#59636F' }}>{pesos(Math.abs(s.saldo_centavos))}</td>
                 <td>
-                  <Estado label={s.saldo_centavos > 0 ? 'Con adeudo' : 'Al corriente'} color="amber" normal={s.saldo_centavos <= 0} />
+                  <Estado label={s.saldo_centavos > 0 ? 'Con adeudo' : s.saldo_centavos < 0 ? 'A su favor' : 'Al corriente'} color="amber" normal={s.saldo_centavos <= 0} />
                 </td>
               </tr>
             ))}

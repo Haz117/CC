@@ -3,7 +3,7 @@ import { AlertTriangle, Info, PackageSearch, XCircle, ClipboardX, CloudOff, Sign
 import { useConsulta } from './useConsulta'
 import { useAuth } from '../auth/contexto'
 import { contarAvisos } from '../api/sistema'
-import { inicioDelDia } from '../utils/fmt'
+import { inicioDelDia, diaLocal, diaCorto } from '../utils/fmt'
 
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
 
@@ -11,7 +11,7 @@ const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
 // así que se actualizan solos cuando una caja sube una venta, un corte o un pedido.
 export function useAvisos() {
   const { perfil } = useAuth()
-  const { datos, recargar } = useConsulta(
+  const { datos, copiaDe, recargar } = useConsulta(
     () => contarAvisos({ hoy: inicioDelDia().toISOString() }),
     [perfil.id],
     { enVivo: ['ventas', 'turnos_caja', 'ordenes_reabastecimiento', 'ruta_envios'] },
@@ -24,11 +24,14 @@ export function useAvisos() {
 
   return useMemo(() => {
     const c = datos ?? {}
+    // Sin señal se ven los conteos de la última vez: si son de otro día, no se puede decir «hoy» ni «ahora».
+    const viejo = copiaDe && diaLocal(copiaDe) !== diaLocal() ? `el ${diaCorto(copiaDe)}` : null
+    const cuando = viejo ?? 'hoy'
     const rojosRuta = (c.chequeosCriticos || 0) + (c.enviosConError || 0) + (c.sinSenal || 0)
     const lista = [
       c.chequeosCriticos > 0 && {
         id: 'chequeos', tipo: 'error', Icon: ClipboardX, path: '/rutas',
-        texto: `${plural(c.chequeosCriticos, 'camión salió', 'camiones salieron')} hoy con una falla crítica en el chequeo`,
+        texto: `${plural(c.chequeosCriticos, 'camión salió', 'camiones salieron')} ${cuando} con una falla crítica en el chequeo`,
       },
       c.sinSenal > 0 && {
         id: 'sin-senal', tipo: 'error', Icon: SignalZero, path: '/rutas',
@@ -48,15 +51,15 @@ export function useAvisos() {
       },
       c.cortesConDiferencia > 0 && {
         id: 'cortes', tipo: 'error', Icon: AlertTriangle, path: '/cajas',
-        texto: `${plural(c.cortesConDiferencia, 'corte de caja de hoy cerró', 'cortes de caja de hoy cerraron')} con diferencia`,
+        texto: `${plural(c.cortesConDiferencia, 'corte de caja cerró', 'cortes de caja cerraron')} ${cuando} con diferencia`,
       },
       c.canceladasHoy > 0 && {
         id: 'canceladas', tipo: 'aviso', Icon: XCircle, path: '/ventas',
-        texto: `${plural(c.canceladasHoy, 'venta cancelada', 'ventas canceladas')} hoy`,
+        texto: `${plural(c.canceladasHoy, 'venta cancelada', 'ventas canceladas')} ${cuando}`,
       },
       c.cajasAbiertas > 0 && {
         id: 'cajas', tipo: 'info', Icon: Info, path: '/cajas',
-        texto: `${plural(c.cajasAbiertas, 'caja abierta', 'cajas abiertas')} en este momento`,
+        texto: `${plural(c.cajasAbiertas, 'caja abierta', 'cajas abiertas')} ${viejo ?? 'en este momento'}`,
       },
     ].filter(Boolean)
 
@@ -70,5 +73,5 @@ export function useAvisos() {
         '/rutas':      rojosRuta > 0 ? { n: rojosRuta, rojo: true } : null,
       },
     }
-  }, [datos])
+  }, [datos, copiaDe])
 }

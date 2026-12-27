@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { escucharTabla } from '../lib/tiempoReal'
 import { esDemo } from '../api/fuente'
-import { marcarSincronizado, marcarCopia } from '../lib/sincronizacion'
+import { marcarSincronizado, marcarCopia, marcarSinRespuesta } from '../lib/sincronizacion'
 import { llaveCopia, leerCopia, guardarCopia } from '../lib/copiaLocal'
 
 const ESPERA_EN_VIVO = 1500          // junta varios cambios seguidos en una sola recarga
@@ -63,6 +63,7 @@ export function useConsulta(consultar, deps = [], { enVivo = [], activo = true }
       if (id === pedido.current) setEstado({ datos, error: null, cargando: false, actualizando: false, copiaDe: null, de })
     } catch (error) {
       if (id !== pedido.current) return
+      if (esFaltaDeRed(error)) marcarSinRespuesta()
       const guardada = esFaltaDeRed(error) ? await copia : null
       if (id !== pedido.current) return
       setEstado(e => {

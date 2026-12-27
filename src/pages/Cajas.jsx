@@ -23,14 +23,13 @@ import { usePersistedState } from '../hooks/usePersistedState'
 import { useConsulta } from '../hooks/useConsulta'
 import { usePeriodo } from '../hooks/usePeriodo'
 import { useSucursales } from '../hooks/useSucursales'
-import { listarTurnosAbiertos, listarCortes } from '../api/cajas'
+import { listarTurnosAbiertos, listarTodosLosCortes } from '../api/cajas'
 import { estadoCajas } from '../api/organizacion'
 import { movimientosDeTurno, signoMovimiento, diferenciasPorCajero, estadoCaja as estadoDe, MINUTOS_DESCONECTADA } from '../lib/calculos'
-import { pesos, fecha, hora, fechaHora, diaCorto, rangoCorto, horario, plural, sinAcentos, contiene } from '../utils/fmt'
+import { pesos, fecha, hora, fechaHora, diaCorto, rangoCorto, horario, plural, sinAcentos, contiene, deCuando } from '../utils/fmt'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
 
 const PER_PAGE = 8
-const MAX_CORTES = 200
 
 // Diferencia del corte = contado − esperado: negativa es faltante, positiva es sobrante.
 function diferenciaDe(centavos) {
@@ -154,14 +153,16 @@ function DetalleTurno({ turno, onClose }) {
 
 function ComputadorasCaja() {
   const consulta = useConsulta(estadoCajas, [])
+  // Sin señal se ve lo último que se supo: «En línea» de hace dos días no dice nada de ahora
+  const viejo = consulta.copiaDe && !consulta.actualizando
   useEffect(() => {
     const id = setInterval(() => consulta.recargar(), 60000)
     return () => clearInterval(id)
   }, [consulta.recargar]) // eslint-disable-line react-hooks/exhaustive-deps
   const lista = useMemo(() => (consulta.datos ?? [])
-    .map(c => ({ ...c, estado: estadoDe(c) }))
+    .map(c => ({ ...c, estado: viejo ? { orden: 9, texto: 'No se sabe', color: 'gray' } : estadoDe(c) }))
     .sort((a, b) => a.estado.orden - b.estado.orden || String(a.sucursal).localeCompare(String(b.sucursal), 'es')),
-  [consulta.datos])
+  [consulta.datos, viejo])
   if (consulta.cargando) return <SkeletonTableRows rows={3} />
   if (consulta.error || lista.length === 0) return null
   const problemas = lista.filter(c => c.estado.orden <= 1).length
@@ -172,7 +173,7 @@ function ComputadorasCaja() {
           <Monitor className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
           <span className="section-head-text"><strong>Computadoras de caja</strong></span>
           <span style={{ fontSize: '.75rem', color: problemas ? '#B42318' : '#59636F' }}>
-            {problemas ? `${plural(problemas, 'necesita', 'necesitan')} revisión` : 'todas bien'} · cada una avisa cada minuto
+            {viejo ? `sin conexión: es lo de ${deCuando(consulta.copiaDe)}` : `${problemas ? `${plural(problemas, 'necesita', 'necesitan')} revisión` : 'todas bien'} · cada una avisa cada minuto`}
           </span>
         </div>
       </div>
@@ -238,7 +239,7 @@ export default function Cajas() {
     { enVivo: ['turnos_caja'] },
   )
   const cortes = useConsulta(
-    () => listarCortes({ sucursalId: filtroSucursal, desde, hasta, porPagina: MAX_CORTES }),
+    () => listarTodosLosCortes({ sucursalId: filtroSucursal, desde, hasta }),
     [sucursalId, desde, hasta],
     { enVivo: ['turnos_caja'] },
   )
@@ -457,9 +458,9 @@ export default function Cajas() {
               </Interruptor>
             )}
           </div>
-          {totalCortes > MAX_CORTES && (
+          {cortes.datos?.truncado && (
             <p className="px-5 py-2 text-xs font-semibold" style={{ color: '#B45309', background: '#FFF1E5', borderBottom: '1px solid #E6DED6' }}>
-              El periodo tiene {totalCortes} cortes; se muestran los {MAX_CORTES} más recientes. Acorta el rango para verlos todos.
+              El periodo tiene {totalCortes} cortes y no caben todos: los totales son parciales. Acorta el rango.
             </p>
           )}
           {/* Móvil: un renglón por corte, igual que las cajas abiertas */}

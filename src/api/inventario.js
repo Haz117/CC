@@ -1,5 +1,7 @@
 import { supabase } from '../lib/supabase'
 import { esDemo, demo, filas, traerTodo } from './fuente'
+import { listarSucursales } from './organizacion'
+import { juntarMermas, MOTIVOS_DE_PERDIDA } from '../utils/mermas'
 
 // Catálogo con su categoría y sus presentaciones (granel, pieza, caja).
 // No se borra nada: en catálogos se filtra `activo = true` y `eliminado_en is null`.
@@ -35,7 +37,9 @@ export async function listarLimites({ sucursalId } = {}) {
     if (sucursalId) consulta = consulta.eq('sucursal_id', sucursalId)
     return consulta.order('producto_id').order('sucursal_id')
   })
-  return limites // esta tabla no tiene borrado lógico (ni `activo` ni `eliminado_en`)
+  // Una sucursal cerrada conserva sus mínimos: sin quitarlos, todo lo suyo salía «Crítico»
+  const abiertas = new Set((await listarSucursales()).filter(s => s.activo !== false).map(s => s.id))
+  return limites.filter(l => abiertas.has(l.sucursal_id)) // esta tabla no tiene borrado lógico (ni `activo` ni `eliminado_en`)
 }
 
 // Pedidos sugeridos que la base generó cuando un producto bajó del mínimo.
@@ -44,17 +48,23 @@ export async function listarOrdenesPendientes() {
   return filas(supabase.from('ordenes_reabastecimiento').select('*').eq('estado', 'PENDIENTE'))
 }
 
-// Producto perdido o dañado, con su costo. Regresa { filas, total }.
+// Producto perdido o dañado, con su costo: las mermas y los ajustes por caducado o dañado, como en la caja.
+// Regresa { filas, total }.
 export async function listarMermas({ sucursalId, desde, hasta } = {}) {
   if (esDemo()) return (await demo()).listarMermas({ sucursalId, desde, hasta, pagina: 0, porPagina: 100000 })
-  return traerTodo(opciones => {
-    let consulta = supabase.from('mermas')
-      .select('id, folio, fecha, cantidad, costo_centavos, motivo, sucursal_id, productos(nombre, unidad)', opciones)
+  const traer = (tabla, filtrar = c => c) => traerTodo(opciones => {
+    let consulta = filtrar(supabase.from(tabla)
+      .select('id, folio, fecha, cantidad, costo_centavos, motivo, sucursal_id, productos(nombre, unidad)', opciones))
     if (sucursalId) consulta = consulta.eq('sucursal_id', sucursalId)
     if (desde) consulta = consulta.gte('fecha', desde)
     if (hasta) consulta = consulta.lt('fecha', hasta)
     return consulta.order('fecha', { ascending: false }).order('id')
   })
+  const [mermas, ajustes] = await Promise.all([
+    traer('mermas'),
+    traer('ajustes_inventario', c => c.in('motivo', MOTIVOS_DE_PERDIDA)),
+  ])
+  return juntarMermas(mermas, ajustes)
 }
 
 // Promociones de hoy y las que vienen. La caja las guarda como un mayoreo que empieza desde la primera pieza (0.001).

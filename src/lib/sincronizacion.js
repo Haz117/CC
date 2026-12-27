@@ -3,10 +3,18 @@ import { useSyncExternalStore } from 'react'
 // Hora de la última consulta que llegó bien de la base y si el navegador tiene red.
 // La alimenta useConsulta; la leen el indicador de las pantallas y la tarjeta del menú.
 let ultima = null
+// Hay red, pero la nube no contestó la última vez: lo que se ve es de antes.
+let sinRespuesta = false
 const oyentes = new Set()
 
 export function marcarSincronizado() {
   ultima = Date.now()
+  sinRespuesta = false
+  oyentes.forEach(avisar => avisar())
+}
+
+export function marcarSinRespuesta() {
+  sinRespuesta = true
   oyentes.forEach(avisar => avisar())
 }
 
@@ -34,5 +42,6 @@ function suscribir(avisar) {
 export function useSincronizacion() {
   const desde = useSyncExternalStore(suscribir, () => ultima)
   const enLinea = useSyncExternalStore(suscribir, () => navigator.onLine)
-  return { desde, enLinea }
+  const nubeCaida = useSyncExternalStore(suscribir, () => sinRespuesta)
+  return { desde, enLinea, nubeCaida }
 }

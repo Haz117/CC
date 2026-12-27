@@ -16,7 +16,7 @@ import { listarOrdenesPendientes } from '../api/inventario'
 import { listarMetas, listarBloqueos, estadoCajas } from '../api/organizacion'
 import { listarJornadas, listarEnviosConError } from '../api/rutas'
 import { resumenVentas, ventasPorDia, ventasPorSucursal, esCancelada, resumenJornadas, paraRevisar } from '../lib/calculos'
-import { pesos, pesosCorto, pesosEje, plural, hora, fmtDec, inicioDelDia, inicioDelMes, sumarDias, diaLargo, mesNombre, diaLocal } from '../utils/fmt'
+import { pesos, pesosCorto, pesosEje, plural, hora, fmtDec, inicioDelDia, inicioDelMes, sumarDias, diaLargo, diaCorto, mesNombre, diaLocal } from '../utils/fmt'
 import Grafica from '../components/Grafica'
 
 const UN_DIA = 24 * 60 * 60 * 1000
@@ -99,7 +99,9 @@ export default function Dashboard() {
 
   const r = useMemo(() => {
     const filas = datos?.ventas.filas ?? []
-    const devs = datos?.devoluciones ?? []
+    // Si no cupieron todas las ventas, tampoco se restan las devoluciones de los días que faltan
+    const primera = datos?.ventas.truncado ? filas.reduce((min, v) => (!min || v.fecha < min ? v.fecha : min), null) : null
+    const devs = (datos?.devoluciones ?? []).filter(d => !primera || d.fecha >= primera)
     const inicioHoy = new Date(hoyISO)
     // Para comparar parejo: lo vendido ayer hasta esta misma hora
     const ayerISO  = sumarDias(inicioHoy, -1).toISOString()
@@ -118,6 +120,7 @@ export default function Dashboard() {
       .sort((a, b) => b.avance - a.avance)
 
     return {
+      desdeDia: primera,
       hoy: hoyR,
       delta: ayer.vendido ? Math.round((hoyR.vendido - ayer.vendido) / ayer.vendido * 100) : null,
       semana: ventasPorDia(filas, sumarDias(inicioHoy, -6), inicioHoy, devs),
@@ -176,6 +179,7 @@ export default function Dashboard() {
           <p className="panel-hero-metric-sub">
             {sinDatos
               ? ' '
+              : r.desdeDia ? `solo desde el ${diaCorto(r.desdeDia)}: son demasiadas ventas`
               : r.mesMeta
                 ? `meta ${pesosCorto(r.mesMeta)} · ${Math.round(r.mesVendido / r.mesMeta * 100)}%`
                 : 'sin meta este mes'}

@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  pesos, pesosCorto, cantidad, iniciales, diaLocal, inicioDelDia, sumarDias, rangoISO, rangoPreset, rangoCorto, haceCuanto, diaCorto, pesosEje, plural, horario, diaLargo, mesNombre, sinAcentos, contiene,
+  pesos, pesosCorto, cantidad, iniciales, diaLocal, inicioDelDia, sumarDias, rangoISO, rangoPreset, rangoCorto, haceCuanto, deCuando, diaCorto, pesosEje, plural, horario, diaLargo, mesNombre, sinAcentos, contiene,
 } from '../src/utils/fmt.js'
 
 test('pesos: la base guarda centavos enteros', () => {
@@ -64,6 +64,14 @@ test('haceCuanto: justo ahora, minutos y, pasada una hora, la hora', () => {
   assert.equal(haceCuanto(t, t + 50_000), 'hace 1 min')
   assert.equal(haceCuanto(t, t + 12 * 60_000), 'hace 12 min')
   assert.equal(haceCuanto(t, t + 2 * 3600_000), 'a las 13:05')
+  assert.equal(haceCuanto(t, t + 24 * 3600_000), 'ayer a las 13:05')
+})
+
+test('deCuando: dice el día si no es de hoy', () => {
+  const t = new Date(2026, 11, 27, 12, 8).getTime()
+  assert.equal(deCuando(t, t + 3600_000), 'las 12:08')
+  assert.equal(deCuando(t, new Date(2026, 11, 28, 7).getTime()), 'ayer a las 12:08')
+  assert.equal(deCuando(t, new Date(2026, 11, 29, 9).getTime()), 'el 27 dic a las 12:08')
 })
 
 test('diaLocal e inicioDelDia usan la hora local, no UTC', () => {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { RefreshCw, CloudCheck, CloudAlert, WifiOff } from 'lucide-react'
 import { useSincronizacion } from '../lib/sincronizacion'
-import { haceCuanto, hora } from '../utils/fmt'
+import { haceCuanto, deCuando } from '../utils/fmt'
 
 // Cuándo llegaron los últimos datos de la base, dicho en palabras ("Actualizado hace 2 min").
 // Como en la caja: si todo va bien basta la nube verde (el texto sale al pasar el mouse o con lector de
@@ -10,7 +10,7 @@ import { haceCuanto, hora } from '../utils/fmt'
 // `error`: la consulta de esta pantalla falló. La hora de arriba es la de cualquier consulta que llegó bien,
 // así que con error decía "Actualizado justo ahora" aunque aquí no se hubiera cargado nada.
 export default function EnVivo({ actualizando = false, error = null }) {
-  const { desde, enLinea } = useSincronizacion()
+  const { desde, enLinea, nubeCaida } = useSincronizacion()
   const [ahora, setAhora] = useState(Date.now)
 
   useEffect(() => {
@@ -19,12 +19,13 @@ export default function EnVivo({ actualizando = false, error = null }) {
   }, [])
 
   const texto = !enLinea
-    ? (desde ? `Sin conexión · datos de las ${hora(desde)}` : 'Sin conexión')
+    ? (desde ? `Sin conexión · datos de ${deCuando(desde, ahora)}` : 'Sin conexión')
     : actualizando ? 'Actualizando…'
+    : nubeCaida ? (desde ? `La nube no responde · datos de ${deCuando(desde, ahora)}` : 'La nube no responde · reintentar')
     : error ? 'No se pudo actualizar · reintentar'
     : !desde ? 'Actualizando…' : `Actualizado ${haceCuanto(desde, ahora)}`
-  const cargando = enLinea && (actualizando || (!error && !desde))
-  const falla = enLinea && error && !cargando
+  const cargando = enLinea && (actualizando || (!error && !desde && !nubeCaida))
+  const falla = enLinea && (error || nubeCaida) && !cargando
   const Icono = !enLinea ? WifiOff : cargando ? RefreshCw : falla ? CloudAlert : CloudCheck
 
   return (

@@ -59,12 +59,21 @@ export const diaLargo  = (d = new Date()) => {
   return t.charAt(0).toUpperCase() + t.slice(1)
 }
 
+// De cuándo es un dato guardado (ms): "las 12:08", "ayer a las 12:08" o "el 27 dic a las 12:08".
+// Solo la hora hacía pasar por de hoy lo de otro día.
+export const deCuando = (en, ahora = Date.now()) => {
+  const dia = diaLocal(en)
+  if (dia === diaLocal(ahora)) return `las ${hora(en)}`
+  return dia === diaLocal(sumarDias(ahora, -1)) ? `ayer a las ${hora(en)}` : `el ${diaCorto(en)} a las ${hora(en)}`
+}
+
 // Cuánto hace de un momento (ms), para "Actualizado justo ahora / hace 3 min / a las 13:05".
 export const haceCuanto = (desde, ahora = Date.now()) => {
   const segundos = Math.max(0, (ahora - desde) / 1000)
   if (segundos < 45) return 'justo ahora'
   const minutos = Math.max(1, Math.round(segundos / 60))
-  return minutos < 60 ? `hace ${minutos} min` : `a las ${hora(desde)}`
+  if (minutos < 60) return `hace ${minutos} min`
+  return diaLocal(desde) === diaLocal(ahora) ? `a las ${hora(desde)}` : deCuando(desde, ahora)
 }
 
 const dos = (n) => String(n).padStart(2, '0')

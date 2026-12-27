@@ -62,6 +62,11 @@ export const supabase = supabaseConfigurado
   ? createClient(url, key, { auth: { storage: almacenSesion } })
   : null
 
+// Quita la sesión de este equipo sin preguntarle a la nube (al salir sin internet).
+export function olvidarSesion() {
+  almacenSesion.removeItem(supabase.auth.storageKey)
+}
+
 // La sesión que sigue guardada en este equipo aunque ya haya vencido. Sin señal no se puede renovar, pero
 // supabase-js no la borra: solo la quita cuando la nube la rechaza.
 export function sesionEnElEquipo() {
