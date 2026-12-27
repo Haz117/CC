@@ -197,3 +197,11 @@ export async function reprocesarEnvio(id) {
   const [resultado] = await rpc('ruta_reprocesar', { p_envio_id: id })
   return resultado
 }
+
+// Cargas de gasolina de todos los camiones. Se anotan en la caja; en la base solo las lee el administrador.
+export async function listarCombustible() {
+  if (esDemo()) return (await demo()).listarCombustible()
+  return traerTodo(opciones => supabase.from('cargas_combustible')
+    .select('id, fecha, vehiculo_id, vehiculo, kilometraje, litros, importe_centavos, responsable', opciones)
+    .is('eliminado_en', null).order('fecha', { ascending: false }).order('id'))
+}

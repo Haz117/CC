@@ -37,15 +37,11 @@ body {
 /* ═══════════════════════════════════════════════════════
    ANIMATIONS
 ═══════════════════════════════════════════════════════ */
-@keyframes fadeInUp    { from { opacity:0; transform:translateY(18px) }  to { opacity:1; transform:none } }
 @keyframes fadeIn      { from { opacity:0 }                              to { opacity:1 } }
-@keyframes fadeInDown  { from { opacity:0; transform:translateY(-12px) } to { opacity:1; transform:none } }
-@keyframes slideInLeft { from { opacity:0; transform:translateX(-16px) } to { opacity:1; transform:none } }
 @keyframes scaleIn     { from { opacity:0; transform:scale(.94) }        to { opacity:1; transform:scale(1) } }
 @keyframes shimmer     { 0%,100%{background-position:200% 0} 50%{background-position:0% 0} }
 @keyframes spin        { to { transform:rotate(360deg) } }
 @keyframes toast-progress { from{width:100%} to{width:0%} }
-@keyframes breathe     { 0%,100%{transform:scale(1)} 50%{transform:scale(1.04)} }
 @keyframes shake       { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-5px)} 40%{transform:translateX(5px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
 
 /* ── Splash screen ── */
@@ -53,20 +49,8 @@ body {
 /* ── New: dramatic page reveal ── */
 /* Termina en `transform: none`: un transform que se queda puesto hace que los elementos
    position:fixed de la página (modales) se midan contra ella y no contra la ventana. */
-@keyframes pageReveal {
-  from { opacity:0; transform:translateY(28px) scale(.983) }
-  to   { opacity:1; transform:none }
-}
 /* ── New: red dot pulse ── */
-@keyframes redDotPulse {
-  0%,100% { opacity:1; transform:scale(1); box-shadow:0 0 0 0 rgba(180,35,24,.55) }
-  50%     { opacity:.85; transform:scale(.88); box-shadow:0 0 0 6px rgba(180,35,24,0) }
-}
 /* ── New: red badge ring ── */
-@keyframes redBadgeRing {
-  0%,100% { box-shadow:0 0 0 0 rgba(180,35,24,.55) }
-  50%     { box-shadow:0 0 0 5px rgba(180,35,24,0) }
-}
 /* ── New: badge pop-in ── */
 @keyframes badgePop {
   0%   { transform:scale(0) rotate(-12deg) }
@@ -77,12 +61,9 @@ body {
 /* Las tarjetas aparecen con un fundido corto, todas a la vez (sin entrar escalonadas) */
 .animate-fade-in-up   { animation: fadeIn .2s ease-out both; animation-delay: 0s !important }
 .animate-fade-in      { animation: fadeIn .3s ease-out both }
-.animate-slide-left   { animation: none }
 .animate-scale-in     { animation: scaleIn .25s ease-out both }
 .animate-spin         { animation: spin 1s linear infinite }
-.animate-breathe      { animation: breathe 3s ease-in-out infinite }
 .animate-badge-pop    { animation: badgePop .35s cubic-bezier(.34,1.56,.64,1) both }
-.red-badge-pulse      { animation: redBadgeRing 2s ease-out infinite; will-change: box-shadow }
 .red-dot              { width:8px; height:8px; border-radius:50%; background:#B42318; display:inline-block; flex-shrink:0 }
 
 /* Skip-nav link — visually hidden, appears on keyboard focus */
@@ -127,7 +108,6 @@ body {
    GRADIENT TEXT
 ═══════════════════════════════════════════════════════ */
 
-
 /* ── Soft color buttons (inline card actions) ── */
 .btn-soft-blue {
   color:#B45309; background:#FFF1E5;
@@ -136,21 +116,6 @@ body {
 }
 /* Al pasar el ratón el fondo se oscurece y la letra también, para no bajar de 4.5:1 */
 .btn-soft-blue:hover { background:#FFE0C7; color:#9C4708 }
-
-.btn-soft-red {
-  color:#B42318; background:rgba(180,35,24,.1);
-  border:none; cursor:pointer; font-family:inherit;
-  transition:background .15s;
-}
-.btn-soft-red:hover { background:rgba(180,35,24,.22) }
-
-/* ── Dashed add card button ── */
-.btn-add-dashed {
-  border:2px dashed #CFC5BB; background:#fff; color:#59636F;
-  cursor:pointer; font-family:inherit;
-  transition:border-color .15s, background .15s, color .15s;
-}
-.btn-add-dashed:hover { border-color:#B45309; background:#FFF1E5; color:#B45309 }
 
 /* ═══════════════════════════════════════════════════════
    CARDS
@@ -297,8 +262,6 @@ button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(
   padding:2px 8px; border-radius:6px;
   font-size:.72rem; font-weight:600;
 }
-.tag-orange { background:#FFF1E5; color:#B45309 }
-.tag-gray   { background:#EEF0F3; color:#59636F }
 
 /* ═══════════════════════════════════════════════════════
    MODAL
@@ -335,7 +298,6 @@ button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(
   .modal-overlay { align-items:flex-end }
 }
 
-
 /* ═══════════════════════════════════════════════════════
    EMPTY STATE
 ═══════════════════════════════════════════════════════ */
@@ -363,7 +325,6 @@ button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(
 .progress-fill-red    { background:#B42318 }
 .progress-fill-amber  { background:#8A5100 }
 
-
 /* ═══════════════════════════════════════════════════════
    CARD SECTION HEADER
 ═══════════════════════════════════════════════════════ */
@@ -376,60 +337,8 @@ button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(
 .section-sub   { font-size:.7rem; color:#59636F; margin-top:2px; font-weight:500 }
 
 /* ═══════════════════════════════════════════════════════
-   HERO PATTERN OVERLAY
-═══════════════════════════════════════════════════════ */
-.hero-dots {
-  background-image: radial-gradient(circle, rgba(255,255,255,.22) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
-/* ═══════════════════════════════════════════════════════
-   PAGE HERO (consistent across all pages)
-═══════════════════════════════════════════════════════ */
-.page-hero {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(135deg, #843C06 0%, #8A5100 30%, #B45309 58%, #B45309 80%, #B45309 100%);
-  border-radius: 20px;
-  padding: 28px 32px;
-  margin-bottom: 20px;
-  color: #fff;
-  box-shadow: 0 12px 40px rgba(180,83,9,.32), 0 3px 10px rgba(0,0,0,.12);
-  animation: pageReveal .48s cubic-bezier(.16,1,.3,1) both;
-}
-/* Highlight luminoso en el borde superior */
-.page-hero::before {
-  content: '';
-  position: absolute; top: 0; left: 0; right: 0; height: 1px;
-  background: linear-gradient(to right, transparent, rgba(255,255,255,.35), transparent);
-  pointer-events: none;
-}
-/* Patrón de puntos y overlay lateral */
-.page-hero::after {
-  content: '';
-  position: absolute; inset: 0;
-  background-image: radial-gradient(circle, rgba(255,255,255,.13) 1px, transparent 1px);
-  background-size: 24px 24px;
-  pointer-events: none;
-  mask-image: linear-gradient(to bottom, rgba(0,0,0,.5) 0%, rgba(0,0,0,.15) 100%);
-}
-.page-hero-title {
-  font-size: 1.625rem; font-weight: 700; letter-spacing: -.02em;
-  line-height: 1.1; color: #fff; position: relative; z-index: 1;
-}
-.page-hero-sub {
-  font-size: .8rem; font-weight: 500; color: rgba(255,255,255,.75);
-  margin-top: 4px; position: relative; z-index: 1;
-}
-.page-hero-actions {
-  position: relative; z-index: 1;
-  display: flex; align-items: center; gap: 10px; flex-shrink: 0;
-  flex-wrap: wrap;
-}
-
-/* ═══════════════════════════════════════════════════════
    CARD ACCENT
 ═══════════════════════════════════════════════════════ */
-.card-accent-blue   { border-top: 3px solid #B45309 !important }
 .card-accent-red    { border-top: 3px solid #B42318 !important }
 .card-accent-amber  { border-top: 3px solid #8A5100 !important }
 
@@ -496,25 +405,9 @@ button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(
 .action-btn.danger:hover { background: rgba(180,35,24,.1); color: #B42318 }
 
 /* ═══════════════════════════════════════════════════════
-   FILTER BAR
-═══════════════════════════════════════════════════════ */
-.filter-bar {
-  display: flex; align-items: center; gap: 8px;
-  overflow-x: auto; padding-bottom: 2px;
-  scrollbar-width: none;
-}
-.filter-bar::-webkit-scrollbar { display: none }
-
-/* ═══════════════════════════════════════════════════════
    RESPONSIVE HELPERS
 ═══════════════════════════════════════════════════════ */
-@media (max-width: 1024px) {
-  .page-hero { padding: 22px 24px }
-}
 @media (max-width: 768px) {
-  .page-hero { padding: 18px 18px; border-radius: 14px; margin-bottom: 14px }
-  .page-hero-title { font-size: 1.25rem }
-  .page-hero-sub { font-size: .75rem }
   .modal-card { border-radius: 18px 18px 0 0; margin-top: auto }
   .modal-overlay { align-items: flex-end }
   .card { border-radius: 14px }
@@ -522,15 +415,12 @@ button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(
   .table-modern tbody td { padding: 10px 12px }
 }
 @media (max-width: 640px) {
-  .page-hero-actions { gap: 8px }
   .btn-primary, .btn-secondary { padding: 9px 16px; font-size: .8125rem }
   .chip { padding: 6px 12px; font-size: .7rem }
   /* Table scroll hint */
   .table-scroll-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 }
 @media (max-width: 480px) {
-  .page-hero { padding: 14px 14px; border-radius: 12px }
-  .page-hero-title { font-size: 1.1rem }
   .card { border-radius: 12px }
   .modal-card { border-radius: 14px 14px 0 0 }
 }
@@ -565,12 +455,6 @@ button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(
   color: #fff;
   background: #B45309;
 }
-.acceso-logo-chip {
-  width: 46px; height: 46px; border-radius: 13px; flex-shrink: 0;
-  background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.24);
-  display: flex; align-items: center; justify-content: center; color: #fff;
-}
-.acceso-logo-chip-claro { background: #FFF1E5; border-color: #E6DED6; }
 .acceso-marca-centro { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
 .acceso-marca-logo { margin-bottom: 6px; border-radius: 22%; box-shadow: 0 12px 34px rgba(67,30,3,.3); }
 .acceso-marca-nombre { font-weight: 700; font-size: 1.75rem; letter-spacing: -.01em; line-height: 1.1; }
@@ -616,7 +500,6 @@ button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(
 @media (prefers-reduced-motion: reduce) {
   .splash-logo, .splash-puntos i { animation: none }
 }
-
 
 /* ── Header interactive elements ── */
 .header-icon-btn {
@@ -718,7 +601,6 @@ button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(
    ROUND F — PREMIUM UX/UI
 ═══════════════════════════════════════════════════════ */
 
-
 /* ── Table row hover ── */
 .table-modern tbody tr:hover td {
   background: rgba(32,36,42,.025) !important;
@@ -755,7 +637,6 @@ button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(
 
 /* ── chip.active depth ── */
 
-
 /* ── input pre-focus hover state ── */
 .input-field:hover:not(:focus) {
   border-color: #FFE0C7;
@@ -766,11 +647,8 @@ button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(
   background: #FFFFFF;
 }
 
-
-
 /* ── btn-primary active press ── */
 .btn-primary:active { background: #843C06 }
-
 
 /* ── kbd shortcut styling ── */
 kbd {
@@ -781,16 +659,11 @@ kbd {
   border-radius: 5px; letter-spacing: .02em;
 }
 
-
 /* ═══════════════════════════════════════════════════════
    ROUND G — PREMIUM DETAILS
 ═══════════════════════════════════════════════════════ */
 
 /* ── ConfirmDialog icon ring ── */
-@keyframes confirmRing {
-  0%,100% { opacity: .55; transform: scale(1) }
-  50%     { opacity: .15; transform: scale(1.18) }
-}
 /* El anillo de la ventana de confirmación queda quieto: nada late en la app */
 .confirm-icon-ring { animation: none }
 
@@ -804,16 +677,6 @@ kbd {
   animation: scaleIn .16s ease-out both !important;
 }
 
-/* ── page hero stat pill in hero-actions ── */
-.hero-badge-live {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 4px 10px; border-radius: 99px;
-  font-size: .68rem; font-weight: 700;
-  background: rgba(21,128,61,.18);
-  color: rgba(255,255,255,.9);
-  border: 1px solid rgba(21,128,61,.35);
-}
-
 /* ── Hero del panel (claro, a juego con los encabezados) ── */
 .panel-hero {
   background: #fff; border-radius: 18px; padding: 22px 26px;
@@ -821,7 +684,6 @@ kbd {
   box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
   animation: fadeIn .4s ease-out both;
 }
-.panel-hero-crumb { font-size: 0.8125rem; font-weight: 500; color: #59636F; margin-bottom: 4px; }
 .panel-hero-title { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 700; letter-spacing: -.02em; line-height: 1; color: #20242A; }
 .panel-hero-sub { font-size: 0.875rem; color: #59636F; margin-top: 8px; }
 .panel-hero-tags { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
@@ -945,7 +807,6 @@ input[type="checkbox"], input[type="radio"] {
   font-size: .68rem; color: #59636F; font-weight: 500;
 }
 
-
 /* ── Table footer / total row ── */
 .table-foot-row {
   display: flex; align-items: center; justify-content: space-between;
@@ -963,10 +824,6 @@ input[type="checkbox"], input[type="radio"] {
 
 /* ── Card: white with top highlight (merged into base .card rule above) ── */
 
-/* ── Premium filter inputs with icon slot ── */
-.filter-group {
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-}
 /* ── Rango de fechas con atajos (FiltroPeriodo) ── */
 .filtro-periodo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
 
@@ -1038,11 +895,6 @@ input[type="checkbox"], input[type="radio"] {
 /* ── Filtros de la pantalla: van arriba, sobre todo lo que cambian ── */
 .barra-filtros { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
 .barra-filtros-busqueda { flex: 1 1 260px; min-width: 220px }
-
-/* ── Título de una sección suelta (sin tarjeta) ── */
-.titulo-seccion { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 14px }
-.titulo-seccion h2 { display: flex; align-items: center; gap: 8px; font-size: 1.0625rem; font-weight: 700; color: #20242A; letter-spacing: -.01em }
-.titulo-seccion p { font-size: .8125rem; color: #59636F }
 
 /* ── Panel que se abre desde un filtro: flota en escritorio, hoja desde abajo en móvil ── */
 @keyframes flotanteEntra { from { opacity: 0; transform: translateY(-4px) scale(.98) } to { opacity: 1; transform: none } }
@@ -1213,8 +1065,6 @@ input[type="checkbox"], input[type="radio"] {
     gap: 8px;
   }
 
-  /* Filter group: cada filtro en su renglón y a todo el ancho, para que ninguno quede fuera de la pantalla */
-  .filter-group,
   .filtro-periodo {
     flex-direction: column;
     align-items: stretch;
@@ -1265,7 +1115,6 @@ input[type="checkbox"], input[type="radio"] {
 /* ── Tablet ajustes (640px – 1024px) ── */
 @media (max-width: 1024px) and (min-width: 641px) {
   .data-toolbar-row { flex-wrap: wrap; gap: 8px }
-  .filter-group { flex-wrap: wrap }
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -1283,8 +1132,6 @@ input[type="checkbox"], input[type="radio"] {
   .dashboard-grid { grid-template-columns: 1fr; }
 }
 
-
-
 /* ═══════════════════════════════════════════════════════
    ROUND AI — Layout fitting fixes
 ═══════════════════════════════════════════════════════ */
@@ -1297,7 +1144,6 @@ input[type="checkbox"], input[type="radio"] {
   z-index: 1;
   flex-shrink: 0;
 }
-
 
 /* ── KpiBar: responsive grid — wraps to 2 rows on narrow screens ── */
 .kpi-bar {
@@ -1350,7 +1196,6 @@ input[type="checkbox"], input[type="radio"] {
   .kpi-cell:last-child:nth-child(odd) { grid-column: 1 / -1 }
 }
 
-
 /* ── Modal: flex-column + max-height so content never overflows viewport ── */
 /* overflow:clip keeps border-radius clipping without creating a scroll container
    (overflow:hidden would confine position:sticky to the card instead of modal-body) */
@@ -1389,7 +1234,6 @@ input[type="checkbox"], input[type="radio"] {
 /* ── data-toolbar-row children: inputs fill available space ── */
 @media (max-width: 640px) {
   .data-toolbar-row > * { width: 100%; }
-  .data-toolbar-row .filter-bar { overflow-x: auto; }
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -1463,7 +1307,6 @@ nav[aria-label="Navegación principal"] {
 ═══════════════════════════════════════════════════════ */
 
 /* Button ripple / press feedback */
-
 
 /* Icon buttons: subtle scale on press */
 .header-icon-btn:active,
@@ -1602,10 +1445,6 @@ nav[aria-label="Navegación principal"] {
 }
 
 /* ── Horizontal scroll containers: momentum + scroll hint ── */
-.filter-bar, .filter-group {
-  -webkit-overflow-scrolling: touch;
-  scroll-snap-type: x proximity;
-}
 
 /* ── Modals: prevent rubber-band scroll on iOS ── */
 .modal-body {
@@ -1613,10 +1452,6 @@ nav[aria-label="Navegación principal"] {
 }
 
 /* ── Page hero: compact title on very small screens ── */
-@media (max-width: 380px) {
-  .page-hero { padding: 12px 12px; }
-  .page-hero-title { font-size: 1rem; }
-}
 
 /* ── Content gap: tighter on mobile ── */
 @media (max-width: 640px) {

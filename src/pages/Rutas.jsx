@@ -1,11 +1,12 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Truck, Navigation, ShoppingCart, AlertTriangle, Eye, MapPin, ChevronRight, Plus, Edit, Receipt, Route, ClipboardCheck, RotateCcw, Camera, BookOpen, ArrowRight, Store, Ban, PackageCheck } from 'lucide-react'
+import { Truck, Navigation, ShoppingCart, AlertTriangle, Eye, MapPin, ChevronRight, Plus, Edit, Receipt, Route, ClipboardCheck, RotateCcw, Camera, BookOpen, ArrowRight, Store, Ban, PackageCheck, Fuel } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { MapContainer, TileLayer, Polyline, CircleMarker, Tooltip as Etiqueta, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import PageHeader from '../components/PageHeader'
 import EnVivo from '../components/EnVivo'
+import Gasolina from '../components/Gasolina'
 import KpiBar from '../components/KpiBar'
 import AvisoError from '../components/AvisoError'
 import FiltroPeriodo from '../components/FiltroPeriodo'
@@ -1187,6 +1188,7 @@ export default function Rutas() {
             { valor: 'rutas', texto: 'Rutas', icono: Route, cuenta: rutas.datos?.length },
             { valor: 'vehiculos', texto: 'Vehículos', icono: Truck, cuenta: vehiculos.datos?.length },
             { valor: 'chequeo', texto: 'Chequeo', icono: ClipboardCheck },
+            { valor: 'gasolina', texto: 'Gasolina', icono: Fuel },
           ]}
           value={vista}
           onChange={setVista}
@@ -1198,6 +1200,7 @@ export default function Rutas() {
         : vista === 'vehiculos' ? <Vehiculos consulta={vehiculos} />
         : vista === 'chequeo' ? <Chequeo />
         : vista === 'pedidos' ? <PedidosSucursales />
+        : vista === 'gasolina' ? <Gasolina />
         : <Jornadas rutas={rutas.datos ?? []} cargandoRutas={rutas.cargando || rutas.datos === undefined} />}
     </div>
   )

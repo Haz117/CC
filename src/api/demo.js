@@ -961,3 +961,24 @@ export async function listarNomina({ primerDia, ultimoDia, sucursalId } = {}) {
   }
   return { filas, total: filas.length, truncado: false }
 }
+
+/* ── Gasolina y promociones ──────────────────────────────── */
+export async function listarCombustible() {
+  await espera()
+  const filas = VEHICULOS.slice(0, 3).flatMap((v, i) => Array.from({ length: 8 }, (_, n) => ({
+    id: `gsl-${v.id}-${n}`, fecha: diaLocal(sumarDias(new Date(), -(n * 7 + i))), vehiculo_id: v.id, vehiculo: textoVehiculo(v),
+    kilometraje: v.kilometraje - n * (420 + i * 30), litros: 52 + i * 6, importe_centavos: 124800 + i * 14400, responsable: 'Raúl Mendoza',
+  })))
+  return { filas, total: filas.length, truncado: false }
+}
+
+export async function listarPromociones() {
+  await espera()
+  const dia = (n) => diaLocal(sumarDias(new Date(), n))
+  const promo = (id, nombre, resto) => ({ id, sucursal_id: null, tipo: 'DESCUENTO_PCT', descuento_pct: null, precio_centavos: null,
+    vigente_desde: dia(-2), vigente_hasta: dia(5), productos: { nombre }, presentaciones: null, ...resto })
+  return [
+    promo('promo-1', 'Queso Panela', { descuento_pct: 10 }),
+    promo('promo-2', 'Crema Ácida 1 L', { tipo: 'PRECIO_FIJO', precio_centavos: 3300, sucursal_id: 'suc-centro', presentaciones: { nombre: 'Pieza' } }),
+  ]
+}

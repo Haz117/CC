@@ -66,8 +66,8 @@ export const RECORRIDOS = {
     pasos: [
       {
         objetivo: 'main .page-header-acciones .segmentado',
-        titulo: 'Cinco partes',
-        texto: 'Jornadas: los camiones del día. Pedidos: lo que llevan a las sucursales. Rutas, Vehículos y Chequeo: lo que configuras una vez.',
+        titulo: 'Seis partes',
+        texto: 'Jornadas: los camiones del día. Pedidos: lo que llevan a las sucursales. Rutas, Vehículos y Chequeo: lo que configuras una vez. Gasolina: lo que gasta cada camión.',
       },
       {
         objetivo: 'main .filtro-periodo',

@@ -58,3 +58,12 @@ export async function listarMermas({ sucursalId, desde, hasta, pagina = 0, porPa
   if (error) throw aErrorDatos(error)
   return { filas: data ?? [], total: count ?? data?.length ?? 0 }
 }
+
+// Promociones de hoy y las que vienen. La caja las guarda como un mayoreo que empieza desde la primera pieza (0.001).
+export async function listarPromociones({ hoy }) {
+  if (esDemo()) return (await demo()).listarPromociones()
+  return filas(supabase.from('escalas_precio')
+    .select('id, sucursal_id, tipo, descuento_pct, precio_centavos, vigente_desde, vigente_hasta, productos(nombre), presentaciones(nombre)')
+    .is('eliminado_en', null).eq('activo', true).lte('cantidad_minima', 0.001)
+    .or(`vigente_hasta.is.null,vigente_hasta.gte.${hoy}`).order('vigente_hasta', { nullsFirst: false }).order('id'))
+}

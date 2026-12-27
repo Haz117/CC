@@ -514,3 +514,35 @@ export function paraRevisar({ bloqueos, cortes, cajas, envios } = {}) {
   }
   return lista
 }
+
+/* ── Gasolina de los camiones ────────────────────────────── */
+// Cada carga con sus km por litro: los kilómetros desde la carga anterior de ese camión entre los litros que se le
+// pusieron, igual que la caja. La más reciente primero; la primera de cada camión no tiene con qué medirse.
+export function cargasConRendimiento(cargas = []) {
+  const anterior = new Map()
+  return [...cargas]
+    .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.kilometraje - b.kilometraje)
+    .map(c => {
+      const km = anterior.has(c.vehiculo_id) ? c.kilometraje - anterior.get(c.vehiculo_id) : 0
+      anterior.set(c.vehiculo_id, c.kilometraje)
+      return { ...c, km: km > 0 ? km : null, rinde: km > 0 ? km / Number(c.litros) : null }
+    })
+    .reverse()
+}
+
+export function resumenGasolina(cargas = []) {
+  const camiones = new Map()
+  let total = 0, litros = 0
+  for (const c of cargas) {
+    total += c.importe_centavos
+    litros += Number(c.litros)
+    const v = camiones.get(c.vehiculo_id) ?? { id: c.vehiculo_id, nombre: c.vehiculo, centavos: 0, km: 0, medidos: 0 }
+    v.centavos += c.importe_centavos
+    if (c.km) { v.km += c.km; v.medidos += Number(c.litros) }
+    camiones.set(c.vehiculo_id, v)
+  }
+  return {
+    total, litros,
+    camiones: [...camiones.values()].map(v => ({ ...v, rinde: v.medidos ? v.km / v.medidos : null })).sort((a, b) => b.centavos - a.centavos),
+  }
+}

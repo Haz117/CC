@@ -29,6 +29,7 @@ import { useSucursales } from '../hooks/useSucursales'
 import { listarProductos, listarExistencias, listarLimites, listarOrdenesPendientes } from '../api/inventario'
 import { armarInventario, NIVEL, esBajo, etiquetaCodigo } from '../lib/calculos'
 import { cantidad, plural, sinAcentos, contiene } from '../utils/fmt'
+import Promociones from '../components/Promociones'
 import Grafica from '../components/Grafica'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
 import IconoProducto from '../components/IconoProducto'
@@ -325,6 +326,8 @@ export default function Inventario() {
           subtitle={bajos.slice(0, 8).map(p => p.nombre).join(' · ') + (bajos.length > 8 ? ` · y ${bajos.length - 8} más` : '')}
         />
       )}
+
+      <Promociones sucursalId={sucursalId} nombreSucursal={nombreSucursal} />
 
       {/* ══ Pedidos de reabastecimiento ═══════════════════════════ */}
       {ordenes.length > 0 && (
