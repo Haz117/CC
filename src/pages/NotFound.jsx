@@ -6,8 +6,8 @@ export default function NotFound() {
   const titulo = useEnfocarTitulo()
   return (
     <div className="flex flex-col items-center justify-center py-24 text-center">
-      <h1 ref={titulo} className="text-2xl font-bold mb-2" style={{ color: '#263442' }}>No encontramos esta página</h1>
-      <p className="text-sm mb-8 max-w-sm" style={{ color: '#627080' }}>La dirección no existe o la pantalla ya no está disponible. Revisa el menú o vuelve al panel.</p>
+      <h1 ref={titulo} className="text-2xl font-bold mb-2" style={{ color: '#20242A' }}>No encontramos esta página</h1>
+      <p className="text-sm mb-8 max-w-sm" style={{ color: '#59636F' }}>La dirección no existe o la pantalla ya no está disponible. Revisa el menú o vuelve al panel.</p>
       <button onClick={() => navigate('/dashboard')} className="btn-primary">Ir al panel</button>
     </div>
   )

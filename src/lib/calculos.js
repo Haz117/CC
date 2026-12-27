@@ -19,9 +19,9 @@ export const etiquetaCodigo = (codigo) => capital(codigo) || '—'
 export const colorEstado    = (estado) => ({ COMPLETADA: 'green', CANCELADA: 'red' })[estado] ?? 'amber'
 
 const ETIQUETA_METODO = { EFECTIVO: 'Efectivo', TARJETA: 'Tarjeta', TRANSFERENCIA: 'Transferencia' }
-const COLOR_METODO    = { EFECTIVO: '#047857', TARJETA: '#C2410C', TRANSFERENCIA: '#6D28D9' }
+const COLOR_METODO    = { EFECTIVO: '#146C34', TARJETA: '#B45309', TRANSFERENCIA: '#1D5A9E' }
 export const etiquetaMetodo = (metodo) => ETIQUETA_METODO[metodo] ?? capital(metodo)
-export const colorMetodo    = (metodo) => COLOR_METODO[metodo] ?? '#627080'
+export const colorMetodo    = (metodo) => COLOR_METODO[metodo] ?? '#59636F'
 
 // Un ticket puede pagarse con varios métodos.
 export function metodoDeVenta(venta) {
@@ -30,21 +30,35 @@ export function metodoDeVenta(venta) {
   return metodos.length > 1 ? 'Mixto' : etiquetaMetodo(metodos[0])
 }
 
-export function resumenVentas(ventas) {
-  let completadas = 0, canceladas = 0, vendido = 0, cancelado = 0
+/* Lo devuelto a los clientes se resta el día en que se devolvió, no el de la venta: así lo hacen el
+   corte y los Indicadores de la caja, y así las dos cifras coinciden. */
+export const totalDevuelto = (devoluciones = []) => devoluciones.reduce((s, d) => s + (d.reembolso_centavos ?? 0), 0)
+
+// Lo devuelto de cada venta: Map venta_id → centavos.
+export function devueltoPorVenta(devoluciones = []) {
+  const mapa = new Map()
+  for (const d of devoluciones) mapa.set(d.venta_id, (mapa.get(d.venta_id) ?? 0) + (d.reembolso_centavos ?? 0))
+  return mapa
+}
+
+// `vendido` ya trae restadas las devoluciones; `bruto` es la suma de los tickets.
+export function resumenVentas(ventas, devoluciones = []) {
+  let completadas = 0, canceladas = 0, bruto = 0, cancelado = 0
   for (const v of ventas) {
-    if (esCompletada(v)) { completadas++; vendido += v.total_centavos }
+    if (esCompletada(v)) { completadas++; bruto += v.total_centavos }
     else if (esCancelada(v)) { canceladas++; cancelado += v.total_centavos }
   }
+  const devuelto = totalDevuelto(devoluciones)
+  const vendido = bruto - devuelto
   return {
-    completadas, canceladas, vendido, cancelado,
+    completadas, canceladas, vendido, bruto, devuelto, cancelado,
     otras: ventas.length - completadas - canceladas,
     ticketPromedio: completadas ? Math.round(vendido / completadas) : 0,
   }
 }
 
-// Ventas completadas por día local, con los días sin venta en cero.
-export function ventasPorDia(ventas, primerDia, ultimoDia) {
+// Ventas completadas menos devoluciones por día local, con los días sin venta en cero.
+export function ventasPorDia(ventas, primerDia, ultimoDia, devoluciones = []) {
   const dias = new Map()
   const fin = inicioDelDia(ultimoDia)
   for (let d = inicioDelDia(primerDia); d <= fin; d = sumarDias(d, 1)) {
@@ -54,11 +68,15 @@ export function ventasPorDia(ventas, primerDia, ultimoDia) {
     const dia = esCompletada(v) && dias.get(diaLocal(v.fecha))
     if (dia) { dia.centavos += v.total_centavos; dia.tickets++ }
   }
+  for (const d of devoluciones) {
+    const dia = dias.get(diaLocal(d.fecha))
+    if (dia) dia.centavos -= d.reembolso_centavos ?? 0
+  }
   return [...dias.values()].map(d => ({ ...d, total: d.centavos / 100 }))
 }
 
-// Ventas completadas de un día por hora local, de la primera a la última hora con venta.
-export function ventasPorHora(ventas) {
+// Ventas completadas menos devoluciones de un día por hora local, de la primera a la última con movimiento.
+export function ventasPorHora(ventas, devoluciones = []) {
   const horas = new Map()
   for (const v of ventas) {
     if (!esCompletada(v)) continue
@@ -66,6 +84,12 @@ export function ventasPorHora(ventas) {
     const hora = horas.get(h) ?? { hora: h, centavos: 0, tickets: 0 }
     hora.centavos += v.total_centavos
     hora.tickets++
+    horas.set(h, hora)
+  }
+  for (const d of devoluciones) {
+    const h = new Date(d.fecha).getHours()
+    const hora = horas.get(h) ?? { hora: h, centavos: 0, tickets: 0 }
+    hora.centavos -= d.reembolso_centavos ?? 0
     horas.set(h, hora)
   }
   if (horas.size === 0) return []
@@ -77,14 +101,21 @@ export function ventasPorHora(ventas) {
   return lista
 }
 
-// Por sucursal: Map sucursal_id → { centavos, tickets, canceladas }
-export function ventasPorSucursal(ventas) {
+// Por sucursal, ya sin devoluciones: Map sucursal_id → { centavos, tickets, canceladas, devuelto }
+export function ventasPorSucursal(ventas, devoluciones = []) {
   const mapa = new Map()
+  const vacia = (id) => ({ sucursal_id: id, centavos: 0, tickets: 0, canceladas: 0, devuelto: 0 })
   for (const v of ventas) {
-    const s = mapa.get(v.sucursal_id) ?? { sucursal_id: v.sucursal_id, centavos: 0, tickets: 0, canceladas: 0 }
+    const s = mapa.get(v.sucursal_id) ?? vacia(v.sucursal_id)
     if (esCompletada(v)) { s.centavos += v.total_centavos; s.tickets++ }
     else if (esCancelada(v)) s.canceladas++
     mapa.set(v.sucursal_id, s)
+  }
+  for (const d of devoluciones) {
+    const s = mapa.get(d.sucursal_id) ?? vacia(d.sucursal_id)
+    s.centavos -= d.reembolso_centavos ?? 0
+    s.devuelto += d.reembolso_centavos ?? 0
+    mapa.set(d.sucursal_id, s)
   }
   return mapa
 }
@@ -142,6 +173,69 @@ export function pagosEnElTiempo(ventas, primerDia, ultimoDia) {
   return { filas, metodos: orden, porHora }
 }
 
+/* ── Gastos y nómina ─────────────────────────────────────── */
+// Los mismos nombres que usa la caja
+export const CATEGORIA_GASTO = {
+  RENTA: 'Renta', ELECTRICIDAD: 'Electricidad', INTERNET: 'Internet', SEGURO_LOCAL: 'Seguro del local', IMSS_INFONAVIT: 'IMSS/Infonavit',
+  IMPUESTO_NOMINA: 'Impuesto sobre nómina', TRANSPORTE: 'Transporte', PUBLICIDAD: 'Publicidad', INDIRECTOS: 'Gastos indirectos',
+}
+
+// Cuánto se fue en el mes y en qué. Los sueldos llevan su comida, igual que en la caja.
+export function resumenGastos(gastos = [], nomina = []) {
+  const porSucursal = new Map()
+  const porCategoria = new Map()
+  const sumar = (mapa, id, centavos) => mapa.set(id, (mapa.get(id) ?? 0) + centavos)
+  let totalGastos = 0, fijos = 0, sueldos = 0
+  for (const g of gastos) {
+    totalGastos += g.monto_centavos
+    if (g.tipo === 'FIJO') fijos += g.monto_centavos
+    sumar(porSucursal, g.sucursal_id, g.monto_centavos)
+    sumar(porCategoria, g.categoria, g.monto_centavos)
+  }
+  for (const n of nomina) {
+    const pago = n.salario_centavos + n.comida_centavos
+    sueldos += pago
+    sumar(porSucursal, n.sucursal_id, pago)
+    if (pago) sumar(porCategoria, 'SUELDOS', pago)
+  }
+  const ordenar = (mapa) => [...mapa].map(([id, centavos]) => ({ id, centavos })).sort((a, b) => b.centavos - a.centavos)
+  return {
+    total: totalGastos + sueldos, gastos: totalGastos, fijos, sueldos,
+    personas: new Set(nomina.map(n => n.usuario_id)).size,
+    sucursales: ordenar(porSucursal),
+    categorias: ordenar(porCategoria).map(c => ({ ...c, nombre: c.id === 'SUELDOS' ? 'Sueldos y comida' : CATEGORIA_GASTO[c.id] ?? c.id })),
+  }
+}
+
+// Un renglón por persona y sucursal, con sus semanas del mes sumadas.
+export function nominaPorPersona(nomina = []) {
+  const mapa = new Map()
+  for (const n of nomina) {
+    const id = `${n.usuario_id}|${n.sucursal_id}`
+    const p = mapa.get(id) ?? { id, nombre: n.usuarios?.nombre_completo ?? 'Sin nombre', sucursal_id: n.sucursal_id, semanas: 0, salario: 0, comida: 0 }
+    p.semanas++
+    p.salario += n.salario_centavos
+    p.comida += n.comida_centavos
+    mapa.set(id, p)
+  }
+  return [...mapa.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+}
+
+/* ── Compras a proveedores ───────────────────────────────── */
+export function resumenCompras(compras) {
+  const mapa = new Map()
+  let total = 0
+  for (const c of compras) {
+    total += c.total_centavos
+    const nombre = c.proveedores?.nombre ?? 'Sin proveedor'
+    const p = mapa.get(c.proveedor_id) ?? { id: c.proveedor_id, nombre, centavos: 0, compras: 0 }
+    p.centavos += c.total_centavos
+    p.compras++
+    mapa.set(c.proveedor_id, p)
+  }
+  return { total, compras: compras.length, proveedores: [...mapa.values()].sort((a, b) => b.centavos - a.centavos) }
+}
+
 /* ── Turnos de caja ──────────────────────────────────────── */
 const esRetiro = (movimiento) => /RETIRO|SALIDA/i.test(movimiento.tipo ?? '')
 
@@ -175,19 +269,19 @@ export function diferenciasPorCajero(cortes, nombreDe = (c) => c.cajero?.nombre_
 
 /* ── Inventario ──────────────────────────────────────────── */
 export const NIVEL = {
-  CRITICO: { clave: 'CRITICO', label: 'Crítico',    color: 'red',   tono: '#8A4A42' },
-  BAJO:    { clave: 'BAJO',    label: 'Bajo',       color: 'amber', tono: '#92400E' },
-  NORMAL:  { clave: 'NORMAL',  label: 'Normal',     color: 'green', tono: '#047857' },
-  LIBRE:   { clave: 'LIBRE',   label: 'Sin mínimo', color: 'gray',  tono: '#627080' },
-  SIN:     { clave: 'SIN',     label: 'Sin existencia', color: 'gray', tono: '#627080' },
+  CRITICO: { clave: 'CRITICO', label: 'Crítico',    color: 'red',   tono: '#B42318' },
+  BAJO:    { clave: 'BAJO',    label: 'Bajo',       color: 'amber', tono: '#8A5100' },
+  NORMAL:  { clave: 'NORMAL',  label: 'Normal',     color: 'green', tono: '#146C34' },
+  LIBRE:   { clave: 'LIBRE',   label: 'Sin mínimo', color: 'gray',  tono: '#59636F' },
+  SIN:     { clave: 'SIN',     label: 'Sin existencia', color: 'gray', tono: '#59636F' },
 }
 
-// Bajar del mínimo dispara el reabastecimiento; a la mitad del mínimo (o agotado) ya es crítico.
+// Llegar al mínimo dispara el reabastecimiento, igual que en la caja; a la mitad del mínimo (o agotado) ya es crítico.
 // Sin límite configurado no hay alerta: la sucursal puede simplemente no manejar el producto.
 export function nivelDe(existencia, minimo) {
   if (minimo == null) return existencia > 0 ? NIVEL.LIBRE : NIVEL.SIN
   if (existencia <= minimo / 2) return NIVEL.CRITICO
-  return existencia < minimo ? NIVEL.BAJO : NIVEL.NORMAL
+  return existencia <= minimo ? NIVEL.BAJO : NIVEL.NORMAL
 }
 
 export const esBajo = (nivel) => nivel === NIVEL.CRITICO || nivel === NIVEL.BAJO
@@ -205,11 +299,13 @@ export function armarInventario({ productos = [], existencias = [], limites = []
   for (const e of existencias) {
     const limite = limiteDe.get(`${e.producto_id}|${e.sucursal_id}`)
     const existencia = Number(e.existencia) || 0
-    const minimo = limite ? Number(limite.minimo) : null
+    // Con máximo en cero la sucursal no maneja el producto: para la caja tampoco tiene mínimo
+    const conLimite = limite && Number(limite.maximo) > 0
+    const minimo = conLimite ? Number(limite.minimo) : null
     const lista = porProducto.get(e.producto_id) ?? []
     lista.push({
       sucursal_id: e.sucursal_id, existencia, minimo,
-      maximo: limite ? Number(limite.maximo) : null,
+      maximo: conLimite ? Number(limite.maximo) : null,
       nivel: nivelDe(existencia, minimo),
     })
     porProducto.set(e.producto_id, lista)
@@ -355,7 +451,7 @@ const EXPLICACIONES_ENVIO = [
   [/^No existe el producto/i, 'El teléfono vendió un producto que la nube no conoce: se borró, o se dio de alta en una caja que todavía no lo sube.', 'Revisa que la caja del almacén diga «Al día» y pulsa Reintentar.'],
   [/^La (venta|jornada) .* todavía no llega/i, 'Llegó antes de tiempo: lo que va primero (la venta o la salida del camión) aún no sube del teléfono.', 'Se arregla solo: pulsa Reintentar en unos minutos.'],
   [/^(No existe el vehículo|El vehículo no existe o está inactivo)/i, 'El camión con el que salió ya no está dado de alta o está desactivado.', 'Actívalo en Rutas › Vehículos y pulsa Reintentar.'],
-  [/^(No existe la persona|La persona no existe o está desactivada)/i, 'El chofer o encargado de ese envío está dado de baja o ya no existe.', 'Revísalo en Distribuidores y pulsa Reintentar.'],
+  [/^(No existe la persona|La persona no existe o está desactivada)/i, 'El chofer o encargado de ese envío está dado de baja o ya no existe.', 'Revísalo en Choferes y pulsa Reintentar.'],
   [/^La presentación .* no es del producto/i, 'El teléfono tiene un catálogo viejo.', 'Pide al chofer que cierre y vuelva a abrir la app para actualizarlo, y pulsa Reintentar.'],
   [/^La jornada .* es de otra ruta/i, 'El teléfono mandó datos de un camión de otra ruta.', 'Revisa en qué ruta está registrado ese teléfono.'],
   [/^(Este teléfono|La ruta no está dada de alta)/i, 'El teléfono o la ruta está dado de baja o no registrado.', 'Revísalo en Rutas y pulsa Reintentar.'],

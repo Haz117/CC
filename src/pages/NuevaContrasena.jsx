@@ -5,8 +5,8 @@ import { useAuth } from '../auth/contexto'
 import toast from '../utils/toast'
 import { validarContrasena } from '../utils/validar'
 
-const etiqueta   = { display: 'block', fontSize: 12, fontWeight: 700, color: '#627080', letterSpacing: '.02em', marginBottom: 10 }
-const iconoCampo = { position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', width: 16, height: 16, color: '#FB923C', pointerEvents: 'none' }
+const etiqueta   = { display: 'block', fontSize: 12, fontWeight: 700, color: '#59636F', letterSpacing: '.02em', marginBottom: 10 }
+const iconoCampo = { position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', width: 16, height: 16, color: '#F2A65A', pointerEvents: 'none' }
 
 // A esta pantalla se llega desde el enlace del correo de recuperación.
 export default function NuevaContrasena() {
@@ -63,7 +63,7 @@ export default function NuevaContrasena() {
         </button>
       </form>
       <button type="button" onClick={cerrarSesion}
-        style={{ fontSize: 12, fontWeight: 600, color: '#627080', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', marginTop: 28, padding: 0, textAlign: 'left' }}>
+        style={{ fontSize: 12, fontWeight: 600, color: '#59636F', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', marginTop: 28, padding: 0, textAlign: 'left' }}>
         Cancelar y cerrar sesión
       </button>
     </PantallaAcceso>

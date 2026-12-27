@@ -4,6 +4,6 @@ import Badge from './Badge'
 // etiqueta de color. Veinte "Completada" verdes seguidas no dicen nada y esconden la única "Cancelada".
 export default function Estado({ label, color, normal }) {
   return normal
-    ? <span className="text-sm" style={{ color: '#627080' }}>{label}</span>
+    ? <span className="text-sm" style={{ color: '#59636F' }}>{label}</span>
     : <Badge label={label} color={color} />
 }

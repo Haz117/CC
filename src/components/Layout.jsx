@@ -48,7 +48,7 @@ export default function Layout({ children }) {
   }, [location.pathname])
 
   useEffect(() => {
-    document.title = `${tituloDe(location.pathname) || 'Inicio'} · Cremerías Admin`
+    document.title = `${tituloDe(location.pathname) || 'Inicio'} · Cremería`
   }, [location.pathname])
 
   // Close menu on route change
@@ -70,7 +70,7 @@ export default function Layout({ children }) {
     <>
       <a href="#main-content" className="skip-nav">Ir al contenido principal</a>
 
-    <div className="flex h-screen overflow-hidden" style={{ background: '#F2F3F5' }}>
+    <div className="flex h-screen overflow-hidden" style={{ background: '#F6F2EE' }}>
 
       {/* Floating sidebar — always overlay, never pushes content */}
       <Sidebar
@@ -91,7 +91,7 @@ export default function Layout({ children }) {
           <div
             role="status"
             className="no-imprimir flex items-center justify-center gap-2 px-4 py-1.5 text-xs font-medium flex-shrink-0"
-            style={{ background: '#FFF7ED', color: '#9A3412', borderBottom: '1px solid #E8EBEF' }}
+            style={{ background: '#FFF1E5', color: '#9C4708', borderBottom: '1px solid #E6DED6' }}
           >
             <FlaskConical className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
             Modo demostración · datos de ejemplo, sin conexión a la base

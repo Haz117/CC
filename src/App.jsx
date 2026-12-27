@@ -5,7 +5,6 @@ import AuthProvider from './auth/AuthProvider'
 import { useAuth } from './auth/contexto'
 import { PAGINAS } from './lib/navegacion'
 import Layout from './components/Layout'
-import ModuloDemo from './components/ModuloDemo'
 import ToastContainer from './components/ToastContainer'
 import SplashScreen from './components/SplashScreen'
 import PwaInstallPrompt from './components/PwaInstallPrompt'
@@ -23,6 +22,7 @@ const PANTALLAS = {
   '/distribuidores': lazy(() => import('./pages/Distribuidores')),
   '/rutas':          lazy(() => import('./pages/Rutas')),
   '/compras':        lazy(() => import('./pages/Compras')),
+  '/gastos':         lazy(() => import('./pages/Gastos')),
   '/reportes':       lazy(() => import('./pages/Reportes')),
   '/configuracion':  lazy(() => import('./pages/Configuracion')),
   '/descarga-choferes': lazy(() => import('./pages/DescargaChoferes')),
@@ -42,7 +42,7 @@ function PageLoader({ pantallaCompleta = false }) {
 
 function pantallaDe(pagina) {
   const Pantalla = PANTALLAS[pagina.path]
-  const contenido = pagina.demo ? <ModuloDemo nombre={pagina.label}><Pantalla /></ModuloDemo> : <Pantalla />
+  const contenido = <Pantalla />
   return <ErrorBoundary>{contenido}</ErrorBoundary>
 }
 

@@ -109,7 +109,7 @@ export default function CommandPalette({ open, onClose }) {
   return (
     <div
       className="fixed inset-0 z-[300] flex items-start justify-center pt-[12vh] px-4"
-      style={{ background: 'rgba(15,23,42,.45)' }}
+      style={{ background: 'rgba(32,36,42,.45)' }}
       onClick={onClose}
     >
       <div
@@ -119,13 +119,13 @@ export default function CommandPalette({ open, onClose }) {
         className="w-full max-w-lg rounded-2xl overflow-hidden animate-scale-in"
         style={{
           background: '#fff',
-          boxShadow: '0 40px 100px rgba(194,65,12,.32), 0 0 0 1px rgba(0,0,0,.06)',
+          boxShadow: '0 40px 100px rgba(180,83,9,.32), 0 0 0 1px rgba(0,0,0,.06)',
         }}
         onClick={e => e.stopPropagation()}
       >
         {/* Search input */}
-        <div className="flex items-center gap-3 px-4 py-4" style={{ borderBottom: '1px solid #E8EBEF' }}>
-          <Search className="w-5 h-5 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
+        <div className="flex items-center gap-3 px-4 py-4" style={{ borderBottom: '1px solid #E6DED6' }}>
+          <Search className="w-5 h-5 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
           <input
             ref={inputRef}
             id="command-palette-input"
@@ -139,15 +139,15 @@ export default function CommandPalette({ open, onClose }) {
             value={query}
             onChange={e => setQuery(e.target.value)}
             className="flex-1 bg-transparent text-base font-medium"
-            style={{ color: '#263442', outline: 'none' }}
+            style={{ color: '#20242A', outline: 'none' }}
           />
           <button
             onClick={onClose}
             aria-label="Cerrar paleta de comandos"
             className="flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
-            style={{ background: '#F2F3F5', color: '#627080' }}
-            onMouseEnter={e => { e.currentTarget.style.background = '#E8EBEF' }}
-            onMouseLeave={e => { e.currentTarget.style.background = '#F2F3F5' }}
+            style={{ background: '#F6F2EE', color: '#59636F' }}
+            onMouseEnter={e => { e.currentTarget.style.background = '#E6DED6' }}
+            onMouseLeave={e => { e.currentTarget.style.background = '#F6F2EE' }}
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -166,7 +166,7 @@ export default function CommandPalette({ open, onClose }) {
             return (
               <div key={group}>
                 <div className="px-4 pt-3 pb-1.5">
-                  <p className="text-xs font-semibold" style={{ color: '#627080' }}>
+                  <p className="text-xs font-semibold" style={{ color: '#59636F' }}>
                     {group}
                   </p>
                 </div>
@@ -183,16 +183,16 @@ export default function CommandPalette({ open, onClose }) {
                       onClick={() => handleSelect(item)}
                       onMouseEnter={() => setActiveIdx(idx)}
                       className="group w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors"
-                      style={{ background: isActive ? '#FFF7ED' : 'transparent' }}
+                      style={{ background: isActive ? '#FFF1E5' : 'transparent' }}
                     >
-                      <item.Icon className="w-[18px] h-[18px] flex-shrink-0" style={{ color: isActive ? '#C2410C' : '#627080' }} aria-hidden="true" />
-                      <span className="text-sm font-medium flex-1" style={{ color: isActive ? '#C2410C' : '#263442' }}>
+                      <item.Icon className="w-[18px] h-[18px] flex-shrink-0" style={{ color: isActive ? '#B45309' : '#59636F' }} aria-hidden="true" />
+                      <span className="text-sm font-medium flex-1" style={{ color: isActive ? '#B45309' : '#20242A' }}>
                         {item.label}
                       </span>
                       {isActive ? (
-                        <span className="text-xs flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true">↵</span>
+                        <span className="text-xs flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true">↵</span>
                       ) : (
-                        <ArrowRight className="w-3.5 h-3.5 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: '#D4DDE6' }} />
+                        <ArrowRight className="w-3.5 h-3.5 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: '#CFC5BB' }} />
                       )}
                     </button>
                   )
@@ -203,9 +203,9 @@ export default function CommandPalette({ open, onClose }) {
 
           {results.length === 0 && (
             <div className="py-14 text-center">
-              <Search className="w-8 h-8 mx-auto mb-3" style={{ color: '#D4DDE6' }} />
-              <p className="text-sm font-medium" style={{ color: '#627080' }}>
-                Sin resultados para "<span style={{ color: '#263442' }}>{query}</span>"
+              <Search className="w-8 h-8 mx-auto mb-3" style={{ color: '#CFC5BB' }} />
+              <p className="text-sm font-medium" style={{ color: '#59636F' }}>
+                Sin resultados para "<span style={{ color: '#20242A' }}>{query}</span>"
               </p>
             </div>
           )}
@@ -214,20 +214,20 @@ export default function CommandPalette({ open, onClose }) {
         {/* Footer */}
         <div
           className="flex items-center gap-4 px-4 py-2.5 max-sm:hidden!"
-          style={{ borderTop: '1px solid #F2F3F5', background: '#F2F3F5' }}
+          style={{ borderTop: '1px solid #F6F2EE', background: '#F6F2EE' }}
         >
           {[['↑↓', 'navegar'], ['↵', 'abrir'], ['esc', 'cerrar']].map(([key, label]) => (
-            <span key={key} className="flex items-center gap-1.5 text-[10px] font-medium" style={{ color: '#627080' }}>
+            <span key={key} className="flex items-center gap-1.5 text-[10px] font-medium" style={{ color: '#59636F' }}>
               <kbd
                 className="px-1.5 py-0.5 rounded-md text-[9px] font-bold"
-                style={{ background: '#fff', color: '#4A5664', border: '1px solid #D4DDE6' }}
+                style={{ background: '#fff', color: '#475263', border: '1px solid #CFC5BB' }}
               >
                 {key}
               </kbd>
               {label}
             </span>
           ))}
-          <span className="ml-auto text-[10px] font-medium" style={{ color: '#627080' }}>
+          <span className="ml-auto text-[10px] font-medium" style={{ color: '#59636F' }}>
             Ctrl+K
           </span>
         </div>

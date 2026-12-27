@@ -19,7 +19,7 @@ export default function SearchInput({ value, onChange, placeholder = 'Buscar…'
     <div className={`relative flex-1 ${className}`}>
       <Search
         className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"
-        style={{ color: '#627080' }}
+        style={{ color: '#59636F' }}
       />
       <input
         ref={inputRef}
@@ -34,7 +34,7 @@ export default function SearchInput({ value, onChange, placeholder = 'Buscar…'
         {value && resultCount !== undefined && (
           <span
             className="text-[10px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap animate-scale-in"
-            style={{ background: '#FFF7ED', color: '#C2410C' }}
+            style={{ background: '#FFF1E5', color: '#B45309' }}
           >
             {resultCount}
           </span>
@@ -43,9 +43,9 @@ export default function SearchInput({ value, onChange, placeholder = 'Buscar…'
           <button
             onClick={() => onChange('')}
             className="w-5 h-5 flex items-center justify-center rounded-md transition-all"
-            style={{ color: '#627080' }}
-            onMouseEnter={e => { e.currentTarget.style.color = '#627080'; e.currentTarget.style.background = '#E8EBEF' }}
-            onMouseLeave={e => { e.currentTarget.style.color = '#627080'; e.currentTarget.style.background = 'transparent' }}
+            style={{ color: '#59636F' }}
+            onMouseEnter={e => { e.currentTarget.style.color = '#59636F'; e.currentTarget.style.background = '#E6DED6' }}
+            onMouseLeave={e => { e.currentTarget.style.color = '#59636F'; e.currentTarget.style.background = 'transparent' }}
           >
             <X className="w-3 h-3" />
           </button>

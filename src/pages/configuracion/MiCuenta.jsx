@@ -22,11 +22,11 @@ export default function MiCuenta() {
       </div>
 
       <div className="flex items-center gap-4 mb-6">
-        <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-xl font-bold flex-shrink-0" style={{ background: '#FFF7ED', color: '#C2410C' }}>
+        <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-xl font-bold flex-shrink-0" style={{ background: '#FFF1E5', color: '#B45309' }}>
           {iniciales(perfil.nombre)}
         </div>
         <div className="min-w-0">
-          <p className="text-lg font-bold leading-tight truncate" style={{ color: '#263442' }}>{perfil.nombre}</p>
+          <p className="text-lg font-bold leading-tight truncate" style={{ color: '#20242A' }}>{perfil.nombre}</p>
           <div className="flex items-center gap-2 mt-1 flex-wrap">
             <Badge label={etiquetaRol(perfil.rol)} color="orange" />
             {perfil.es_almacen && <Badge label="Almacén central" color="gray" dot={false} />}

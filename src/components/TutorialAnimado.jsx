@@ -18,7 +18,7 @@ export default function TutorialAnimado({ tutorial }) {
 
       {todos ? (
         <ol className="list-decimal pl-5 space-y-1.5 mt-3">
-          {pasos.map(p => <li key={p} className="text-sm" style={{ color: '#263442' }}>{p}</li>)}
+          {pasos.map(p => <li key={p} className="text-sm" style={{ color: '#20242A' }}>{p}</li>)}
         </ol>
       ) : (
         <>
@@ -48,11 +48,11 @@ export default function TutorialAnimado({ tutorial }) {
               </button>
             )}
             <span className="flex-1" />
-            <span className="text-xs" style={{ color: '#627080' }} aria-hidden="true">{i + 1} de {pasos.length}</span>
+            <span className="text-xs" style={{ color: '#59636F' }} aria-hidden="true">{i + 1} de {pasos.length}</span>
           </div>
         </>
       )}
-      <button type="button" className="text-xs font-semibold mt-3 py-2 underline underline-offset-2" style={{ color: '#627080' }}
+      <button type="button" className="text-xs font-semibold mt-3 py-2 underline underline-offset-2" style={{ color: '#59636F' }}
         onClick={() => setTodos(t => !t)}>
         {todos ? 'Ver paso a paso' : 'Ver todos los pasos'}
       </button>

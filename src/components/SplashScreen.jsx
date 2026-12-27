@@ -6,9 +6,9 @@ import Logo from './Logo'
 // Entra con un pequeño retraso, así que si la sesión carga al instante ni se alcanza a ver.
 export default function SplashScreen() {
   return (
-    <div className="splash-screen" role="status" aria-label="Cargando Cremerías Admin">
-      <Logo size={88} className="splash-logo" animado />
-      <p className="splash-nombre">Cremerías</p>
+    <div className="splash-screen" role="status" aria-label="Cargando Cremería">
+      <Logo size={88} className="splash-logo" />
+      <p className="splash-nombre">Cremería</p>
       <p className="splash-estado">Preparando tu panel<span className="splash-puntos" aria-hidden="true"><i /><i /><i /></span></p>
     </div>
   )

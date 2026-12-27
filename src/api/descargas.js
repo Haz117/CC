@@ -21,7 +21,7 @@ export async function obtenerAppChoferes() {
   if (!supabase) throw new ErrorDatos('Falta la conexión con Supabase.', 'CONFIG')
   // Sin caché: si se acaba de publicar una versión, que se vea ya
   const respuesta = await fetch(`${urlPublica(`${CARPETA}/ultima.json`)}?t=${Date.now()}`, { cache: 'no-store' })
-    .catch(() => { throw new ErrorDatos('No se pudo conectar con el servidor. Revisa tu conexión a internet.', 'RED') })
+    .catch(() => { throw new ErrorDatos('No se pudo conectar. Revisa tu conexión a internet.', 'RED') })
   if (respuesta.status === 400 || respuesta.status === 404) return null
   if (!respuesta.ok) throw new ErrorDatos('No se pudo consultar la versión de la app.', String(respuesta.status))
   const datos = await respuesta.json()

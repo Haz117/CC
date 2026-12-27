@@ -22,19 +22,19 @@ export default function Bienvenida() {
   const verGuia = () => { setVista(true); avisar(); navigate('/guia') }
 
   return (
-    <Modal title="Bienvenido al panel de Cremerías" subtitle="Así funciona el sistema" onClose={cerrar} maxWidth="lg">
+    <Modal title="Bienvenido al panel de Cremería" subtitle="Así funciona el sistema" onClose={cerrar} maxWidth="lg">
       <div className="p-6 space-y-4">
         <Ilustracion escena="flujo" />
         <ul className="space-y-3">
           {PIEZAS.map(({ icon: Icon, texto }) => (
             <li key={texto} className="flex items-start gap-3">
-              <Icon className="w-5 h-5 mt-0.5 flex-shrink-0" style={{ color: '#C2410C' }} aria-hidden="true" />
-              <span className="text-sm" style={{ color: '#263442' }}>{texto}</span>
+              <Icon className="w-5 h-5 mt-0.5 flex-shrink-0" style={{ color: '#B45309' }} aria-hidden="true" />
+              <span className="text-sm" style={{ color: '#20242A' }}>{texto}</span>
             </li>
           ))}
         </ul>
-        <p className="text-sm" style={{ color: '#627080' }}>
-          La <strong style={{ color: '#263442' }}>Guía</strong> te dice qué configurar primero, qué revisar cada día y qué hacer en los casos comunes. Siempre está en el menú.
+        <p className="text-sm" style={{ color: '#59636F' }}>
+          La <strong style={{ color: '#20242A' }}>Guía</strong> te dice qué configurar primero, qué revisar cada día y qué hacer en los casos comunes. Siempre está en el menú.
         </p>
         <div className="flex flex-wrap justify-end gap-2 pt-2">
           <button type="button" className="btn-secondary" onClick={verGuia}><BookOpen className="w-4 h-4" aria-hidden="true" /> Ver la guía</button>

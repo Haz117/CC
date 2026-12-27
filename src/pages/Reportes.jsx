@@ -85,7 +85,7 @@ export default function Reportes() {
       </div>
 
       {/* En papel no van los controles: el subtítulo dice el periodo y esta línea, la sucursal y cuándo se imprimió */}
-      <p className="solo-impresion text-xs" style={{ color: '#4A5664' }}>
+      <p className="solo-impresion text-xs" style={{ color: '#475263' }}>
         {sucursalId ? nombreSucursal(sucursalId) : 'Todas las sucursales'} · impreso el {fechaHora(new Date().toISOString())}
       </p>
 
@@ -96,15 +96,15 @@ export default function Reportes() {
             {tipo.conFechas ? (
               <FiltroPeriodo periodo={periodo} presets={PRESETS} />
             ) : (
-              <p className="text-xs font-semibold" style={{ color: '#627080' }}>Este reporte muestra el estado actual: no depende del periodo.</p>
+              <p className="text-xs font-semibold" style={{ color: '#59636F' }}>Este reporte muestra el estado actual: no depende del periodo.</p>
             )}
             <SelectorSucursal value={sucursalId} onChange={setSucursalId} sucursales={sucursales} soloTiendas={active !== 'inventario'} className="ml-auto" />
             {conFiltros && (
               <button
                 onClick={() => { periodo.elegirPreset('semana'); setSucursalId('') }}
-                style={{ fontSize: '.72rem', fontWeight: 700, color: '#627080', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 8, transition: 'color .15s' }}
-                onMouseEnter={e => e.currentTarget.style.color = '#8A4A42'}
-                onMouseLeave={e => e.currentTarget.style.color = '#627080'}
+                style={{ fontSize: '.72rem', fontWeight: 700, color: '#59636F', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 8, transition: 'color .15s' }}
+                onMouseEnter={e => e.currentTarget.style.color = '#B42318'}
+                onMouseLeave={e => e.currentTarget.style.color = '#59636F'}
               >
                 <X size={12} /> Limpiar
               </button>
@@ -113,7 +113,7 @@ export default function Reportes() {
           {active === 'ventas' && (
             <div className="data-toolbar-footer">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-xs font-semibold flex-shrink-0" style={{ color: '#627080' }}>Agrupar por:</span>
+                <span className="text-xs font-semibold flex-shrink-0" style={{ color: '#59636F' }}>Agrupar por:</span>
                 <Segmentado
                   opciones={['Día', 'Semana', 'Mes', 'Sucursal'].map(g => ({ valor: g, texto: g }))}
                   value={groupBy}

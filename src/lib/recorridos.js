@@ -12,6 +12,7 @@ const AYUDA = {
   objetivo: '[data-recorrido="ayuda"]',
   titulo: '¿Dudas? Aquí está la ayuda',
   texto: '«¿Cómo se usa?» repite este recorrido y trae los tutoriales animados de esta pantalla.',
+  textoMovil: '«Ayuda» repite este recorrido y trae los tutoriales animados de esta pantalla.',
   toca: true,
 }
 
@@ -49,12 +50,13 @@ export const RECORRIDOS = {
       {
         objetivo: ['nav[aria-label="Accesos rápidos"]', 'aside nav'],
         titulo: 'Moverte por el panel',
-        texto: 'El menú tiene todas las pantallas: Rutas para los camiones, Ventas, Inventario, Cajas y la Guía.',
-        textoMovil: 'Con el pulgar: Panel, Rutas, Ventas e Inventario están a un toque. El resto, en «Más».',
+        texto: 'El menú tiene todas las pantallas: Compras, Inventario, Rutas y camiones, Ventas, Cortes de caja, Gastos y la Guía.',
+        textoMovil: 'Con el pulgar: Inicio, Rutas, Ventas e Inventario están a un toque. El resto, en «Más».',
       },
       {
         titulo: 'Listo',
         texto: 'En cada pantalla, «¿Cómo se usa?» repite su recorrido y trae los tutoriales. La Guía completa está en el menú.',
+        textoMovil: 'En cada pantalla, «Ayuda» repite su recorrido y trae los tutoriales. La Guía completa está en «Más».',
       },
     ],
   },
@@ -199,6 +201,35 @@ export const RECORRIDOS = {
     ],
   },
 
+  '/gastos': {
+    id: 'gastos',
+    pasos: [
+      {
+        titulo: '¿Para qué sirve esta pantalla?',
+        texto: 'Para ver cuánto se fue en el mes en renta, luz, transporte y sueldos.',
+        escena: 'flujo',
+      },
+      {
+        objetivo: 'main .mes-pasos',
+        titulo: 'Elige el mes',
+        texto: 'Con las flechas vas al mes anterior o regresas al de hoy.',
+        toca: true,
+      },
+      {
+        objetivo: 'main .kpi-bar',
+        titulo: 'Cuánto se fue',
+        texto: 'El total junta los gastos y los sueldos. Al lado va cada uno por separado.',
+      },
+      {
+        objetivo: 'main .segmentado',
+        titulo: 'Gastos o nómina',
+        texto: 'Toca aquí para ver la lista de gastos o lo que se le pagó a cada persona.',
+        toca: true,
+      },
+      AYUDA,
+    ],
+  },
+
   '/ventas': {
     id: 'ventas',
     pasos: [
@@ -291,7 +322,7 @@ export const RECORRIDOS = {
       },
       {
         titulo: '¿Y los choferes?',
-        texto: 'Su PIN para el teléfono se pone en Distribuidores.',
+        texto: 'Su PIN para el teléfono se pone en Choferes.',
       },
       AYUDA,
     ],

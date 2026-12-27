@@ -10,7 +10,7 @@ import { SkeletonLine } from '../components/Skeleton'
 import { useConsulta } from '../hooks/useConsulta'
 import { useEnfocarTitulo } from '../hooks/useEnfocarTitulo'
 import { useSucursales } from '../hooks/useSucursales'
-import { listarVentasResumen, listarUltimasVentas } from '../api/ventas'
+import { listarVentasResumen, listarUltimasVentas, listarDevoluciones } from '../api/ventas'
 import { listarTurnosAbiertos, listarCortes } from '../api/cajas'
 import { listarOrdenesPendientes } from '../api/inventario'
 import { listarMetas, listarBloqueos, estadoCajas } from '../api/organizacion'
@@ -21,7 +21,7 @@ import Grafica from '../components/Grafica'
 
 const UN_DIA = 24 * 60 * 60 * 1000
 
-const enlace = { fontSize: '0.8125rem', fontWeight: 600, color: '#C2410C', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0, padding: '2px 0' }
+const enlace = { fontSize: '0.8125rem', fontWeight: 600, color: '#B45309', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', flexShrink: 0, padding: '2px 0' }
 const tarjeta = { display: 'flex', flexDirection: 'column', minWidth: 0 }
 const filaLista = { display: 'flex', alignItems: 'center', gap: 12, padding: '10px 6px', borderRadius: 10 }
 
@@ -31,11 +31,11 @@ function Encabezado({ icon: Icon, titulo, nota, accion, onAccion }) {
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
       <div style={{ minWidth: 0 }}>
-        <h2 style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.9375rem', fontWeight: 600, color: '#263442' }}>
-          <Icon size={16} color="#627080" strokeWidth={2.1} aria-hidden="true" style={{ flexShrink: 0 }} />
+        <h2 style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.9375rem', fontWeight: 600, color: '#20242A' }}>
+          <Icon size={16} color="#59636F" strokeWidth={2.1} aria-hidden="true" style={{ flexShrink: 0 }} />
           {titulo}
         </h2>
-        {nota && <p style={{ fontSize: '0.75rem', color: '#627080', marginTop: 3 }}>{nota}</p>}
+        {nota && <p style={{ fontSize: '0.75rem', color: '#59636F', marginTop: 3 }}>{nota}</p>}
       </div>
       {accion && <button onClick={onAccion} style={enlace} className="accion-tactil">{accion}</button>}
     </div>
@@ -43,7 +43,7 @@ function Encabezado({ icon: Icon, titulo, nota, accion, onAccion }) {
 }
 
 function Vacio({ children }) {
-  return <p style={{ fontSize: '0.75rem', color: '#627080', padding: '18px 6px', textAlign: 'center' }}>{children}</p>
+  return <p style={{ fontSize: '0.75rem', color: '#59636F', padding: '18px 6px', textAlign: 'center' }}>{children}</p>
 }
 
 /* ════════════════════════════════════════════════════════════
@@ -61,14 +61,15 @@ export default function Dashboard() {
   const desdeISO = hace7.toISOString() < mesISO ? hace7.toISOString() : mesISO
 
   const { datos, cargando, error, recargar } = useConsulta(async () => {
-    const [ventas, ultimas, abiertas, metas, ordenes] = await Promise.all([
+    const [ventas, devoluciones, ultimas, abiertas, metas, ordenes] = await Promise.all([
       listarVentasResumen({ desde: desdeISO }),
+      listarDevoluciones({ desde: desdeISO }),
       listarUltimasVentas({ desde: hoyISO, limite: 7 }),
       listarTurnosAbiertos(),
       listarMetas(),
       listarOrdenesPendientes(),
     ])
-    return { ventas, ultimas, abiertas, metas, ordenes }
+    return { ventas, devoluciones, ultimas, abiertas, metas, ordenes }
   }, [desdeISO, hoyISO], { enVivo: ['ventas', 'turnos_caja', 'ordenes_reabastecimiento'] })
 
   // Los camiones van aparte: mientras la base no tenga las tablas de ruta, su error no tumba el panel.
@@ -98,14 +99,15 @@ export default function Dashboard() {
 
   const r = useMemo(() => {
     const filas = datos?.ventas.filas ?? []
+    const devs = datos?.devoluciones ?? []
     const inicioHoy = new Date(hoyISO)
     // Para comparar parejo: lo vendido ayer hasta esta misma hora
     const ayerISO  = sumarDias(inicioHoy, -1).toISOString()
     const corteISO = new Date(Date.now() - UN_DIA).toISOString()
-    const ayer = resumenVentas(filas.filter(v => v.fecha >= ayerISO && v.fecha < corteISO))
-    const hoyR = resumenVentas(filas.filter(v => v.fecha >= hoyISO))
+    const ayer = resumenVentas(filas.filter(v => v.fecha >= ayerISO && v.fecha < corteISO), devs.filter(d => d.fecha >= ayerISO && d.fecha < corteISO))
+    const hoyR = resumenVentas(filas.filter(v => v.fecha >= hoyISO), devs.filter(d => d.fecha >= hoyISO))
 
-    const delMes = ventasPorSucursal(filas.filter(v => v.fecha >= mesISO))
+    const delMes = ventasPorSucursal(filas.filter(v => v.fecha >= mesISO), devs.filter(d => d.fecha >= mesISO))
     const mesVendido = [...delMes.values()].reduce((s, x) => s + x.centavos, 0)
     const mesMeta = (datos?.metas ?? []).reduce((s, m) => s + (m.meta_centavos ?? 0), 0)
     const metas = (datos?.metas ?? [])
@@ -118,7 +120,7 @@ export default function Dashboard() {
     return {
       hoy: hoyR,
       delta: ayer.vendido ? Math.round((hoyR.vendido - ayer.vendido) / ayer.vendido * 100) : null,
-      semana: ventasPorDia(filas, sumarDias(inicioHoy, -6), inicioHoy),
+      semana: ventasPorDia(filas, sumarDias(inicioHoy, -6), inicioHoy, devs),
       mesVendido, mesMeta, metas,
     }
   }, [datos, hoyISO, mesISO])
@@ -137,15 +139,15 @@ export default function Dashboard() {
   const primeraAbierta = abiertas.reduce((min, t) => (!min || t.abierto_en < min ? t.abierto_en : min), null)
   const sucursalesPorSurtir = new Set(ordenes.map(o => o.sucursal_id)).size
   const kpis = [
-    { Icon: Banknote, label: 'Ventas hoy',     value: pesosCorto(r.hoy.vendido), sub: r.delta == null ? 'sin contar canceladas' : `${r.delta >= 0 ? '+' : '−'}${Math.abs(r.delta)}% vs ayer a esta hora`, good: r.delta > 0, alert: r.delta < 0, iconColor: '#627080', path: '/ventas' },
-    { Icon: Receipt,  label: 'Tickets hoy',    value: r.hoy.completadas,         sub: r.hoy.completadas ? `promedio ${pesos(r.hoy.ticketPromedio)}` : 'aún sin ventas', iconColor: '#627080', path: '/ventas' },
-    { Icon: Monitor,  label: 'Cajas abiertas', value: abiertas.length,           sub: primeraAbierta ? `la primera desde las ${hora(primeraAbierta)}` : 'ninguna en este momento', iconColor: '#047857', path: '/cajas' },
+    { Icon: Banknote, label: 'Ventas hoy',     value: pesosCorto(r.hoy.vendido), sub: r.delta == null ? 'sin canceladas ni devoluciones' : `${r.delta >= 0 ? '+' : '−'}${Math.abs(r.delta)}% vs ayer a esta hora`, good: r.delta > 0, alert: r.delta < 0, iconColor: '#59636F', path: '/ventas' },
+    { Icon: Receipt,  label: 'Tickets hoy',    value: r.hoy.completadas,         sub: r.hoy.completadas ? `promedio ${pesos(r.hoy.ticketPromedio)}` : 'aún sin ventas', iconColor: '#59636F', path: '/ventas' },
+    { Icon: Monitor,  label: 'Cajas abiertas', value: abiertas.length,           sub: primeraAbierta ? `la primera desde las ${hora(primeraAbierta)}` : 'ninguna en este momento', iconColor: '#146C34', path: '/cajas' },
     { Icon: Navigation, label: 'En ruta hoy',
       value: ruta.datos ? pesosCorto(rRuta.hoy.vendido) : '—',
       sub: ruta.error ? 'no disponible' : ruta.datos ? `${plural(rRuta.ahora.enRuta, 'camión', 'camiones')} en ruta` : ' ',
-      iconColor: '#C2410C', path: '/rutas' },
+      iconColor: '#B45309', path: '/rutas' },
     // Son pedidos, no productos: en Inventario "Bajo mínimo" cuenta productos y daría otra cifra
-    { Icon: Truck,    label: 'Por reabastecer', value: ordenes.length,           sub: ordenes.length ? `pedidos en ${plural(sucursalesPorSurtir, 'sucursal', 'sucursales')}` : 'inventario en orden', alert: ordenes.length > 0, iconColor: ordenes.length ? '#8A4A42' : '#627080', path: '/inventario' },
+    { Icon: Truck,    label: 'Por reabastecer', value: ordenes.length,           sub: ordenes.length ? `pedidos en ${plural(sucursalesPorSurtir, 'sucursal', 'sucursales')}` : 'inventario en orden', alert: ordenes.length > 0, iconColor: ordenes.length ? '#B42318' : '#59636F', path: '/inventario' },
   ]
 
   return (
@@ -185,14 +187,14 @@ export default function Dashboard() {
 
       {pendientes.length > 0 && (
         <section className="card" aria-labelledby="para-revisar" style={{ padding: '14px 16px', borderLeft: '4px solid #B45309' }}>
-          <h2 id="para-revisar" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.9375rem', fontWeight: 600, color: '#263442' }}>
+          <h2 id="para-revisar" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.9375rem', fontWeight: 600, color: '#20242A' }}>
             <AlertTriangle size={16} color="#B45309" aria-hidden="true" /> Para revisar hoy
           </h2>
           <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
             {pendientes.map(p => (
               <li key={p.clave}>
                 <button onClick={ir(p.path)} className="accion-tactil"
-                  style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '8px 6px', borderRadius: 8, background: 'none', border: 0, cursor: 'pointer', textAlign: 'left', color: '#263442', fontSize: '0.875rem' }}>
+                  style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '8px 6px', borderRadius: 8, background: 'none', border: 0, cursor: 'pointer', textAlign: 'left', color: '#20242A', fontSize: '0.875rem' }}>
                   <span>{p.texto}</span>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, color: '#B45309', fontWeight: 600, whiteSpace: 'nowrap', fontSize: '0.8125rem' }}>
                     {p.accion} <ChevronRight size={14} aria-hidden="true" />
@@ -214,8 +216,8 @@ export default function Dashboard() {
             </span>
             {cargando
               ? <SkeletonLine w="w-2/3" h="h-7" />
-              : <span className="kpi-cell-value" style={{ color: '#263442' }}>{sinDatos ? '—' : value}</span>}
-            <span className="kpi-cell-sub" style={{ color: good ? '#047857' : alert ? '#8A4A42' : '#627080' }}>{sinDatos ? ' ' : sub}</span>
+              : <span className="kpi-cell-value" style={{ color: '#20242A' }}>{sinDatos ? '—' : value}</span>}
+            <span className="kpi-cell-sub" style={{ color: good ? '#146C34' : alert ? '#B42318' : '#59636F' }}>{sinDatos ? ' ' : sub}</span>
           </button>
         ))}
       </div>
@@ -228,7 +230,7 @@ export default function Dashboard() {
           <Encabezado
             icon={CalendarDays}
             titulo="Ventas de los últimos 7 días"
-            nota={<>Total: <strong style={{ color: '#263442' }}>{sinDatos ? '—' : pesos(r.semana.reduce((s, d) => s + d.centavos, 0))}</strong> · sin contar canceladas</>}
+            nota={<>Total: <strong style={{ color: '#20242A' }}>{sinDatos ? '—' : pesos(r.semana.reduce((s, d) => s + d.centavos, 0))}</strong> · sin canceladas ni devoluciones</>}
             accion="Ver ventas"
             onAccion={ir('/ventas')}
           />
@@ -241,13 +243,13 @@ export default function Dashboard() {
               <Grafica titulo="Ventas de los últimos 7 días" datos={r.semana} etiqueta="etiqueta" valor="total">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={r.semana} barCategoryGap="32%" margin={{ top: 8, left: 0, right: 4, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 0" stroke="#E8EBEF" vertical={false} />
-                  <XAxis dataKey="etiqueta" tick={{ fontSize: 10, fill: '#627080', fontWeight: 600 }} axisLine={false} tickLine={false} />
+                  <CartesianGrid strokeDasharray="3 0" stroke="#E6DED6" vertical={false} />
+                  <XAxis dataKey="etiqueta" tick={{ fontSize: 10, fill: '#59636F', fontWeight: 600 }} axisLine={false} tickLine={false} />
                   {/* Eje con montos para leer la gráfica sin pasar el mouse */}
-                  <YAxis tick={{ fontSize: 10, fill: '#627080' }} axisLine={false} tickLine={false} width={46} tickFormatter={pesosEje} />
-                  <Tooltip content={props => <ChartTooltip {...props} format={fmtDec} />} cursor={{ fill: 'rgba(249,115,22,.06)' }} />
+                  <YAxis tick={{ fontSize: 10, fill: '#59636F' }} axisLine={false} tickLine={false} width={46} tickFormatter={pesosEje} />
+                  <Tooltip content={props => <ChartTooltip {...props} format={fmtDec} />} cursor={{ fill: 'rgba(180,83,9,.06)' }} />
                   <Bar dataKey="total" radius={[7, 7, 2, 2]}>
-                    {r.semana.map(d => <Cell key={d.dia} fill={d.dia === diaLocal(hoy) ? '#C2410C' : '#FDBA74'} />)}
+                    {r.semana.map(d => <Cell key={d.dia} fill={d.dia === diaLocal(hoy) ? '#B45309' : '#F2C7A1'} />)}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
@@ -265,18 +267,18 @@ export default function Dashboard() {
               const cancelada = esCancelada(v)
               return (
                 <div key={v.id}>
-                  {i > 0 && <div style={{ height: 1, background: '#E8EBEF', margin: '0 4px' }} />}
+                  {i > 0 && <div style={{ height: 1, background: '#E6DED6', margin: '0 4px' }} />}
                   <div style={filaLista}>
                     {cancelada
-                      ? <XCircle size={17} color="#8A4A42" aria-hidden="true" style={{ flexShrink: 0 }} />
-                      : <Receipt size={17} color="#627080" aria-hidden="true" style={{ flexShrink: 0 }} />}
+                      ? <XCircle size={17} color="#B42318" aria-hidden="true" style={{ flexShrink: 0 }} />
+                      : <Receipt size={17} color="#59636F" aria-hidden="true" style={{ flexShrink: 0 }} />}
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <p className="truncate" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#263442' }}>{v.folio}</p>
-                      <p className="truncate" style={{ fontSize: '0.6875rem', color: '#627080' }}>
+                      <p className="truncate" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#20242A' }}>{v.folio}</p>
+                      <p className="truncate" style={{ fontSize: '0.6875rem', color: '#59636F' }}>
                         {hora(v.fecha)} · {v.cajero?.nombre_completo ?? nombreCorto(v.sucursal_id)}{cancelada ? ' · cancelada' : ''}
                       </p>
                     </div>
-                    <span style={{ fontSize: '0.8125rem', fontWeight: 800, color: cancelada ? '#8A4A42' : '#263442', textDecoration: cancelada ? 'line-through' : 'none', flexShrink: 0 }}>
+                    <span style={{ fontSize: '0.8125rem', fontWeight: 800, color: cancelada ? '#B42318' : '#20242A', textDecoration: cancelada ? 'line-through' : 'none', flexShrink: 0 }}>
                       {pesos(v.total_centavos)}
                     </span>
                   </div>
@@ -295,19 +297,19 @@ export default function Dashboard() {
           <Encabezado icon={Target} titulo={`Meta de ${mesNombre(hoy)}`} nota="Línea gris: avance esperado a hoy" accion="Ver sucursales" onAccion={ir('/sucursales')} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, flex: 1, justifyContent: 'space-around' }}>
             {r.metas.map(m => {
-              const color = m.avance >= esperado ? '#047857' : m.avance >= esperado * 0.8 ? '#92400E' : '#8A4A42'
+              const color = m.avance >= esperado ? '#146C34' : m.avance >= esperado * 0.8 ? '#8A5100' : '#B42318'
               return (
                 <div key={m.id}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 5 }}>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#263442' }}>{nombreCorto(m.id)}</span>
-                    <span style={{ fontSize: '0.6875rem', color: '#627080' }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#20242A' }}>{nombreCorto(m.id)}</span>
+                    <span style={{ fontSize: '0.6875rem', color: '#59636F' }}>
                       {pesosCorto(m.vendido)} de {pesosCorto(m.meta)} · <strong style={{ color }}>{m.avance}%</strong>
                     </span>
                   </div>
                   <div className="progress-track" style={{ position: 'relative' }}>
                     <div className="progress-fill" style={{ width: `${Math.min(100, m.avance)}%`, background: color }} />
                     {/* Lo que debería llevar el mes a la fecha */}
-                    <span title="Avance esperado a la fecha" style={{ position: 'absolute', top: -2, bottom: -2, left: `${esperado}%`, width: 2, background: '#263442', opacity: .35, borderRadius: 2 }} />
+                    <span title="Avance esperado a la fecha" style={{ position: 'absolute', top: -2, bottom: -2, left: `${esperado}%`, width: 2, background: '#20242A', opacity: .35, borderRadius: 2 }} />
                   </div>
                 </div>
               )
@@ -318,18 +320,18 @@ export default function Dashboard() {
 
         {/* Cajas abiertas */}
         <div className="card p-5" style={tarjeta}>
-          <Encabezado icon={Monitor} titulo="Cajas abiertas ahora" accion="Ver cajas" onAccion={ir('/cajas')} />
+          <Encabezado icon={Monitor} titulo="Cajas abiertas ahora" accion="Ver cortes" onAccion={ir('/cajas')} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {abiertas.slice(0, 6).map((t, i) => (
               <div key={t.id}>
-                {i > 0 && <div style={{ height: 1, background: '#E8EBEF', margin: '0 4px' }} />}
+                {i > 0 && <div style={{ height: 1, background: '#E6DED6', margin: '0 4px' }} />}
                 <div style={filaLista}>
-                  <Monitor size={17} color="#627080" aria-hidden="true" style={{ flexShrink: 0 }} />
+                  <Monitor size={17} color="#59636F" aria-hidden="true" style={{ flexShrink: 0 }} />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <p className="truncate" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#263442' }}>{t.caja?.nombre ?? 'Caja'} · {nombreCorto(t.sucursal_id)}</p>
-                    <p className="truncate" style={{ fontSize: '0.6875rem', color: '#627080' }}>{t.cajero?.nombre_completo ?? '—'}</p>
+                    <p className="truncate" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#20242A' }}>{t.caja?.nombre ?? 'Caja'} · {nombreCorto(t.sucursal_id)}</p>
+                    <p className="truncate" style={{ fontSize: '0.6875rem', color: '#59636F' }}>{t.cajero?.nombre_completo ?? '—'}</p>
                   </div>
-                  <span style={{ fontSize: '0.6875rem', fontWeight: 600, color: '#627080', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>desde {hora(t.abierto_en)}</span>
+                  <span style={{ fontSize: '0.6875rem', fontWeight: 600, color: '#59636F', flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>desde {hora(t.abierto_en)}</span>
                 </div>
               </div>
             ))}

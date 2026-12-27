@@ -9,8 +9,8 @@ export default function KpiBar({ items = [], estado = null }) {
   return (
     <div className="grid animate-fade-in kpi-bar" style={{ marginBottom: '1.5rem' }}>
       {items.map((item, i) => {
-        const color = estado ? '#627080' : item.alert ? '#8A4A42' : item.good ? '#047857' : '#627080'
-        const valueColor = estado ? '#627080' : item.alert ? '#8A4A42' : item.good ? '#047857' : '#263442'
+        const color = estado ? '#59636F' : item.alert ? '#B42318' : item.good ? '#146C34' : '#59636F'
+        const valueColor = estado ? '#59636F' : item.alert ? '#B42318' : item.good ? '#146C34' : '#20242A'
         const Icon = item.icon
         const Caja = item.onClick ? 'button' : 'div'
         const extra = item.onClick

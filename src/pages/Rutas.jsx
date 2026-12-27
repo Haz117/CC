@@ -1,4 +1,5 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Truck, Navigation, ShoppingCart, AlertTriangle, Eye, MapPin, ChevronRight, Plus, Edit, Receipt, Route, ClipboardCheck, RotateCcw, Camera, BookOpen, ArrowRight, Store, Ban, PackageCheck } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { MapContainer, TileLayer, Polyline, CircleMarker, Tooltip as Etiqueta, useMap } from 'react-leaflet'
@@ -45,7 +46,7 @@ import toast from '../utils/toast'
 const CENTRO_QRO = [20.5888, -100.3899]
 // Cómo se entregó el ticket, tal como se lee en el renglón de la venta
 const TICKET = { QR: 'ticket QR', IMPRESO: 'ticket impreso', REIMPRESO: 'ticket reimpreso', ENVIADO: 'ticket por WhatsApp', SIN_TICKET: 'sin ticket' }
-const COLOR = { enRuta: '#C2410C', cerrada: '#627080', sinSenal: '#8A4A42', venta: '#047857', cancelada: '#8A4A42' }
+const COLOR = { enRuta: '#B45309', cerrada: '#59636F', sinSenal: '#B42318', venta: '#146C34', cancelada: '#B42318' }
 const TIPO_ENVIO = {
   CHEQUEO: 'Chequeo', JORNADA_INICIO: 'Salida', VENTA: 'Venta', CANCELACION: 'Cancelación', TICKET: 'Ticket',
   MERMA: 'Merma', UBICACIONES: 'Ubicaciones', JORNADA_CIERRE: 'Cierre',
@@ -116,10 +117,10 @@ function MapaRutas({ jornadas, elegida, onElegir, ahora }) {
     <div className="card overflow-hidden">
       <div className="section-head">
         <div className="flex items-center gap-2 flex-wrap">
-          <MapPin className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
+          <MapPin className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
           <span className="section-head-text"><strong>{elegida ? `${elegida.ruta} · ${elegida.chofer ?? '—'}` : 'Mapa'}</strong></span>
           {elegida && (
-            <span style={{ fontSize: '.75rem', color: '#627080' }}>
+            <span style={{ fontSize: '.75rem', color: '#59636F' }}>
               {recorrido.error ? `Error: ${recorrido.error.message}` : !puntos ? 'Cargando…' : linea.length ? `${plural(linea.length, 'punto')}, ${plural(conVentas.length, 'venta')}` : 'Sin recorrido'}
             </span>
           )}
@@ -156,7 +157,7 @@ function MapaRutas({ jornadas, elegida, onElegir, ahora }) {
           </button>
         )}
       </div>
-      <div className="flex flex-wrap gap-x-5 gap-y-1 px-5 py-3 text-xs" style={{ color: '#627080', borderTop: '1px solid #E8EBEF' }}>
+      <div className="flex flex-wrap gap-x-5 gap-y-1 px-5 py-3 text-xs" style={{ color: '#59636F', borderTop: '1px solid #E6DED6' }}>
         {[[COLOR.enRuta, 'En ruta'], [COLOR.sinSenal, `Sin ubicación (+${MINUTOS_SIN_UBICACION} min)`], [COLOR.cerrada, 'Cerrada'], [COLOR.venta, 'Venta'], [COLOR.cancelada, 'Cancelada']].map(([c, t]) => (
           <span key={t} className="flex items-center gap-1.5"><span style={{ width: 10, height: 10, borderRadius: '50%', background: c, display: 'inline-block' }} />{t}</span>
         ))}
@@ -174,28 +175,28 @@ function ChequeoJornada({ jornada }) {
   return (
     <div>
       <div className="flex items-center gap-2 mb-2">
-        <p className="text-[0.8125rem] font-semibold" style={{ color: '#627080' }}>Chequeo del vehículo</p>
+        <p className="text-[0.8125rem] font-semibold" style={{ color: '#59636F' }}>Chequeo del vehículo</p>
         <Badge label={est.label} color={est.color} />
       </div>
       {!jornada.chequeo_id ? (
-        <p className="text-sm" style={{ color: '#627080' }}>El vehículo salió sin chequeo registrado.</p>
+        <p className="text-sm" style={{ color: '#59636F' }}>El vehículo salió sin chequeo registrado.</p>
       ) : (
         <>
           <AvisoError error={error} onReintentar={recargar} />
           {cargando ? <SkeletonTableRows rows={2} /> : chequeo && (
             <>
-              <p className="text-xs mb-2" style={{ color: '#627080' }}>
+              <p className="text-xs mb-2" style={{ color: '#59636F' }}>
                 {[chequeo.quien?.nombre_completo, fechaHora(chequeo.fecha), chequeo.kilometraje != null && kilometros(chequeo.kilometraje), `${plural(chequeo.respuestas.length, 'punto')} revisado${chequeo.respuestas.length === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}
               </p>
               {fallas.length === 0 ? (
-                <p className="text-sm" style={{ color: '#047857' }}>Todos los puntos bien.</p>
+                <p className="text-sm" style={{ color: '#146C34' }}>Todos los puntos bien.</p>
               ) : (
                 <ul className="space-y-1.5">
                   {fallas.map(r => (
-                    <li key={r.id} className="rounded-xl px-3 py-2 flex items-center justify-between gap-3" style={{ background: r.critico ? 'rgba(201,122,109,.10)' : 'rgba(217,119,6,.08)' }}>
+                    <li key={r.id} className="rounded-xl px-3 py-2 flex items-center justify-between gap-3" style={{ background: r.critico ? 'rgba(180,35,24,.10)' : 'rgba(201,138,20,.08)' }}>
                       <span className="min-w-0">
-                        <span className="block text-sm font-semibold" style={{ color: r.critico ? '#8A4A42' : '#263442' }}>{r.punto}{r.critico ? ' · crítico' : ''}</span>
-                        {r.comentario && <span className="block text-xs" style={{ color: '#627080' }}>{r.comentario}</span>}
+                        <span className="block text-sm font-semibold" style={{ color: r.critico ? '#B42318' : '#20242A' }}>{r.punto}{r.critico ? ' · crítico' : ''}</span>
+                        {r.comentario && <span className="block text-xs" style={{ color: '#59636F' }}>{r.comentario}</span>}
                       </span>
                       {r.foto_url && (
                         <a href={r.foto_url} target="_blank" rel="noreferrer" className="action-btn flex-shrink-0" title="Ver foto" aria-label={`Ver foto de ${r.punto}`}>
@@ -206,7 +207,7 @@ function ChequeoJornada({ jornada }) {
                   ))}
                 </ul>
               )}
-              {chequeo.notas && <p className="text-xs mt-2" style={{ color: '#627080' }}>Notas: {chequeo.notas}</p>}
+              {chequeo.notas && <p className="text-xs mt-2" style={{ color: '#59636F' }}>Notas: {chequeo.notas}</p>}
             </>
           )}
         </>
@@ -242,33 +243,33 @@ function DetalleJornada({ jornada, onClose, resaltar = null }) {
       header={
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="font-bold" style={{ color: '#263442' }}>{jornada.ruta}</h3>
+            <h3 className="font-bold" style={{ color: '#20242A' }}>{jornada.ruta}</h3>
             <Badge label={est.label} color={est.color} />
           </div>
-          <p className="text-xs mt-0.5" style={{ color: '#627080' }}>{jornada.vehiculo} · {diaCorto(jornada.salida)}</p>
+          <p className="text-xs mt-0.5" style={{ color: '#59636F' }}>{jornada.vehiculo} · {diaCorto(jornada.salida)}</p>
         </div>
       }
     >
       <div className="p-6 space-y-4">
         {/* Lo primero que se busca al revisar un cierre: si el chofer entregó completo */}
         {cerrada && (
-          <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid #E8EBEF' }}>
+          <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid #E6DED6' }}>
             {[
               ['Debía entregar', pesos(jornada.efectivo_esperado_centavos)],
               // Si el almacén lo contó billete por billete en el teléfono, con qué se entregó
               ['Entregó', pesos(jornada.efectivo_contado_centavos), textoDesglose(jornada.efectivo_desglose)],
             ].map(([t, v, desglose]) => (
-              <div key={t} className="flex items-center justify-between gap-3 px-4 py-3" style={{ borderBottom: '1px solid #E8EBEF' }}>
+              <div key={t} className="flex items-center justify-between gap-3 px-4 py-3" style={{ borderBottom: '1px solid #E6DED6' }}>
                 <span className="min-w-0">
-                  <span className="block text-sm" style={{ color: '#627080' }}>{t}</span>
-                  {desglose && <span className="block text-xs mt-0.5" style={{ color: '#627080' }}>{desglose}</span>}
+                  <span className="block text-sm" style={{ color: '#59636F' }}>{t}</span>
+                  {desglose && <span className="block text-xs mt-0.5" style={{ color: '#59636F' }}>{desglose}</span>}
                 </span>
-                <span className="text-sm font-semibold flex-shrink-0" style={{ color: '#263442' }}>{v}</span>
+                <span className="text-sm font-semibold flex-shrink-0" style={{ color: '#20242A' }}>{v}</span>
               </div>
             ))}
-            <div className="flex items-center justify-between px-4 py-3.5" style={{ background: jornada.a_cargo_centavos ? 'rgba(201,122,109,.08)' : 'rgba(5,150,105,.08)' }}>
-              <span className="text-sm font-bold" style={{ color: '#263442' }}>A cargo del chofer</span>
-              <span className="text-base font-bold" style={{ color: jornada.a_cargo_centavos ? '#8A4A42' : '#047857' }}>
+            <div className="flex items-center justify-between px-4 py-3.5" style={{ background: jornada.a_cargo_centavos ? 'rgba(180,35,24,.08)' : 'rgba(21,128,61,.08)' }}>
+              <span className="text-sm font-bold" style={{ color: '#20242A' }}>A cargo del chofer</span>
+              <span className="text-base font-bold" style={{ color: jornada.a_cargo_centavos ? '#B42318' : '#146C34' }}>
                 {jornada.a_cargo_centavos ? pesos(jornada.a_cargo_centavos) : jornada.diferencia_centavos > 0 ? `Sobraron ${pesos(jornada.diferencia_centavos)}` : 'Sin diferencias'}
               </span>
             </div>
@@ -291,17 +292,17 @@ function DetalleJornada({ jornada, onClose, resaltar = null }) {
 
         {(mermas.datos ?? []).length > 0 && (
           <div>
-            <p className="text-[0.8125rem] font-semibold mb-2" style={{ color: '#627080' }}>
+            <p className="text-[0.8125rem] font-semibold mb-2" style={{ color: '#59636F' }}>
               Merma ({pesos(mermas.datos.reduce((s, m) => s + (m.importe_centavos ?? 0), 0))})
             </p>
             <ul className="space-y-1.5">
               {mermas.datos.map(m => (
-                <li key={m.id} className="rounded-xl px-3 py-2 flex items-center justify-between gap-3" style={{ background: 'rgba(217,119,6,.08)' }}>
+                <li key={m.id} className="rounded-xl px-3 py-2 flex items-center justify-between gap-3" style={{ background: 'rgba(201,138,20,.08)' }}>
                   <span className="min-w-0">
-                    <span className="block text-sm font-semibold truncate" style={{ color: '#263442' }}>{m.cantidad}{m.unidad === 'KG' ? ' kg' : ''} · {m.descripcion ?? 'Producto'}</span>
-                    <span className="block text-xs" style={{ color: '#627080' }}>{hora(m.fecha)} · {m.motivo}</span>
+                    <span className="block text-sm font-semibold truncate" style={{ color: '#20242A' }}>{m.cantidad}{m.unidad === 'KG' ? ' kg' : ''} · {m.descripcion ?? 'Producto'}</span>
+                    <span className="block text-xs" style={{ color: '#59636F' }}>{hora(m.fecha)} · {m.motivo}</span>
                   </span>
-                  <span className="text-sm font-bold flex-shrink-0" style={{ color: '#92400E', fontVariantNumeric: 'tabular-nums' }}>
+                  <span className="text-sm font-bold flex-shrink-0" style={{ color: '#8A5100', fontVariantNumeric: 'tabular-nums' }}>
                     {m.importe_centavos != null ? pesos(m.importe_centavos) : '—'}
                   </span>
                 </li>
@@ -311,38 +312,38 @@ function DetalleJornada({ jornada, onClose, resaltar = null }) {
         )}
 
         <div>
-          <p className="text-[0.8125rem] font-semibold mb-2" style={{ color: '#627080' }}>Ventas</p>
+          <p className="text-[0.8125rem] font-semibold mb-2" style={{ color: '#59636F' }}>Ventas</p>
           <AvisoError error={error} onReintentar={recargar} />
           {cargando ? <SkeletonTableRows rows={3} /> : (ventas ?? []).length === 0 ? (
-            <p className="text-sm" style={{ color: '#627080' }}>Todavía no hay ventas en esta jornada.</p>
+            <p className="text-sm" style={{ color: '#59636F' }}>Todavía no hay ventas en esta jornada.</p>
           ) : (
             <ul className="space-y-1.5" style={{ maxHeight: 320, overflowY: 'auto' }}>
               {ventas.map(v => (
-                <li key={v.id} ref={v.folio === resaltar ? (el) => el?.scrollIntoView({ block: 'center' }) : undefined} className="rounded-xl px-3 py-2" style={{ background: v.estado === 'CANCELADA' ? 'rgba(201,122,109,.08)' : '#F2F3F5', outline: v.folio === resaltar ? '3px solid #E8590C' : undefined }}>
+                <li key={v.id} ref={v.folio === resaltar ? (el) => el?.scrollIntoView({ block: 'center' }) : undefined} className="rounded-xl px-3 py-2" style={{ background: v.estado === 'CANCELADA' ? 'rgba(180,35,24,.08)' : '#F6F2EE', outline: v.folio === resaltar ? '3px solid #B45309' : undefined }}>
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-semibold" style={{ color: '#263442', fontVariantNumeric: 'tabular-nums' }}>
+                    <span className="text-sm font-semibold" style={{ color: '#20242A', fontVariantNumeric: 'tabular-nums' }}>
                       {v.folio.split('-').pop()} · {hora(v.fecha)}
                     </span>
-                    <span className="text-sm font-bold" style={{ color: v.estado === 'CANCELADA' ? '#8A4A42' : '#263442', fontVariantNumeric: 'tabular-nums', textDecoration: v.estado === 'CANCELADA' ? 'line-through' : 'none' }}>
+                    <span className="text-sm font-bold" style={{ color: v.estado === 'CANCELADA' ? '#B42318' : '#20242A', fontVariantNumeric: 'tabular-nums', textDecoration: v.estado === 'CANCELADA' ? 'line-through' : 'none' }}>
                       {pesos(v.total_centavos)}
                     </span>
                   </div>
-                  <p className="text-xs mt-0.5" style={{ color: '#627080' }}>
+                  <p className="text-xs mt-0.5" style={{ color: '#59636F' }}>
                     {[etiquetaMetodo(v.metodo), v.ticket ? TICKET[v.ticket] ?? `ticket ${v.ticket}` : 'ticket pendiente', (v.detalle ?? []).map(r => `${r.cantidad}${r.unidad === 'KG' ? ' kg' : ''} ${r.descripcion}`).join(', ')].filter(Boolean).join(' · ')}
                   </p>
-                  {v.estado === 'CANCELADA' && <p className="text-xs mt-0.5 font-semibold" style={{ color: '#8A4A42' }}>Cancelada{v.motivo_cancelacion ? `: ${v.motivo_cancelacion}` : ''}</p>}
+                  {v.estado === 'CANCELADA' && <p className="text-xs mt-0.5 font-semibold" style={{ color: '#B42318' }}>Cancelada{v.motivo_cancelacion ? `: ${v.motivo_cancelacion}` : ''}</p>}
                   {v.estado !== 'CANCELADA' && cancelando !== v.id && (
-                    <button type="button" onClick={() => { setCancelando(v.id); setMotivo('') }} className="mt-1 text-xs font-semibold inline-flex items-center gap-1 min-h-[32px]" style={{ color: '#8A4A42' }}>
+                    <button type="button" onClick={() => { setCancelando(v.id); setMotivo('') }} className="mt-1 text-xs font-semibold inline-flex items-center gap-1 min-h-[32px]" style={{ color: '#B42318' }}>
                       <Ban className="w-3.5 h-3.5" aria-hidden="true" /> Cancelar venta
                     </button>
                   )}
                   {cancelando === v.id && (
                     <form className="mt-2 space-y-2" onSubmit={e => { e.preventDefault(); if (motivo.trim()) cancelar(v) }}>
-                      <label className="block text-xs font-semibold" style={{ color: '#263442' }} htmlFor={`motivo-${v.id}`}>¿Por qué se cancela? La mercancía regresa al camión.</label>
+                      <label className="block text-xs font-semibold" style={{ color: '#20242A' }} htmlFor={`motivo-${v.id}`}>¿Por qué se cancela? La mercancía regresa al camión.</label>
                       <input id={`motivo-${v.id}`} className="input-field w-full" autoFocus value={motivo} onChange={e => setMotivo(e.target.value)} placeholder="Ej. Cobró de más, el cliente la regresó" maxLength={200} />
                       <div className="flex gap-2 justify-end">
                         <button type="button" className="btn-secondary" onClick={() => setCancelando(null)}>No cancelar</button>
-                        <button type="submit" className="btn-primary" style={{ background: '#8A4A42' }} disabled={!motivo.trim() || guardando}>{guardando ? 'Cancelando…' : 'Cancelar venta'}</button>
+                        <button type="submit" className="btn-primary" style={{ background: '#B42318' }} disabled={!motivo.trim() || guardando}>{guardando ? 'Cancelando…' : 'Cancelar venta'}</button>
                       </div>
                     </form>
                   )}
@@ -352,7 +353,7 @@ function DetalleJornada({ jornada, onClose, resaltar = null }) {
           )}
         </div>
       </div>
-      <div className="px-6 py-4 flex justify-end" style={{ borderTop: '1px solid #E8EBEF' }}>
+      <div className="px-6 py-4 flex justify-end" style={{ borderTop: '1px solid #E6DED6' }}>
         <button onClick={onClose} className="btn-primary">Cerrar</button>
       </div>
     </Modal>
@@ -381,12 +382,12 @@ function EnviosConError() {
   }
 
   return (
-    <div className="card overflow-hidden" style={{ borderColor: 'rgba(201,122,109,.45)' }}>
+    <div className="card overflow-hidden" style={{ borderColor: 'rgba(180,35,24,.45)' }}>
       <div className="section-head">
         <div className="flex items-center gap-2 flex-wrap">
-          <AlertTriangle className="w-4 h-4 flex-shrink-0" style={{ color: '#8A4A42' }} aria-hidden="true" />
+          <AlertTriangle className="w-4 h-4 flex-shrink-0" style={{ color: '#B42318' }} aria-hidden="true" />
           <span className="section-head-text"><strong>Envíos con error</strong></span>
-          <span style={{ fontSize: '.75rem', color: '#627080' }}>Llegaron de los teléfonos pero no se pudieron registrar. Están guardados: corrige lo que falta y reintenta.</span>
+          <span style={{ fontSize: '.75rem', color: '#59636F' }}>Llegaron de los teléfonos pero no se pudieron registrar. Están guardados: corrige lo que falta y reintenta.</span>
         </div>
       </div>
       <AvisoError error={error} onReintentar={recargar} />
@@ -394,12 +395,12 @@ function EnviosConError() {
         {envios.map(e => {
           const x = explicarEnvio(e.error)
           return (
-            <li key={e.id} className="flex items-center justify-between gap-3 px-5 py-2.5" style={{ borderTop: '1px solid #E8EBEF' }}>
+            <li key={e.id} className="flex items-center justify-between gap-3 px-5 py-2.5" style={{ borderTop: '1px solid #E6DED6' }}>
               <span className="min-w-0">
-                <span className="block text-sm font-semibold" style={{ color: '#263442' }}>{TIPO_ENVIO[e.tipo] ?? e.tipo} · {e.sucursal?.nombre ?? '—'}</span>
-                <span className="block text-xs" style={{ color: '#8A4A42' }}>{x.que}</span>
-                <span className="block text-xs font-semibold" style={{ color: '#263442' }}>Qué hacer: {x.hacer}</span>
-                <span className="block text-xs" style={{ color: '#627080' }}>
+                <span className="block text-sm font-semibold" style={{ color: '#20242A' }}>{TIPO_ENVIO[e.tipo] ?? e.tipo} · {e.sucursal?.nombre ?? '—'}</span>
+                <span className="block text-xs" style={{ color: '#B42318' }}>{x.que}</span>
+                <span className="block text-xs font-semibold" style={{ color: '#20242A' }}>Qué hacer: {x.hacer}</span>
+                <span className="block text-xs" style={{ color: '#59636F' }}>
                   Creado {fechaHora(e.creado_en)} · {plural(e.intentos, 'intento')}{x.conocido ? <> · <span title="Detalle para soporte">detalle: {e.error}</span></> : null}
                 </span>
               </span>
@@ -462,6 +463,9 @@ function Jornadas({ rutas, cargandoRutas }) {
     [desde, hasta, sucursalId],
     { enVivo: ['ruta_envios'] },
   )
+  // La nube va junto al título, que lo dibuja la pantalla de afuera
+  const [lugarEstado, setLugarEstado] = useState(null)
+  useEffect(() => { setLugarEstado(document.getElementById('estado-rutas')) }, [])
   // "Sin ubicación hace X min" cambia aunque no llegue nada nuevo
   useEffect(() => {
     const reloj = setInterval(() => setAhora(Date.now()), 30000)
@@ -480,10 +484,10 @@ function Jornadas({ rutas, cargandoRutas }) {
 
   return (
     <>
+      {lugarEstado && createPortal(<EnVivo actualizando={actualizando} error={error} />, lugarEstado)}
       <div className="barra-filtros">
         <FiltroPeriodo periodo={periodo} />
         <Selector value={sucursalId} onChange={setSucursalId} opciones={opcionesRuta} etiqueta="Ruta" icono={Route} />
-        <EnVivo actualizando={actualizando} error={error} />
       </div>
 
       <form role="search" aria-label="Buscar una venta de ruta" onSubmit={buscarFolio} className="card p-3 mb-4" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
@@ -539,9 +543,9 @@ function Jornadas({ rutas, cargandoRutas }) {
             <div className="card overflow-hidden" data-recorrido="jornadas">
               <div className="section-head">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Truck className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
+                  <Truck className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
                   <span className="section-head-text"><strong>Jornadas</strong></span>
-                  <span style={{ fontSize: '.75rem', color: '#627080' }}>{rangoCorto(dateFrom, dateTo)}</span>
+                  <span style={{ fontSize: '.75rem', color: '#59636F' }}>{rangoCorto(dateFrom, dateTo)}</span>
                 </div>
                 <BotonExportar onClick={() => exportarJornadas(jornadas, ahora, `jornadas_${dateFrom}_${dateTo}`)} />
               </div>
@@ -554,13 +558,13 @@ function Jornadas({ rutas, cargandoRutas }) {
                     <li key={j.jornada_id}>
                       <button type="button" onClick={() => setDetalle(j)} className="lista-movil-fila" aria-label={`Ver jornada de ${j.ruta}, ${j.chofer ?? ''}: ${est.label}, vendido ${pesos(j.vendido_centavos)}${j.a_cargo_centavos > 0 ? `, debe ${pesos(j.a_cargo_centavos)}` : ''}${chq.normal ? '' : `, ${chq.label}`}`}>
                         <span className="flex items-center justify-between gap-3">
-                          <span className="text-sm font-semibold truncate" style={{ color: '#263442' }}>{j.ruta} · {j.chofer ?? '—'}</span>
-                          <span className="text-sm font-semibold flex-shrink-0" style={{ color: '#263442', fontVariantNumeric: 'tabular-nums' }}>{pesos(j.vendido_centavos)}</span>
+                          <span className="text-sm font-semibold truncate" style={{ color: '#20242A' }}>{j.ruta} · {j.chofer ?? '—'}</span>
+                          <span className="text-sm font-semibold flex-shrink-0" style={{ color: '#20242A', fontVariantNumeric: 'tabular-nums' }}>{pesos(j.vendido_centavos)}</span>
                         </span>
                         <span className="flex items-center justify-between gap-3 mt-1">
-                          <span className="text-xs truncate" style={{ color: '#627080' }}>{diaCorto(j.salida)} · {horario(j.salida, j.cierre)} · {j.vehiculo}</span>
+                          <span className="text-xs truncate" style={{ color: '#59636F' }}>{diaCorto(j.salida)} · {horario(j.salida, j.cierre)} · {j.vehiculo}</span>
                           <Estado label={est.label} color={est.color} normal={est.normal} />
-                          <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#D4DDE6' }} aria-hidden="true" />
+                          <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#CFC5BB' }} aria-hidden="true" />
                         </span>
                         {(!chq.normal || j.a_cargo_centavos > 0) && (
                           <span className="flex flex-wrap gap-1.5 mt-1">
@@ -594,29 +598,29 @@ function Jornadas({ rutas, cargandoRutas }) {
                       const chq = estadoChequeo(j)
                       const actual = j.jornada_id === elegida?.jornada_id
                       return (
-                        <tr key={j.jornada_id} style={actual ? { background: '#FFF7ED' } : undefined}>
+                        <tr key={j.jornada_id} style={actual ? { background: '#FFF1E5' } : undefined}>
                           <td>
-                            <p className="text-sm font-semibold" style={{ color: '#263442' }}>{j.ruta}</p>
-                            <p className="text-xs" style={{ color: '#627080' }}>{j.vehiculo}</p>
+                            <p className="text-sm font-semibold" style={{ color: '#20242A' }}>{j.ruta}</p>
+                            <p className="text-xs" style={{ color: '#59636F' }}>{j.vehiculo}</p>
                           </td>
-                          <td><span className="text-sm" style={{ color: '#627080' }}>{j.chofer ?? '—'}</span></td>
+                          <td><span className="text-sm" style={{ color: '#59636F' }}>{j.chofer ?? '—'}</span></td>
                           <td className="whitespace-nowrap" title={`Salió ${fechaHora(j.salida)}`}>
-                            <p className="text-xs font-medium" style={{ color: '#263442', fontVariantNumeric: 'tabular-nums' }}>{horario(j.salida, j.cierre)}</p>
-                            <p className="text-xs" style={{ color: '#627080' }}>{diaCorto(j.salida)}</p>
+                            <p className="text-xs font-medium" style={{ color: '#20242A', fontVariantNumeric: 'tabular-nums' }}>{horario(j.salida, j.cierre)}</p>
+                            <p className="text-xs" style={{ color: '#59636F' }}>{diaCorto(j.salida)}</p>
                           </td>
                           <td><Estado label={est.label} color={est.color} normal={est.normal} /></td>
                           <td className="hidden lg:table-cell"><Estado label={chq.label} color={chq.color} normal={chq.normal} /></td>
                           <td>
-                            <p className="text-sm font-semibold" style={{ color: '#263442', fontVariantNumeric: 'tabular-nums' }}>{pesos(j.vendido_centavos)}</p>
-                            <p className="text-xs" style={{ color: '#627080' }}>{plural(j.ventas, 'venta')}{j.canceladas ? ` · ${j.canceladas} canc.` : ''}</p>
-                            {j.merma_centavos > 0 && <p className="text-xs" style={{ color: '#92400E' }}>merma {pesos(j.merma_centavos)}</p>}
+                            <p className="text-sm font-semibold" style={{ color: '#20242A', fontVariantNumeric: 'tabular-nums' }}>{pesos(j.vendido_centavos)}</p>
+                            <p className="text-xs" style={{ color: '#59636F' }}>{plural(j.ventas, 'venta')}{j.canceladas ? ` · ${j.canceladas} canc.` : ''}</p>
+                            {j.merma_centavos > 0 && <p className="text-xs" style={{ color: '#8A5100' }}>merma {pesos(j.merma_centavos)}</p>}
                           </td>
                           <td className="hidden md:table-cell">
                             {enRuta(j)
-                              ? <span className="text-sm" style={{ color: '#627080' }}>—</span>
+                              ? <span className="text-sm" style={{ color: '#59636F' }}>—</span>
                               : j.a_cargo_centavos
-                                ? <span className="text-sm font-semibold" style={{ color: '#8A4A42' }}>{pesos(j.a_cargo_centavos)}</span>
-                                : <span className="text-sm" style={{ color: '#047857' }}>Cuadró</span>}
+                                ? <span className="text-sm font-semibold" style={{ color: '#B42318' }}>{pesos(j.a_cargo_centavos)}</span>
+                                : <span className="text-sm" style={{ color: '#146C34' }}>Cuadró</span>}
                           </td>
                           <td>
                             <div className="flex gap-1">
@@ -703,7 +707,7 @@ function FormRuta({ ruta, rutas, vehiculos, onClose, onGuardado }) {
       <div className="p-6 space-y-4">
         {nueva && (
           <div>
-            <p className="text-sm font-semibold mb-2" style={{ color: '#263442' }}>¿Qué quieres hacer?</p>
+            <p className="text-sm font-semibold mb-2" style={{ color: '#20242A' }}>¿Qué quieres hacer?</p>
             <div className="grid gap-2">
               {[
                 { valor: false, titulo: 'Ruta nueva', texto: 'Lo normal: se crea una ruta (camión) desde cero, con su propio inventario.' },
@@ -711,9 +715,9 @@ function FormRuta({ ruta, rutas, vehiculos, onClose, onGuardado }) {
               ].map(o => (
                 <button key={String(o.valor)} type="button" onClick={() => elegirModo(o.valor)} aria-pressed={convertir === o.valor}
                   className="text-left rounded-xl p-3 border-2 transition-colors"
-                  style={{ borderColor: convertir === o.valor ? '#C2410C' : '#E2E8F0', background: convertir === o.valor ? '#FFF7ED' : 'white' }}>
-                  <span className="block text-sm font-semibold" style={{ color: '#263442' }}>{convertir === o.valor ? '● ' : '○ '}{o.titulo}</span>
-                  <span className="block text-xs mt-0.5" style={{ color: '#627080' }}>{o.texto}</span>
+                  style={{ borderColor: convertir === o.valor ? '#B45309' : '#E6DED6', background: convertir === o.valor ? '#FFF1E5' : 'white' }}>
+                  <span className="block text-sm font-semibold" style={{ color: '#20242A' }}>{convertir === o.valor ? '● ' : '○ '}{o.titulo}</span>
+                  <span className="block text-xs mt-0.5" style={{ color: '#59636F' }}>{o.texto}</span>
                 </button>
               ))}
             </div>
@@ -725,28 +729,28 @@ function FormRuta({ ruta, rutas, vehiculos, onClose, onGuardado }) {
               <Selector value={form.sucursalId} onChange={cambiar('sucursalId')} etiqueta="Tienda que se convierte en ruta"
                 opciones={libres.map(s => ({ valor: s.id, texto: s.nombre }))} />
             ) : (
-              <p className="text-sm" style={{ color: '#8A4A42' }}>No hay tiendas sin computadoras de caja. Elige «Ruta nueva».</p>
+              <p className="text-sm" style={{ color: '#B42318' }}>No hay tiendas sin computadoras de caja. Elige «Ruta nueva».</p>
             )}
-            <p className="text-xs mt-1" style={{ color: '#627080' }}>Las tiendas con computadoras de caja no aparecen aquí: una ruta no lleva cajas.</p>
+            <p className="text-xs mt-1" style={{ color: '#59636F' }}>Las tiendas con computadoras de caja no aparecen aquí: una ruta no lleva cajas.</p>
           </FormField>
         )}
         {!(nueva && convertir) && (
           <FormField label="Nombre de la ruta" required={!form.sucursalId}>
             <input className="input-field" placeholder="Ruta Norte" value={form.nombre} onChange={e => cambiar('nombre')(e.target.value)} />
-            <p className="text-xs mt-1" style={{ color: '#627080' }}>Así la verán los choferes y en los reportes.</p>
+            <p className="text-xs mt-1" style={{ color: '#59636F' }}>Así la verán los choferes y en los reportes.</p>
           </FormField>
         )}
         <FormField label="Prefijo de folios" required>
           <input className="input-field" placeholder="RNORTE" maxLength={10} autoCapitalize="characters" autoCorrect="off" spellCheck={false} value={form.prefijo} onChange={e => cambiar('prefijo')(e.target.value.toUpperCase().replace(/\s/g, ''))} />
-          <p className="text-xs mt-1" style={{ color: '#627080' }}>Unas letras cortas al inicio de cada ticket del camión, para saber de qué ruta es. Ej. {form.prefijo.trim() || 'RNORTE'}-3F25-000001</p>
+          <p className="text-xs mt-1" style={{ color: '#59636F' }}>Unas letras cortas al inicio de cada ticket del camión, para saber de qué ruta es. Ej. {form.prefijo.trim() || 'RNORTE'}-3F25-000001</p>
         </FormField>
         <FormField label="Vehículo que sale normalmente">
           <Selector value={form.vehiculoId} onChange={cambiar('vehiculoId')} etiqueta="Vehículo habitual"
             opciones={[{ valor: '', texto: 'Ninguno fijo' }, ...vehiculos.filter(v => v.activo || v.id === form.vehiculoId).map(v => ({ valor: v.id, texto: nombreVehiculo(v) }))]} />
-          <p className="text-xs mt-1" style={{ color: '#627080' }}>En cada jornada el chofer confirma qué vehículo salió: si se descompone, sale otro.</p>
+          <p className="text-xs mt-1" style={{ color: '#59636F' }}>En cada jornada el chofer confirma qué vehículo salió: si se descompone, sale otro.</p>
         </FormField>
         {!nueva && <Interruptor activo={form.activo} onChange={cambiar('activo')}>Activa</Interruptor>}
-        {error && <p className="text-sm font-semibold" role="alert" style={{ color: '#8A4A42' }}>{error}</p>}
+        {error && <p className="text-sm font-semibold" role="alert" style={{ color: '#B42318' }}>{error}</p>}
       </div>
       <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando} confirmLabel={guardando ? 'Guardando…' : 'Guardar'} />
     </Modal>
@@ -757,14 +761,14 @@ function FormRuta({ ruta, rutas, vehiculos, onClose, onGuardado }) {
 /* Teléfonos de una ruta con su botón de baja (en la tabla y, en el celular, debajo del nombre:
    dar de baja un teléfono perdido tiene que poderse desde cualquier lado). */
 function TelefonosRuta({ ruta, onCambiar }) {
-  if (ruta.telefonos.length === 0) return <span className="text-sm" style={{ color: '#627080' }}>Ningún teléfono ligado</span>
+  if (ruta.telefonos.length === 0) return <span className="text-sm" style={{ color: '#59636F' }}>Ningún teléfono ligado</span>
   return ruta.telefonos.map(t => (
-    <p key={t.id} className="text-xs flex items-center flex-wrap gap-x-1.5" style={{ color: '#627080', opacity: t.activo ? 1 : 0.7 }}>
+    <p key={t.id} className="text-xs flex items-center flex-wrap gap-x-1.5" style={{ color: '#59636F', opacity: t.activo ? 1 : 0.7 }}>
       <span>
-        Terminal <strong style={{ color: '#263442' }}>{t.terminal}</strong>{t.nombre ? ` · ${t.nombre}` : ''} · {t.cuenta?.usuario ?? '—'} · {!t.activo ? 'dado de baja' : t.ultimo_contacto ? `subió ${haceCuanto(new Date(t.ultimo_contacto).getTime())}` : 'sin subir nada'}
+        Terminal <strong style={{ color: '#20242A' }}>{t.terminal}</strong>{t.nombre ? ` · ${t.nombre}` : ''} · {t.cuenta?.usuario ?? '—'} · {!t.activo ? 'dado de baja' : t.ultimo_contacto ? `subió ${haceCuanto(new Date(t.ultimo_contacto).getTime())}` : 'sin subir nada'}
       </span>
       <button type="button" onClick={() => onCambiar(t, !t.activo)} className="underline py-1"
-        style={{ color: t.activo ? '#8A4A42' : '#C2410C' }}
+        style={{ color: t.activo ? '#B42318' : '#B45309' }}
         aria-label={`${t.activo ? 'Dar de baja' : 'Reactivar'} la terminal ${t.terminal} de ${ruta.nombre}`}>
         {t.activo ? 'Dar de baja' : 'Reactivar'}
       </button>
@@ -799,9 +803,9 @@ function ListaRutas({ consulta, vehiculos, onIrA }) {
         <div className="card overflow-hidden">
           <div className="section-head">
             <div className="flex items-center gap-2 flex-wrap">
-              <Route className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
+              <Route className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
               <span className="section-head-text"><strong>Rutas</strong></span>
-              {datos !== undefined && <span style={{ fontSize: '.75rem', color: '#627080' }}>{plural(rutas.length, 'ruta')}</span>}
+              {datos !== undefined && <span style={{ fontSize: '.75rem', color: '#59636F' }}>{plural(rutas.length, 'ruta')}</span>}
             </div>
             <button className="btn-primary" onClick={() => setEditando(null)} disabled={datos === undefined}><Plus className="w-4 h-4" /> Agregar ruta</button>
           </div>
@@ -820,11 +824,11 @@ function ListaRutas({ consulta, vehiculos, onIrA }) {
                 {rutas.map(ru => (
                   <tr key={ru.sucursal_id}>
                     <td>
-                      <p className="text-sm font-semibold" style={{ color: '#263442' }}>{ru.nombre}</p>
-                      <p className="text-xs" style={{ color: '#627080' }}>{ru.vehiculo ? `Sale normalmente ${nombreVehiculo(ru.vehiculo)}` : 'Sin vehículo fijo'}</p>
+                      <p className="text-sm font-semibold" style={{ color: '#20242A' }}>{ru.nombre}</p>
+                      <p className="text-xs" style={{ color: '#59636F' }}>{ru.vehiculo ? `Sale normalmente ${nombreVehiculo(ru.vehiculo)}` : 'Sin vehículo fijo'}</p>
                       <div className="md:hidden mt-1.5"><TelefonosRuta ruta={ru} onCambiar={cambiarAcceso} /></div>
                     </td>
-                    <td><span className="text-sm font-semibold" style={{ color: '#263442', fontFamily: 'ui-monospace, monospace' }}>{ru.prefijo}</span></td>
+                    <td><span className="text-sm font-semibold" style={{ color: '#20242A', fontFamily: 'ui-monospace, monospace' }}>{ru.prefijo}</span></td>
                     <td className="hidden md:table-cell">
                       <TelefonosRuta ruta={ru} onCambiar={cambiarAcceso} />
                     </td>
@@ -917,12 +921,12 @@ function FormVehiculo({ vehiculo, onClose, onGuardado }) {
             <input className="input-field" inputMode="numeric" placeholder="85000" value={form.kilometraje} onChange={e => cambiar('kilometraje')(e.target.value.replace(/\D/g, ''))} />
           </FormField>
         </div>
-        <p className="text-xs" style={{ color: '#627080' }}>El kilometraje se actualiza solo con cada chequeo y cierre; aquí solo se corrige.</p>
+        <p className="text-xs" style={{ color: '#59636F' }}>El kilometraje se actualiza solo con cada chequeo y cierre; aquí solo se corrige.</p>
         <FormField label="Notas">
           <input className="input-field" placeholder="Póliza, próximo servicio…" value={form.notas} onChange={e => cambiar('notas')(e.target.value)} />
         </FormField>
         {!nuevo && <Interruptor activo={form.activo} onChange={cambiar('activo')}>Activo</Interruptor>}
-        {error && <p className="text-sm font-semibold" role="alert" style={{ color: '#8A4A42' }}>{error}</p>}
+        {error && <p className="text-sm font-semibold" role="alert" style={{ color: '#B42318' }}>{error}</p>}
       </div>
       <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando} confirmLabel={guardando ? 'Guardando…' : 'Guardar'} />
     </Modal>
@@ -943,9 +947,9 @@ function Vehiculos({ consulta }) {
         <div className="card overflow-hidden">
           <div className="section-head">
             <div className="flex items-center gap-2 flex-wrap">
-              <Truck className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
+              <Truck className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
               <span className="section-head-text"><strong>Vehículos</strong></span>
-              {datos !== undefined && <span style={{ fontSize: '.75rem', color: '#627080' }}>{plural(vehiculos.length, 'vehículo')}</span>}
+              {datos !== undefined && <span style={{ fontSize: '.75rem', color: '#59636F' }}>{plural(vehiculos.length, 'vehículo')}</span>}
             </div>
             <button className="btn-primary" onClick={() => setEditando(null)} disabled={datos === undefined}><Plus className="w-4 h-4" /> Agregar vehículo</button>
           </div>
@@ -966,20 +970,20 @@ function Vehiculos({ consulta }) {
                   return (
                     <tr key={v.id}>
                       <td>
-                        <p className="text-sm font-semibold" style={{ color: '#263442' }}>{nombreVehiculo(v)}</p>
-                        <p className="text-xs" style={{ color: '#627080' }}>{[v.marca, v.modelo, v.anio].filter(Boolean).join(' ') || '—'}</p>
+                        <p className="text-sm font-semibold" style={{ color: '#20242A' }}>{nombreVehiculo(v)}</p>
+                        <p className="text-xs" style={{ color: '#59636F' }}>{[v.marca, v.modelo, v.anio].filter(Boolean).join(' ') || '—'}</p>
                       </td>
                       <td>
-                        <p className="text-sm" style={{ color: '#263442', fontVariantNumeric: 'tabular-nums' }}>{kilometros(v.kilometraje)}</p>
-                        {v.kilometraje_en && <p className="text-xs" style={{ color: '#627080' }}>{diaCorto(v.kilometraje_en)}</p>}
+                        <p className="text-sm" style={{ color: '#20242A', fontVariantNumeric: 'tabular-nums' }}>{kilometros(v.kilometraje)}</p>
+                        {v.kilometraje_en && <p className="text-xs" style={{ color: '#59636F' }}>{diaCorto(v.kilometraje_en)}</p>}
                       </td>
                       <td className="hidden md:table-cell">
                         {chq ? (
                           <span className="flex items-center gap-2">
                             <Estado label={chq.label} color={chq.color} normal={chq.normal} />
-                            <span className="text-xs" style={{ color: '#627080' }}>{diaCorto(v.ultimo_chequeo.fecha)}</span>
+                            <span className="text-xs" style={{ color: '#59636F' }}>{diaCorto(v.ultimo_chequeo.fecha)}</span>
                           </span>
-                        ) : <span className="text-sm" style={{ color: '#627080' }}>Nunca</span>}
+                        ) : <span className="text-sm" style={{ color: '#59636F' }}>Nunca</span>}
                       </td>
                       <td><Estado label={v.activo ? 'Activo' : 'Inactivo'} color="gray" normal={v.activo} /></td>
                       <td>
@@ -1041,7 +1045,7 @@ function FormPunto({ punto, onClose, onGuardado }) {
         </FormField>
         <Interruptor activo={form.critico} onChange={cambiar('critico')}>Crítico: si falla, la jornada se marca en rojo</Interruptor>
         {!nuevo && <Interruptor activo={form.activo} onChange={cambiar('activo')}>Se revisa (activo)</Interruptor>}
-        {error && <p className="text-sm font-semibold" role="alert" style={{ color: '#8A4A42' }}>{error}</p>}
+        {error && <p className="text-sm font-semibold" role="alert" style={{ color: '#B42318' }}>{error}</p>}
       </div>
       <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando} confirmLabel={guardando ? 'Guardando…' : 'Guardar'} />
     </Modal>
@@ -1078,7 +1082,7 @@ function Chequeo() {
             <Interruptor activo={datos.bloqueaSalida} onChange={cambiando ? () => {} : cambiarBloqueo}>
               No dejar salir si falla un punto crítico
             </Interruptor>
-            <p className="text-xs" style={{ color: '#627080' }}>
+            <p className="text-xs" style={{ color: '#59636F' }}>
               El chofer hace el chequeo en el teléfono antes de salir: cada punto bien o mal, con comentario y foto opcional. Si esto está apagado puede salir igual, y la jornada aparece en rojo aquí.
             </p>
           </div>
@@ -1086,22 +1090,22 @@ function Chequeo() {
           <div className="card overflow-hidden">
             <div className="section-head">
               <div className="flex items-center gap-2 flex-wrap">
-                <ClipboardCheck className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
+                <ClipboardCheck className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
                 <span className="section-head-text"><strong>Puntos del chequeo</strong></span>
-                <span style={{ fontSize: '.75rem', color: '#627080' }}>{plural(puntos.filter(p => p.activo).length, 'punto')} activo{puntos.filter(p => p.activo).length === 1 ? '' : 's'}</span>
+                <span style={{ fontSize: '.75rem', color: '#59636F' }}>{plural(puntos.filter(p => p.activo).length, 'punto')} activo{puntos.filter(p => p.activo).length === 1 ? '' : 's'}</span>
               </div>
               <button className="btn-primary" onClick={() => setEditando(null)}><Plus className="w-4 h-4" /> Agregar punto</button>
             </div>
             <ul>
               {puntos.map(p => (
-                <li key={p.id} className="flex items-center justify-between gap-3 px-5 py-3" style={{ borderTop: '1px solid #E8EBEF', opacity: p.activo ? 1 : 0.55 }}>
+                <li key={p.id} className="flex items-center justify-between gap-3 px-5 py-3" style={{ borderTop: '1px solid #E6DED6', opacity: p.activo ? 1 : 0.55 }}>
                   <span className="min-w-0">
                     <span className="flex items-center gap-2">
-                      <span className="text-sm font-semibold" style={{ color: '#263442' }}>{p.nombre}</span>
+                      <span className="text-sm font-semibold" style={{ color: '#20242A' }}>{p.nombre}</span>
                       {p.critico && <Badge label="Crítico" color="red" />}
                       {!p.activo && <Badge label="No se revisa" color="gray" />}
                     </span>
-                    {p.descripcion && <span className="block text-xs" style={{ color: '#627080' }}>{p.descripcion}</span>}
+                    {p.descripcion && <span className="block text-xs" style={{ color: '#59636F' }}>{p.descripcion}</span>}
                   </span>
                   <button onClick={() => setEditando(p)} className="action-btn flex-shrink-0" title="Editar punto" aria-label={`Editar ${p.nombre}`}><Edit className="w-4 h-4" /></button>
                 </li>
@@ -1131,7 +1135,7 @@ function PedidosSucursales() {
   const cuenta = (f) => pedidos.filter(f).length
   return (
     <div className="space-y-4">
-      <p className="text-sm" style={{ color: '#627080' }}>
+      <p className="text-sm" style={{ color: '#59636F' }}>
         Surtidos a sucursales de los últimos 7 días. El chofer escanea el QR del pedido en el almacén y queda a su nombre; pasa a «Recibido» cuando la sucursal lo confirma en su caja.
       </p>
       <KpiBar items={[
@@ -1149,12 +1153,12 @@ function PedidosSucursales() {
             const est = estadoPedido(p)
             return (
               <li key={p.id} className="card p-4 flex flex-wrap items-start gap-3">
-                <span className="w-10 h-10 rounded-xl grid place-items-center flex-shrink-0" style={{ background: '#FFF4E8', color: '#9A3412' }} aria-hidden="true"><Store className="w-5 h-5" /></span>
+                <span className="w-10 h-10 rounded-xl grid place-items-center flex-shrink-0" style={{ background: '#FFF1E5', color: '#9C4708' }} aria-hidden="true"><Store className="w-5 h-5" /></span>
                 <div className="flex-1 min-w-[12rem]">
-                  <p className="font-bold" style={{ color: '#263442' }}>{p.sucursal}</p>
-                  <p className="text-sm" style={{ color: '#627080' }}>Pedido {p.folio} · {plural(p.productos, 'producto')} · {fechaHora(p.fecha)}</p>
-                  {p.notas && <p className="text-sm font-semibold" style={{ color: '#92400E' }}>{p.notas}</p>}
-                  <p className="text-xs mt-1" style={{ color: '#627080' }}>
+                  <p className="font-bold" style={{ color: '#20242A' }}>{p.sucursal}</p>
+                  <p className="text-sm" style={{ color: '#59636F' }}>Pedido {p.folio} · {plural(p.productos, 'producto')} · {fechaHora(p.fecha)}</p>
+                  {p.notas && <p className="text-sm font-semibold" style={{ color: '#8A5100' }}>{p.notas}</p>}
+                  <p className="text-xs mt-1" style={{ color: '#59636F' }}>
                     {[p.tomado_en && `Lo tomó ${p.ruta} a las ${hora(p.tomado_en)}`, p.recibido_en && `Recibido a las ${hora(p.recibido_en)}`].filter(Boolean).join(' · ')}
                   </p>
                 </div>
@@ -1175,7 +1179,7 @@ export default function Rutas() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Rutas">
+      <PageHeader title="Rutas y camiones" estado={<span id="estado-rutas" className="flex" />}>
         <Segmentado
           opciones={[
             { valor: 'jornadas', texto: 'Jornadas', icono: Receipt },

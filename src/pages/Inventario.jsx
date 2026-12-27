@@ -36,15 +36,15 @@ import IconoProducto from '../components/IconoProducto'
 const PER_PAGE = 10
 const PER_PAGE_GRID = 12
 const MAX_ORDENES = 30
-const COLORES = ['#C2410C', '#047857', '#92400E', '#7c3aed', '#0d9488', '#C2410C']
+const COLORES = ['#B45309', '#146C34', '#8A5100', '#1D5A9E', '#0F766E', '#B45309']
 
 // La etiqueta, el ícono y el borde avisan de la sucursal que peor está (`nivel`);
 // la cifra y su barra son la suma de las sucursales a la vista y se colorean por ese total (`nivelTotal`).
 // Solo lleva borde de color lo que avisa algo: un producto en orden no se marca.
 const bajo      = (p) => esBajo(p.nivel)
 const accent    = (p) => p.nivel === NIVEL.CRITICO ? 'card-accent-red' : p.nivel === NIVEL.BAJO ? 'card-accent-amber' : ''
-const tono      = (nivel) => esBajo(nivel) ? nivel.tono : '#C2410C'
-const tonoTotal = (p) => esBajo(p.nivelTotal) ? p.nivelTotal.tono : '#263442'
+const tono      = (nivel) => esBajo(nivel) ? nivel.tono : '#B45309'
+const tonoTotal = (p) => esBajo(p.nivelTotal) ? p.nivelTotal.tono : '#20242A'
 const fill      = (p) => p.nivelTotal === NIVEL.CRITICO ? 'progress-fill-red' : p.nivelTotal === NIVEL.BAJO ? 'progress-fill-amber' : 'progress-fill-green'
 // El color de la categoría viene del catálogo; si no es un color válido se usa la paleta.
 const colorDe = (color, i) => (/^#[0-9a-f]{6}$/i.test(color ?? '') ? color : COLORES[i % COLORES.length])
@@ -62,18 +62,18 @@ function DetalleProducto({ producto: p, nombreSucursal, onClose }) {
         </div>
 
         <div>
-          <p className="text-[0.8125rem] font-semibold mb-2" style={{ color: '#627080' }}>Existencia por sucursal</p>
-          <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid #E8EBEF' }}>
+          <p className="text-[0.8125rem] font-semibold mb-2" style={{ color: '#59636F' }}>Existencia por sucursal</p>
+          <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid #E6DED6' }}>
             {p.porSucursal.map(s => (
-              <div key={s.sucursal_id} className="flex items-center justify-between gap-3 px-4 py-2.5" style={{ borderBottom: '1px solid #E8EBEF' }}>
+              <div key={s.sucursal_id} className="flex items-center justify-between gap-3 px-4 py-2.5" style={{ borderBottom: '1px solid #E6DED6' }}>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold leading-snug" style={{ color: '#263442' }}>{nombreSucursal(s.sucursal_id)}</p>
-                  <p className="text-xs" style={{ color: '#627080' }}>
+                  <p className="text-sm font-semibold leading-snug" style={{ color: '#20242A' }}>{nombreSucursal(s.sucursal_id)}</p>
+                  <p className="text-xs" style={{ color: '#59636F' }}>
                     {s.minimo == null ? 'Sin mínimo configurado' : `mín ${cantidad(s.minimo)} · máx ${cantidad(s.maximo)}`}
                   </p>
                 </div>
                 <div className="flex items-center gap-3 flex-shrink-0">
-                  <span className="text-sm font-bold" style={{ color: esBajo(s.nivel) ? s.nivel.tono : '#263442' }}>
+                  <span className="text-sm font-bold" style={{ color: esBajo(s.nivel) ? s.nivel.tono : '#20242A' }}>
                     {cantidad(s.existencia, p.unidad)}
                   </span>
                   <Estado label={s.nivel.label} color={s.nivel.color} normal={!esBajo(s.nivel)} />
@@ -81,30 +81,30 @@ function DetalleProducto({ producto: p, nombreSucursal, onClose }) {
               </div>
             ))}
             {p.porSucursal.length === 0 && (
-              <p className="px-4 py-4 text-xs text-center" style={{ color: '#627080' }}>Sin existencia registrada.</p>
+              <p className="px-4 py-4 text-xs text-center" style={{ color: '#59636F' }}>Sin existencia registrada.</p>
             )}
           </div>
         </div>
 
         {presentaciones.length > 0 && (
           <div>
-            <p className="text-[0.8125rem] font-semibold mb-2" style={{ color: '#627080' }}>Presentaciones</p>
+            <p className="text-[0.8125rem] font-semibold mb-2" style={{ color: '#59636F' }}>Presentaciones</p>
             <div className="space-y-1.5">
               {presentaciones.map(x => (
-                <div key={x.id} className="flex items-center justify-between gap-3 rounded-xl px-3 py-2" style={{ background: '#F2F3F5' }}>
+                <div key={x.id} className="flex items-center justify-between gap-3 rounded-xl px-3 py-2" style={{ background: '#F6F2EE' }}>
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold" style={{ color: '#263442' }}>
+                    <p className="text-sm font-semibold" style={{ color: '#20242A' }}>
                       {x.nombre}
-                      {x.es_principal && <span className="text-xs font-normal ml-1.5" style={{ color: '#627080' }}>· principal</span>}
+                      {x.es_principal && <span className="text-xs font-normal ml-1.5" style={{ color: '#59636F' }}>· principal</span>}
                     </p>
                     {/* El tipo llega en mayúsculas ("GRANEL"); se omite si repite el nombre */}
-                    <p className="text-xs" style={{ color: '#627080' }}>
+                    <p className="text-xs" style={{ color: '#59636F' }}>
                       {etiquetaCodigo(x.tipo).toLowerCase() !== String(x.nombre).toLowerCase() && `${etiquetaCodigo(x.tipo)} · `}equivale a {cantidad(x.factor, p.unidad)}
                     </p>
                   </div>
                   {x.codigo_barras && (
-                    <span className="flex items-center gap-1.5 text-xs font-mono flex-shrink-0" style={{ color: '#627080' }}>
-                      <Barcode className="w-3.5 h-3.5" style={{ color: '#627080' }} /> {x.codigo_barras}
+                    <span className="flex items-center gap-1.5 text-xs font-mono flex-shrink-0" style={{ color: '#59636F' }}>
+                      <Barcode className="w-3.5 h-3.5" style={{ color: '#59636F' }} /> {x.codigo_barras}
                     </span>
                   )}
                 </div>
@@ -113,7 +113,7 @@ function DetalleProducto({ producto: p, nombreSucursal, onClose }) {
           </div>
         )}
       </div>
-      <div className="px-6 py-4 flex justify-end" style={{ borderTop: '1px solid #E8EBEF' }}>
+      <div className="px-6 py-4 flex justify-end" style={{ borderTop: '1px solid #E6DED6' }}>
         <button onClick={onClose} className="btn-primary">Cerrar</button>
       </div>
     </Modal>
@@ -279,21 +279,21 @@ export default function Inventario() {
           <div className="card p-5 lg:col-span-2">
             <TituloTarjeta icon={Gauge} titulo="Existencia contra el mínimo">{masBajos.length === 1 ? 'el más bajo' : `los ${masBajos.length} más bajos`} · % del mínimo de su sucursal</TituloTarjeta>
             {masBajos.length === 0 ? (
-              <p className="text-xs text-center py-14" style={{ color: '#627080' }}>No hay mínimos configurados para estas sucursales</p>
+              <p className="text-xs text-center py-14" style={{ color: '#59636F' }}>No hay mínimos configurados para estas sucursales</p>
             ) : (
               <Grafica titulo="Productos más bajos, en porcentaje de su mínimo" datos={masBajos} etiqueta="nombre" valor="pct" unidad="porcentaje">
               <ResponsiveContainer width="100%" height={148}>
                 <BarChart data={masBajos.map(p => ({ ...p, barra: Math.min(p.pct, 300) }))} maxBarSize={28} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke="#E8EBEF" />
-                  <XAxis dataKey="corto" interval={typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches ? 0 : 'preserveStartEnd'} tick={{ fontSize: 10, fill: '#627080' }} axisLine={false} tickLine={false} minTickGap={6} />
-                  <ReferenceLine y={100} stroke="#059669" strokeDasharray="5 3" label={{ value: 'Mínimo', position: 'insideBottomLeft', fontSize: 9, fill: '#047857', fontWeight: 700 }} />
+                  <CartesianGrid vertical={false} stroke="#E6DED6" />
+                  <XAxis dataKey="corto" interval={typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches ? 0 : 'preserveStartEnd'} tick={{ fontSize: 10, fill: '#59636F' }} axisLine={false} tickLine={false} minTickGap={6} />
+                  <ReferenceLine y={100} stroke="#15803D" strokeDasharray="5 3" label={{ value: 'Mínimo', position: 'insideBottomLeft', fontSize: 9, fill: '#146C34', fontWeight: 700 }} />
                   <Tooltip
-                    cursor={{ fill: '#FFF7ED' }}
+                    cursor={{ fill: '#FFF1E5' }}
                     content={({ active, payload }) => active && payload?.length ? (
-                      <div style={{ background: '#fff', border: '1px solid #E8EBEF', borderRadius: 10, padding: '6px 12px', boxShadow: '0 4px 16px rgba(249,115,22,.12)' }}>
-                        <p style={{ fontSize: 11, color: '#627080', fontWeight: 700 }}>{payload[0].payload.nombre} · {nombreSucursal(payload[0].payload.sucursal_id)}</p>
+                      <div style={{ background: '#fff', border: '1px solid #E6DED6', borderRadius: 10, padding: '6px 12px', boxShadow: '0 4px 16px rgba(180,83,9,.12)' }}>
+                        <p style={{ fontSize: 11, color: '#59636F', fontWeight: 700 }}>{payload[0].payload.nombre} · {nombreSucursal(payload[0].payload.sucursal_id)}</p>
                         <p style={{ fontSize: 13, fontWeight: 800, color: tono(payload[0].payload.nivel) }}>{cantidad(payload[0].payload.existencia, payload[0].payload.unidad)} · {payload[0].payload.pct}%</p>
-                        <p style={{ fontSize: 11, color: '#627080' }}>Mínimo: {cantidad(payload[0].payload.minimo, payload[0].payload.unidad)}</p>
+                        <p style={{ fontSize: 11, color: '#59636F' }}>Mínimo: {cantidad(payload[0].payload.minimo, payload[0].payload.unidad)}</p>
                       </div>
                     ) : null}
                   />
@@ -310,8 +310,8 @@ export default function Inventario() {
             <TituloTarjeta icon={Package} titulo="Por categoría" className="mb-1" />
             {categorias.slice(0, 6).map(c => {
               const pct = Math.round(c.count / productos.length * 100)
-              const color = c.bajos ? '#8A4A42' : c.color
-              return <FilaDesglose key={c.nombre} etiqueta={c.nombre} cuenta={plural(c.count, 'producto')} derecha={c.bajos > 0 ? `${c.bajos} bajo mínimo` : null} tonoDerecha="#8A4A42" pct={pct} color={color} />
+              const color = c.bajos ? '#B42318' : c.color
+              return <FilaDesglose key={c.nombre} etiqueta={c.nombre} cuenta={plural(c.count, 'producto')} derecha={c.bajos > 0 ? `${c.bajos} bajo mínimo` : null} tonoDerecha="#B42318" pct={pct} color={color} />
             })}
           </div>
         </div>
@@ -331,21 +331,21 @@ export default function Inventario() {
         <div className="card overflow-hidden">
           <div className="section-head">
             <div className="flex items-center gap-2">
-              <Truck className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
+              <Truck className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
               <span className="section-head-text"><strong>Reabastecimiento pendiente</strong></span>
-              <span className="badge" style={{ background: 'rgba(201,122,109,.1)', color: '#8A4A42' }}>{ordenes.length} pedido{ordenes.length !== 1 ? 's' : ''}</span>
+              <span className="badge" style={{ background: 'rgba(180,35,24,.1)', color: '#B42318' }}>{ordenes.length} pedido{ordenes.length !== 1 ? 's' : ''}</span>
             </div>
-            <span className="hidden sm:inline text-xs" style={{ color: '#627080' }}>El sistema los genera solo cuando un producto baja de su mínimo</span>
+            <span className="hidden sm:inline text-xs" style={{ color: '#59636F' }}>El sistema los genera solo cuando un producto baja de su mínimo</span>
           </div>
           {/* Móvil: un renglón por pedido (producto, sucursal y cantidad) en lugar de una tarjeta con etiquetas */}
           <ul className="sm:hidden lista-movil">
             {ordenes.slice(0, MAX_ORDENES).map((o, i) => (
               <li key={o.id ?? i} className="flex items-center justify-between gap-3" style={{ padding: '12px 14px' }}>
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold truncate" style={{ color: '#263442' }}>{nombreProducto(o.producto_id)}</span>
-                  <span className="block text-xs truncate" style={{ color: '#627080' }}>{nombreSucursal(o.sucursal_id)}</span>
+                  <span className="block text-sm font-semibold truncate" style={{ color: '#20242A' }}>{nombreProducto(o.producto_id)}</span>
+                  <span className="block text-xs truncate" style={{ color: '#59636F' }}>{nombreSucursal(o.sucursal_id)}</span>
                 </span>
-                <span className="text-sm font-semibold flex-shrink-0" style={{ color: '#263442', fontVariantNumeric: 'tabular-nums' }}>
+                <span className="text-sm font-semibold flex-shrink-0" style={{ color: '#20242A', fontVariantNumeric: 'tabular-nums' }}>
                   {o.cantidad_sugerida == null ? '—' : cantidad(o.cantidad_sugerida, unidadProducto(o.producto_id))}
                 </span>
               </li>
@@ -364,7 +364,7 @@ export default function Inventario() {
             />
           </div>
           {ordenes.length > MAX_ORDENES && (
-            <p className="px-5 py-2.5 text-xs" style={{ color: '#627080', borderTop: '1px solid #E8EBEF' }}>
+            <p className="px-5 py-2.5 text-xs" style={{ color: '#59636F', borderTop: '1px solid #E6DED6' }}>
               Se muestran {MAX_ORDENES} de {ordenes.length} pedidos pendientes.
             </p>
           )}
@@ -385,20 +385,20 @@ export default function Inventario() {
               style={{ animationDelay: `${Math.min(i * 40, 200)}ms`, fontFamily: 'inherit' }}
             >
               <div className="flex items-start justify-between mb-3">
-                <IconoProducto categoria={p.categoria} nombre={p.nombre} size={28} color={esBajo(p.nivel) ? p.nivel.tono : '#627080'} />
+                <IconoProducto categoria={p.categoria} nombre={p.nombre} size={28} color={esBajo(p.nivel) ? p.nivel.tono : '#59636F'} />
                 {/* La tarjeta solo avisa cuando hay algo que hacer: un producto en orden no lleva etiqueta */}
                 {(bajo(p) || p.nivel === NIVEL.SIN) && <Badge label={p.nivel.label} color={p.nivel.color} />}
               </div>
 
-              <p className="font-bold text-sm mb-0.5 leading-snug" style={{ color: '#263442' }}>{p.nombre}</p>
-              <p className="text-xs font-mono mb-3" style={{ color: '#627080' }}>{p.clave}</p>
+              <p className="font-bold text-sm mb-0.5 leading-snug" style={{ color: '#20242A' }}>{p.nombre}</p>
+              <p className="text-xs font-mono mb-3" style={{ color: '#59636F' }}>{p.clave}</p>
 
               <div className="mb-3">
                 <div className="flex justify-between text-xs mb-1 gap-2">
-                  <span className="font-medium" style={{ color: '#627080' }}>{p.porSucursal.length > 1 ? 'Existencia total' : 'Existencia'}</span>
+                  <span className="font-medium" style={{ color: '#59636F' }}>{p.porSucursal.length > 1 ? 'Existencia total' : 'Existencia'}</span>
                   <span className="font-bold text-right" style={{ color: tonoTotal(p) }}>
                     {cantidad(p.existencia, p.unidad)}
-                    {p.minimo != null && <span className="font-normal" style={{ color: '#627080' }}> / mín {cantidad(p.minimo)}</span>}
+                    {p.minimo != null && <span className="font-normal" style={{ color: '#59636F' }}> / mín {cantidad(p.minimo)}</span>}
                   </span>
                 </div>
                 <div className="progress-track">
@@ -413,9 +413,9 @@ export default function Inventario() {
                 </p>
               )}
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs" style={{ color: '#627080' }}>{p.categoria}</span>
+                <span className="text-xs" style={{ color: '#59636F' }}>{p.categoria}</span>
                 {p.porSucursal.length > 1 && p.bajos > 0 && (
-                  <span className="text-xs font-semibold" style={{ color: '#8A4A42' }}>bajo en {plural(p.bajos, 'sucursal', 'sucursales')}</span>
+                  <span className="text-xs font-semibold" style={{ color: '#B42318' }}>bajo en {plural(p.bajos, 'sucursal', 'sucursales')}</span>
                 )}
               </div>
             </button>
@@ -436,10 +436,10 @@ export default function Inventario() {
           {toolbar}
           <div className="section-head">
             <div className="flex items-center gap-2">
-              <Package className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
+              <Package className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
               <span className="section-head-text"><strong>Existencias</strong></span>
-              <span style={{ fontSize: '.7rem', color: '#627080' }}>{filtered.length} producto{filtered.length !== 1 ? 's' : ''}</span>
-              {bajos.length > 0 && <span className="badge" style={{ background: 'rgba(201,122,109,.1)', color: '#8A4A42' }}>{bajos.length} bajo mínimo</span>}
+              <span style={{ fontSize: '.7rem', color: '#59636F' }}>{filtered.length} producto{filtered.length !== 1 ? 's' : ''}</span>
+              {bajos.length > 0 && <span className="badge" style={{ background: 'rgba(180,35,24,.1)', color: '#B42318' }}>{bajos.length} bajo mínimo</span>}
             </div>
           </div>
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla de productos">
@@ -462,19 +462,19 @@ export default function Inventario() {
                       <div className="flex items-center gap-3 min-w-0">
                         <IconoProducto categoria={p.categoria} nombre={p.nombre} className="flex-shrink-0" />
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold truncate" style={{ color: '#263442' }}>{p.nombre}</p>
-                          <p className="text-xs font-mono truncate" style={{ color: '#627080' }}>{p.clave}</p>
+                          <p className="text-sm font-semibold truncate" style={{ color: '#20242A' }}>{p.nombre}</p>
+                          <p className="text-xs font-mono truncate" style={{ color: '#59636F' }}>{p.clave}</p>
                         </div>
                       </div>
                     </td>
-                    <td className="hidden md:table-cell"><span className="text-sm" style={{ color: '#627080' }}>{p.categoria}</span></td>
+                    <td className="hidden md:table-cell"><span className="text-sm" style={{ color: '#59636F' }}>{p.categoria}</span></td>
                     <td><span className="text-sm font-bold" style={{ color: tonoTotal(p) }}>{cantidad(p.existencia, p.unidad)}</span></td>
-                    <td className="hidden lg:table-cell"><span className="text-xs" style={{ color: '#627080' }}>{p.minimo == null ? '—' : cantidad(p.minimo)}</span></td>
-                    <td className="hidden lg:table-cell"><span className="text-xs" style={{ color: '#627080' }}>{p.maximo == null ? '—' : cantidad(p.maximo)}</span></td>
+                    <td className="hidden lg:table-cell"><span className="text-xs" style={{ color: '#59636F' }}>{p.minimo == null ? '—' : cantidad(p.minimo)}</span></td>
+                    <td className="hidden lg:table-cell"><span className="text-xs" style={{ color: '#59636F' }}>{p.maximo == null ? '—' : cantidad(p.maximo)}</span></td>
                     <td>
                       <Estado label={p.nivel.label} color={p.nivel.color} normal={!bajo(p) && p.nivel !== NIVEL.SIN} />
                       {p.porSucursal.length > 1 && p.bajos > 0 && (
-                        <p className="text-xs mt-1" style={{ color: '#8A4A42' }}>en {plural(p.bajos, 'sucursal', 'sucursales')}</p>
+                        <p className="text-xs mt-1" style={{ color: '#B42318' }}>en {plural(p.bajos, 'sucursal', 'sucursales')}</p>
                       )}
                     </td>
                     <td>

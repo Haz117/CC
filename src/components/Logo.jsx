@@ -1,33 +1,19 @@
 import { useId } from 'react'
 
-const CUERPO = 'M222 130h68v34c0 18 12 30 26 44c22 22 34 44 34 74v128c0 22-18 40-40 40H202c-22 0-40-18-40-40V282c0-30 12-52 34-74c14-14 26-26 26-44z'
+// El queso de Cremería: el mismo dibujo y naranja del sistema de la caja.
+const QUESO = 'M235 75Q235 88 244 98Q253 107 267 107Q275 107 284 102L443 193Q431 215 414 237Q410 235 405 235Q397 235 390 241Q384 247 384 256Q384 261 388 268Q332 327 256 357Q254 341 242 330Q229 320 212 320Q196 320 184 332Q171 345 171 363Q171 371 174 380Q144 384 117 384Q110 384 107 383V255Q125 251 137 236Q149 222 149 202Q149 183 137 168Q125 154 107 150V0L235 74ZM299 256Q316 256 328 244Q341 231 341 214Q341 196 328 184Q316 171 298 171Q281 171 268 184Q256 196 256 214Q256 231 268 244Q281 256 299 256ZM192 107Q183 107 177 113Q171 119 171 128Q171 137 177 143Q183 149 192 149Q201 149 207 143Q213 137 213 128Q213 119 207 113Q201 107 192 107ZM192 235Q183 235 177 241Q171 247 171 256Q171 265 177 271Q183 277 192 277Q201 277 207 271Q213 265 213 256Q213 247 207 241Q201 235 192 235Z'
 
-// Logo de Cremerías: el mismo dibujo que el ícono de la app (public/icon-*.png), para que la marca
-// se vea igual en el menú, la entrada, el arranque y el ticket. Como siempre va junto al nombre
-// escrito, es decorativo para el lector de pantalla.
-// `animado`: la leche sube y se mece dentro de la botella (para el arranque).
-export default function Logo({ size = 48, redondeo = 22, className, style, animado = false }) {
+// Marca de la app, igual en el menú, la entrada, el arranque, el ticket y el ícono (public/icon-*.png).
+// Como siempre va junto al nombre escrito, es decorativo para el lector de pantalla.
+export default function Logo({ size = 48, redondeo = 22, className, style }) {
   const id = useId().replace(/:/g, '')
   return (
     <svg width={size} height={size} viewBox="0 0 512 512" className={className} style={style} aria-hidden="true" focusable="false">
       <defs>
-        <linearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FB8A3C" /><stop offset="1" stopColor="#E2560E" /></linearGradient>
-        <linearGradient id={`${id}v`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFFFFF" /><stop offset="1" stopColor="#FFF4EA" /></linearGradient>
-        <clipPath id={`${id}c`}><path d={CUERPO} /></clipPath>
+        <linearGradient id={`${id}f`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#C4610F" /><stop offset="1" stopColor="#843C06" /></linearGradient>
       </defs>
       <rect width="512" height="512" rx={512 * redondeo / 100} fill={`url(#${id}f)`} />
-      <g transform="translate(256 262) scale(.95) translate(-256 -273)">
-        <ellipse cx="256" cy="458" rx="104" ry="14" fill="#7C2D12" opacity=".22" />
-        <rect x="208" y="92" width="96" height="38" rx="13" fill="#FFF7ED" />
-        <path d={CUERPO} fill={`url(#${id}v)`} />
-        <g clipPath={`url(#${id}c)`}>
-          <g className={animado ? 'logo-leche' : undefined}>
-            <path d="M90 304c30-16 70-16 106 0s76 16 106 0s76 16 106 0s76 16 106 0v170H90z" fill="#FED7AA" className={animado ? 'logo-ola' : undefined} />
-            <path d="M90 304c30-16 70-16 106 0s76 16 106 0s76 16 106 0s76 16 106 0" fill="none" stroke="#FDBA74" strokeWidth="6" className={animado ? 'logo-ola' : undefined} />
-          </g>
-          <rect x="184" y="238" width="16" height="150" rx="8" fill="#FFFFFF" opacity=".75" />
-        </g>
-      </g>
+      <g transform="translate(256 256) scale(0.5273 -0.5273) translate(-256 -192)"><path d={QUESO} fill="#FFFFFF" /></g>
     </svg>
   )
 }

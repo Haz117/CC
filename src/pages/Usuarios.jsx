@@ -33,16 +33,16 @@ const PER_PAGE = 8
 
 const roleColor = { ADMINISTRADOR: 'purple', SUPERVISOR: 'blue', CAJERO: 'teal' }
 const avatarBg = {
-  ADMINISTRADOR: { bg: 'rgba(124,58,237,.12)', color: '#7c3aed' },
-  SUPERVISOR:    { bg: '#FFF7ED',              color: '#C2410C' },
-  CAJERO:        { bg: 'rgba(5,150,105,.1)',   color: '#047857' },
+  ADMINISTRADOR: { bg: 'rgba(29,90,158,.12)', color: '#1D5A9E' },
+  SUPERVISOR:    { bg: '#FFF1E5',              color: '#B45309' },
+  CAJERO:        { bg: 'rgba(21,128,61,.1)',   color: '#146C34' },
 }
 const PLURAL_ROL = {
   ADMINISTRADOR: ['administrador', 'administradores'],
   SUPERVISOR:    ['supervisor', 'supervisores'],
   CAJERO:        ['cajero', 'cajeros'],
 }
-const avatarDe = (u) => (u.activo ? avatarBg[u.rol] ?? avatarBg.CAJERO : { bg: 'rgba(201,122,109,.12)', color: '#8A4A42' })
+const avatarDe = (u) => (u.activo ? avatarBg[u.rol] ?? avatarBg.CAJERO : { bg: 'rgba(180,35,24,.12)', color: '#B42318' })
 
 /* ── Cuenta para entrar: la del teléfono del camión (si es de una ruta) o la del panel web ── */
 function DarAcceso({ usuario, esRuta, onClose, onListo }) {
@@ -74,9 +74,9 @@ function DarAcceso({ usuario, esRuta, onClose, onListo }) {
   return (
     <Modal title={esRuta ? 'Cuenta del teléfono del camión' : 'Cuenta para entrar al panel web'} subtitle={usuario.nombre} maxWidth="lg" onClose={onClose}>
       <div className="p-6 space-y-4">
-        <p className="text-sm" style={{ color: '#627080' }}>
+        <p className="text-sm" style={{ color: '#59636F' }}>
           {esRuta
-            ? <>Con este correo y contraseña se entra a la app en el teléfono de esta ruta. Los choferes y encargados se agregan en <strong>Distribuidores</strong> con su PIN.</>
+            ? <>Con este correo y contraseña se entra a la app en el teléfono de esta ruta. Los choferes y encargados se agregan en <strong>Choferes</strong> con su PIN.</>
             : <>Con este correo y contraseña {usuario.nombre.split(' ')[0]} entra a esta página. Si ya tenía una cuenta, se le cambia la contraseña.</>}
         </p>
         {errores.general && <p className="text-sm" role="alert" style={{ color: '#B42318' }}>{errores.general}</p>}
@@ -160,14 +160,14 @@ function NuevoUsuario({ sucursales, onClose, onCreado }) {
               opciones={ROLES.map(r => ({ valor: r, texto: etiquetaRol(r) }))} />
           </FormField>
           {form.rol === 'ADMINISTRADOR'
-            ? <FormField label="Sucursal"><p className="text-sm pt-2" style={{ color: '#627080' }}>Almacén central (administra todo).</p></FormField>
+            ? <FormField label="Sucursal"><p className="text-sm pt-2" style={{ color: '#59636F' }}>Almacén central (administra todo).</p></FormField>
             : <FormField label="Sucursal o ruta" required error={errores.sucursalId}>
                 <Selector value={form.sucursalId} onChange={cambiar('sucursalId')} etiqueta="Sucursal o ruta"
                   opciones={[{ valor: '', texto: 'Elige' }, ...lugares.map(s => ({ valor: String(s.id), texto: s.tipo === 'RUTA' ? `${s.nombre} (ruta)` : s.nombre }))]} />
               </FormField>}
         </div>
         {esRuta && (
-          <p className="text-sm" style={{ color: '#627080' }}>
+          <p className="text-sm" style={{ color: '#59636F' }}>
             Es una ruta: esta cuenta es la del <strong>teléfono del camión</strong>. Al guardar te pedimos su correo y contraseña para la app.
           </p>
         )}
@@ -197,12 +197,12 @@ function AccesosBloqueados({ usuarios, nombreSucursal }) {
     }
   }
   return (
-    <div className="card overflow-hidden" style={{ borderColor: '#F3C6A5' }}>
+    <div className="card overflow-hidden" style={{ borderColor: '#F2C7A1' }}>
       <div className="section-head">
         <div className="flex items-center gap-2 flex-wrap">
-          <Clock className="w-4 h-4 flex-shrink-0" style={{ color: '#C2410C' }} aria-hidden="true" />
+          <Clock className="w-4 h-4 flex-shrink-0" style={{ color: '#B45309' }} aria-hidden="true" />
           <span className="section-head-text"><strong>Intentaron entrar fuera de su horario</strong></span>
-          <span style={{ fontSize: '.75rem', color: '#627080' }}>La caja no los dejó entrar. Si está bien que trabajen, dales acceso: sirve una sola vez.</span>
+          <span style={{ fontSize: '.75rem', color: '#59636F' }}>La caja no los dejó entrar. Si está bien que trabajen, dales acceso: sirve una sola vez.</span>
         </div>
       </div>
       <ul className="divide-y" style={{ borderColor: '#EEF0F3' }}>
@@ -211,8 +211,8 @@ function AccesosBloqueados({ usuarios, nombreSucursal }) {
           return (
             <li key={b.id} className="flex items-center justify-between gap-3 px-5 py-3 flex-wrap">
               <div className="min-w-0">
-                <p className="text-sm font-semibold" style={{ color: '#263442' }}>{u?.nombre_completo ?? 'Empleado'}</p>
-                <p className="text-xs" style={{ color: '#627080' }}>
+                <p className="text-sm font-semibold" style={{ color: '#20242A' }}>{u?.nombre_completo ?? 'Empleado'}</p>
+                <p className="text-xs" style={{ color: '#59636F' }}>
                   {fechaHora(b.fecha)}{u?.sucursal_id ? ` · ${nombreSucursal(u.sucursal_id)}` : ''}{b.detalle ? ` · ${b.detalle}` : ''}
                 </p>
               </div>
@@ -318,33 +318,33 @@ export default function Usuarios() {
         <div className="card p-5 flex flex-col gap-3.5 lg:col-span-3">
           <TituloTarjeta icon={Building2} titulo="Activos por sucursal" className="mb-0.5">{plural(stats.activos, 'usuario')}</TituloTarjeta>
           {stats.porSucursal.map(s => (
-            <FilaDesglose key={s.id ?? 'sin'} etiqueta={nombreCorto(s.id)} cuenta={rolesDe(s)} derecha={s.total} pct={Math.round(s.total / maxSucursal * 100)} color="#C2410C" />
+            <FilaDesglose key={s.id ?? 'sin'} etiqueta={nombreCorto(s.id)} cuenta={rolesDe(s)} derecha={s.total} pct={Math.round(s.total / maxSucursal * 100)} color="#B45309" />
           ))}
-          {stats.porSucursal.length === 0 && <p className="text-xs" style={{ color: '#627080' }}>No hay usuarios activos.</p>}
+          {stats.porSucursal.length === 0 && <p className="text-xs" style={{ color: '#59636F' }}>No hay usuarios activos.</p>}
         </div>
 
         <div className="card p-5 flex flex-col gap-3.5 lg:col-span-2">
           <TituloTarjeta icon={Link2} titulo="Acceso a la app web" className="mb-0.5" />
           {[
-            { label: 'Cuenta vinculada', count: stats.vinculados,  color: '#047857' },
-            { label: 'Sin cuenta web',   count: stats.sinVincular, color: '#8FA1B2' },
+            { label: 'Cuenta vinculada', count: stats.vinculados,  color: '#146C34' },
+            { label: 'Sin cuenta web',   count: stats.sinVincular, color: '#6B7480' },
           ].map(s => {
             const pct = stats.activos ? Math.round(s.count / stats.activos * 100) : 0
             return <FilaDesglose key={s.label} etiqueta={s.label} cuenta={plural(s.count, 'usuario')} derecha={`${pct}%`} pct={pct} color={s.color} />
           })}
           {/* Quién tiene cuenta para entrar a la web: lo que un administrador revisa de vez en cuando */}
           {stats.conCuenta.length > 0 && (
-            <div className="mt-1 pt-3" style={{ borderTop: '1px solid #E8EBEF' }}>
-              <p className="text-xs font-semibold mb-1.5" style={{ color: '#627080' }}>Con cuenta vinculada</p>
+            <div className="mt-1 pt-3" style={{ borderTop: '1px solid #E6DED6' }}>
+              <p className="text-xs font-semibold mb-1.5" style={{ color: '#59636F' }}>Con cuenta vinculada</p>
               <ul className="lista-cajeros">
                 {stats.conCuenta.slice(0, 5).map(u => (
                   <li key={u.id} style={{ padding: '6px 0' }}>
-                    <span className="text-[0.8125rem] font-medium truncate" style={{ color: '#263442' }}>{u.nombre}</span>
-                    <span className="text-xs flex-shrink-0" style={{ color: '#627080' }}>{etiquetaRol(u.rol)} · {u.sucursal}</span>
+                    <span className="text-[0.8125rem] font-medium truncate" style={{ color: '#20242A' }}>{u.nombre}</span>
+                    <span className="text-xs flex-shrink-0" style={{ color: '#59636F' }}>{etiquetaRol(u.rol)} · {u.sucursal}</span>
                   </li>
                 ))}
               </ul>
-              {stats.conCuenta.length > 5 && <p className="text-xs mt-1" style={{ color: '#627080' }}>Y {stats.conCuenta.length - 5} más en la tabla.</p>}
+              {stats.conCuenta.length > 5 && <p className="text-xs mt-1" style={{ color: '#59636F' }}>Y {stats.conCuenta.length - 5} más en la tabla.</p>}
             </div>
           )}
         </div>
@@ -369,12 +369,12 @@ export default function Usuarios() {
         </div>
         <div className="section-head">
           <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
+            <Users className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
             <span className="section-head-text"><strong>Usuarios del sistema</strong></span>
-            <span style={{ fontSize: '.7rem', color: '#627080' }}>{filtered.length} usuario{filtered.length !== 1 ? 's' : ''}</span>
-            {stats.inactivos > 0 && <span className="badge" style={{ background: 'rgba(201,122,109,.1)', color: '#8A4A42' }}>{stats.inactivos} inactivo{stats.inactivos !== 1 ? 's' : ''}</span>}
+            <span style={{ fontSize: '.7rem', color: '#59636F' }}>{filtered.length} usuario{filtered.length !== 1 ? 's' : ''}</span>
+            {stats.inactivos > 0 && <span className="badge" style={{ background: 'rgba(180,35,24,.1)', color: '#B42318' }}>{stats.inactivos} inactivo{stats.inactivos !== 1 ? 's' : ''}</span>}
           </div>
-          <span className="hidden md:inline text-xs" style={{ color: '#627080' }}>Las altas y bajas se hacen desde la caja del almacén</span>
+          <span className="hidden md:inline text-xs" style={{ color: '#59636F' }}>Las altas y bajas se hacen desde la caja del almacén</span>
         </div>
         {/* Móvil: una tarjeta compacta por persona; al tocarla se abre su perfil */}
         <ul className="sm:hidden lista-movil">
@@ -383,19 +383,19 @@ export default function Usuarios() {
             return (
               <li key={u.id}>
                 <button type="button" onClick={() => setSelectedUser(u)} className="lista-movil-fila" aria-label={`Ver a ${u.nombre}`}
-                  style={u.activo ? {} : { background: 'rgba(201,122,109,.04)', borderLeft: '3px solid rgba(201,122,109,.35)' }}>
+                  style={u.activo ? {} : { background: 'rgba(180,35,24,.04)', borderLeft: '3px solid rgba(180,35,24,.35)' }}>
                   <span className="flex items-center gap-3">
                     <span className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0" style={{ background: av.bg, color: av.color }}>
                       {u.activo ? iniciales(u.nombre) : <UserX className="w-3.5 h-3.5" />}
                     </span>
                     <span className="flex-1 min-w-0">
-                      <span className="block text-sm font-semibold truncate" style={{ color: u.activo ? '#263442' : '#8A4A42' }}>{u.nombre}</span>
-                      <span className="block text-xs truncate" style={{ color: '#627080' }}>{u.sucursal} · {u.usuario ?? (u.vinculado ? 'Cuenta vinculada' : 'Sin cuenta web')}</span>
+                      <span className="block text-sm font-semibold truncate" style={{ color: u.activo ? '#20242A' : '#B42318' }}>{u.nombre}</span>
+                      <span className="block text-xs truncate" style={{ color: '#59636F' }}>{u.sucursal} · {u.usuario ?? (u.vinculado ? 'Cuenta vinculada' : 'Sin cuenta web')}</span>
                     </span>
-                    <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#D4DDE6' }} />
+                    <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#CFC5BB' }} />
                   </span>
                   <span className="flex items-center gap-2 flex-wrap mt-2 pl-12">
-                    <span className="text-xs" style={{ color: '#627080' }}>{etiquetaRol(u.rol)} · {u.vinculado ? 'con cuenta web' : 'sin cuenta web'}</span>
+                    <span className="text-xs" style={{ color: '#59636F' }}>{etiquetaRol(u.rol)} · {u.vinculado ? 'con cuenta web' : 'sin cuenta web'}</span>
                     {!u.activo && <Badge label="Inactivo" color="red" />}
                   </span>
                 </button>
@@ -420,24 +420,24 @@ export default function Usuarios() {
               {paginated.map(u => {
                 const av = avatarDe(u)
                 return (
-                  <tr key={u.id} style={u.activo ? {} : { background: 'rgba(201,122,109,.04)', borderLeft: '3px solid rgba(201,122,109,.35)' }}>
+                  <tr key={u.id} style={u.activo ? {} : { background: 'rgba(180,35,24,.04)', borderLeft: '3px solid rgba(180,35,24,.35)' }}>
                     <td>
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0" style={{ background: av.bg, color: av.color }}>
                           {u.activo ? iniciales(u.nombre) : <UserX className="w-3.5 h-3.5" />}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold truncate" style={{ color: u.activo ? '#263442' : '#8A4A42' }}>{u.nombre}</p>
-                          <p className="text-xs truncate" style={{ color: '#627080' }}>{u.usuario ?? (u.vinculado ? 'Cuenta vinculada' : 'Sin cuenta web')}</p>
+                          <p className="text-sm font-semibold truncate" style={{ color: u.activo ? '#20242A' : '#B42318' }}>{u.nombre}</p>
+                          <p className="text-xs truncate" style={{ color: '#59636F' }}>{u.usuario ?? (u.vinculado ? 'Cuenta vinculada' : 'Sin cuenta web')}</p>
                         </div>
                       </div>
                     </td>
-                    <td><span className="text-sm" style={{ color: '#263442' }}>{etiquetaRol(u.rol)}</span></td>
-                    <td className="hidden md:table-cell"><span className="text-sm" style={{ color: '#627080' }}>{u.sucursal}</span></td>
+                    <td><span className="text-sm" style={{ color: '#20242A' }}>{etiquetaRol(u.rol)}</span></td>
+                    <td className="hidden md:table-cell"><span className="text-sm" style={{ color: '#59636F' }}>{u.sucursal}</span></td>
                     <td>
                       {u.vinculado
-                        ? <span className="inline-flex items-center gap-1.5 text-sm" style={{ color: '#263442' }}><Link2 className="w-3.5 h-3.5" style={{ color: '#047857' }} aria-hidden="true" />Vinculada</span>
-                        : <span className="text-sm" style={{ color: '#627080' }}>Sin cuenta web</span>}
+                        ? <span className="inline-flex items-center gap-1.5 text-sm" style={{ color: '#20242A' }}><Link2 className="w-3.5 h-3.5" style={{ color: '#146C34' }} aria-hidden="true" />Vinculada</span>
+                        : <span className="text-sm" style={{ color: '#59636F' }}>Sin cuenta web</span>}
                     </td>
                     <td className="hidden lg:table-cell"><Estado label={u.activo ? 'Activo' : 'Inactivo'} color="red" normal={u.activo} /></td>
                     <td>
@@ -480,12 +480,12 @@ export default function Usuarios() {
         const av = avatarDe(u)
         return (
           <Modal title="Perfil de usuario" onClose={() => setSelectedUser(null)}>
-            <div className="px-6 pt-6 pb-5 flex items-center gap-4" style={{ borderBottom: '1px solid #E8EBEF' }}>
+            <div className="px-6 pt-6 pb-5 flex items-center gap-4" style={{ borderBottom: '1px solid #E6DED6' }}>
               <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-xl font-bold flex-shrink-0" style={{ background: av.bg, color: av.color }}>
                 {u.activo ? iniciales(u.nombre) : <UserX className="w-6 h-6" />}
               </div>
               <div>
-                <p className="text-lg font-bold leading-tight" style={{ color: '#263442' }}>{u.nombre}</p>
+                <p className="text-lg font-bold leading-tight" style={{ color: '#20242A' }}>{u.nombre}</p>
                 <div className="flex items-center gap-2 mt-1 flex-wrap">
                   <Badge label={etiquetaRol(u.rol)} color={roleColor[u.rol] ?? 'gray'} />
                   {!u.activo && <Badge label="Inactivo" color="red" />}
@@ -494,18 +494,18 @@ export default function Usuarios() {
             </div>
 
             <div className="px-6 py-5 grid grid-cols-1 gap-3">
-              <div className="flex items-center gap-3 p-3 rounded-xl" style={{ background: '#F2F3F5' }}>
-                <Building2 className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} />
+              <div className="flex items-center gap-3 p-3 rounded-xl" style={{ background: '#F6F2EE' }}>
+                <Building2 className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} />
                 <div>
-                  <p className="text-xs font-semibold" style={{ color: '#627080' }}>Sucursal</p>
-                  <p className="text-sm font-semibold" style={{ color: '#263442' }}>{nombreSucursal(u.sucursal_id)}</p>
+                  <p className="text-xs font-semibold" style={{ color: '#59636F' }}>Sucursal</p>
+                  <p className="text-sm font-semibold" style={{ color: '#20242A' }}>{nombreSucursal(u.sucursal_id)}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-3 p-3 rounded-xl" style={{ background: '#F2F3F5' }}>
-                {u.vinculado ? <Mail className="w-4 h-4 flex-shrink-0" style={{ color: '#047857' }} /> : <Unlink className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} />}
+              <div className="flex items-center gap-3 p-3 rounded-xl" style={{ background: '#F6F2EE' }}>
+                {u.vinculado ? <Mail className="w-4 h-4 flex-shrink-0" style={{ color: '#146C34' }} /> : <Unlink className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} />}
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold" style={{ color: '#627080' }}>Acceso a la app web</p>
-                  <p className="text-sm font-semibold truncate" style={{ color: '#263442' }}>
+                  <p className="text-xs font-semibold" style={{ color: '#59636F' }}>Acceso a la app web</p>
+                  <p className="text-sm font-semibold truncate" style={{ color: '#20242A' }}>
                     {u.vinculado ? 'Cuenta vinculada' : 'Sin cuenta vinculada: solo entra en la caja'}
                   </p>
                 </div>

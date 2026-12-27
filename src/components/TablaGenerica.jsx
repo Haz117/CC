@@ -46,7 +46,7 @@ export default function TablaGenerica({ filas, resolver = {}, primero = [], titu
           {filas.map((fila, i) => (
             <tr key={fila.id ?? fila.folio ?? fila.clave ?? i}>
               {columnas.map(c => (
-                <td key={c} data-label={encabezado(c)} className="text-sm" style={{ color: '#627080' }}>
+                <td key={c} data-label={encabezado(c)} className="text-sm" style={{ color: '#59636F' }}>
                   {resolver[c] && fila[c] != null ? resolver[c](fila[c], fila) : texto(c, fila[c])}
                 </td>
               ))}

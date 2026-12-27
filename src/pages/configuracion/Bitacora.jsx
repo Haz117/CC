@@ -58,10 +58,10 @@ export default function Bitacora() {
                 // La acción llega como código de la base; la fecha, en dos renglones como en las demás tablas
                 accion: nombreAccion,
                 folio: f => <span className="folio">{f}</span>,
-                fecha: f => <span className="whitespace-nowrap"><span className="block" style={{ color: '#263442' }}>{hora(f)}</span><span className="block text-xs">{fecha(f)}</span></span>,
+                fecha: f => <span className="whitespace-nowrap"><span className="block" style={{ color: '#20242A' }}>{hora(f)}</span><span className="block text-xs">{fecha(f)}</span></span>,
               }}
             />
-          : !error && <p className="px-6 pb-6 text-sm" style={{ color: '#627080' }}>Sin registros en la bitácora.</p>}
+          : !error && <p className="px-6 pb-6 text-sm" style={{ color: '#59636F' }}>Sin registros en la bitácora.</p>}
       <Pagination total={datos?.total ?? 0} page={page} perPage={BITACORA_POR_PAGINA} onChange={setPage} />
     </div>
   )

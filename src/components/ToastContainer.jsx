@@ -4,31 +4,31 @@ import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react'
 const cfg = {
   success: {
     Icon: CheckCircle2,
-    bar: '#047857',
-    iconBg: 'rgba(5,150,105,.1)',
-    wash: 'rgba(5,150,105,.04)',
-    iconColor: '#047857',
+    bar: '#146C34',
+    iconBg: 'rgba(21,128,61,.1)',
+    wash: 'rgba(21,128,61,.04)',
+    iconColor: '#146C34',
   },
   error: {
     Icon: XCircle,
-    bar: '#8A4A42',
-    iconBg: 'rgba(201,122,109,.12)',
-    wash: 'rgba(201,122,109,.04)',
-    iconColor: '#8A4A42',
+    bar: '#B42318',
+    iconBg: 'rgba(180,35,24,.12)',
+    wash: 'rgba(180,35,24,.04)',
+    iconColor: '#B42318',
   },
   warning: {
     Icon: AlertTriangle,
-    bar: '#92400E',
-    iconBg: 'rgba(217,119,6,.1)',
-    wash: 'rgba(217,119,6,.04)',
-    iconColor: '#92400E',
+    bar: '#8A5100',
+    iconBg: 'rgba(201,138,20,.1)',
+    wash: 'rgba(201,138,20,.04)',
+    iconColor: '#8A5100',
   },
   info: {
     Icon: Info,
-    bar: '#C2410C',
-    iconBg: '#FFF7ED',
-    wash: 'rgba(249,115,22,.04)',
-    iconColor: '#C2410C',
+    bar: '#B45309',
+    iconBg: '#FFF1E5',
+    wash: 'rgba(180,83,9,.04)',
+    iconColor: '#B45309',
   },
 }
 
@@ -88,8 +88,8 @@ function ToastItem({ toast, onRemove }) {
         gap: '12px',
         background: '#fff',
         borderRadius: '16px',
-        boxShadow: '0 8px 32px rgba(38,52,66,.14), 0 2px 8px rgba(38,52,66,.06)',
-        border: '1px solid #E8EBEF',
+        boxShadow: '0 8px 32px rgba(32,36,42,.14), 0 2px 8px rgba(32,36,42,.06)',
+        border: '1px solid #E6DED6',
         borderTop: `2.5px solid ${c.bar}`,
         padding: '14px 14px 14px 16px',
         width: 'min(360px, calc(100vw - 40px))',
@@ -120,11 +120,11 @@ function ToastItem({ toast, onRemove }) {
 
       {/* Content */}
       <div style={{ flex: 1, minWidth: 0, position: 'relative', zIndex: 1, paddingTop: '2px' }}>
-        <p style={{ fontSize: '.875rem', fontWeight: 700, color: '#263442', lineHeight: 1.3, margin: 0 }}>
+        <p style={{ fontSize: '.875rem', fontWeight: 700, color: '#20242A', lineHeight: 1.3, margin: 0 }}>
           {toast.title}
         </p>
         {toast.message && (
-          <p style={{ fontSize: '.75rem', color: '#627080', marginTop: '3px', lineHeight: 1.5 }}>
+          <p style={{ fontSize: '.75rem', color: '#59636F', marginTop: '3px', lineHeight: 1.5 }}>
             {toast.message}
           </p>
         )}
@@ -152,11 +152,11 @@ function ToastItem({ toast, onRemove }) {
         style={{
           flexShrink: 0, width: '24px', height: '24px', borderRadius: '7px',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          color: '#627080', background: 'transparent', border: 'none', cursor: 'pointer',
+          color: '#59636F', background: 'transparent', border: 'none', cursor: 'pointer',
           transition: 'background .15s, color .15s', position: 'relative', zIndex: 1,
         }}
-        onMouseEnter={e => { e.currentTarget.style.background = '#F2F3F5'; e.currentTarget.style.color = '#627080' }}
-        onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#627080' }}
+        onMouseEnter={e => { e.currentTarget.style.background = '#F6F2EE'; e.currentTarget.style.color = '#59636F' }}
+        onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#59636F' }}
       >
         <X style={{ width: '13px', height: '13px' }} aria-hidden="true" />
       </button>

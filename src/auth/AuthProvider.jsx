@@ -18,7 +18,7 @@ const perfilGuardado = (id) => {
   } catch { return null }
 }
 const olvidarPerfil = () => { try { localStorage.removeItem(PERFIL_GUARDADO) } catch { /* sin almacenamiento */ } }
-const esFaltaDeRed = (error) => /conectar con el servidor/i.test(error?.message || '') || navigator.onLine === false
+const esFaltaDeRed = (error) => /no se pudo conectar/i.test(error?.message || '') || navigator.onLine === false
 
 const SIN_USUARIO = 'Sin acceso: tu cuenta no está ligada a un usuario activo. Pide a un administrador que la vincule.'
 const ES_CAJA     = 'Sin acceso: esta es la cuenta de una caja de escritorio y no puede entrar a la app web.'
@@ -36,7 +36,7 @@ function mensajeAuth(error) {
   if (/rate limit|too many/i.test(texto))       return 'Demasiados intentos. Espera un momento e inténtalo de nuevo.'
   if (/at least|weak|password should/i.test(texto)) return 'La contraseña debe tener al menos 8 caracteres.'
   if (/different from the old/i.test(texto))    return 'La nueva contraseña debe ser distinta a la anterior.'
-  if (/failed to fetch|networkerror|load failed/i.test(texto)) return 'No se pudo conectar con el servidor. Revisa tu conexión a internet.'
+  if (/failed to fetch|networkerror|load failed/i.test(texto)) return 'No se pudo conectar. Revisa tu conexión a internet.'
   return texto || 'No se pudo completar la operación.'
 }
 

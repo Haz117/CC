@@ -18,9 +18,9 @@ export default class ErrorPantalla extends Component {
     if (!this.state.error) return this.props.children
     return (
       <div role="alert" className="card p-8 flex flex-col items-center text-center gap-3 max-w-md mx-auto mt-6">
-        <AlertTriangle className="w-8 h-8" style={{ color: '#8A4A42' }} aria-hidden="true" />
-        <h1 className="font-bold text-lg" style={{ color: '#263442' }}>Esta pantalla tuvo un problema</h1>
-        <p className="text-sm" style={{ color: '#627080' }}>
+        <AlertTriangle className="w-8 h-8" style={{ color: '#B42318' }} aria-hidden="true" />
+        <h1 className="font-bold text-lg" style={{ color: '#20242A' }}>Esta pantalla tuvo un problema</h1>
+        <p className="text-sm" style={{ color: '#59636F' }}>
           Tus datos están bien: solo falló al mostrarse. Vuelve a intentar o ve a otra pantalla desde el menú.
         </p>
         <div className="flex flex-wrap justify-center gap-2 mt-1">

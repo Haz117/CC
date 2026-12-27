@@ -11,12 +11,12 @@ export default function AvisoError({ error, onReintentar, className = '' }) {
     <div
       role="alert"
       className={`flex items-center gap-3 flex-wrap rounded-2xl px-4 py-3.5${className ? ' ' + className : ''}`}
-      style={{ background: 'rgba(201,122,109,.08)', border: '1px solid rgba(201,122,109,.25)' }}
+      style={{ background: 'rgba(180,35,24,.08)', border: '1px solid rgba(180,35,24,.25)' }}
     >
-      <AlertTriangle className="w-5 h-5 flex-shrink-0" style={{ color: '#8A4A42' }} />
+      <AlertTriangle className="w-5 h-5 flex-shrink-0" style={{ color: '#B42318' }} />
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-bold" style={{ color: '#8A4A42' }}>No se pudieron cargar los datos</p>
-        <p className="text-xs mt-0.5" style={{ color: '#8A4A42' }}>{error.message}</p>
+        <p className="text-sm font-bold" style={{ color: '#B42318' }}>No se pudieron cargar los datos</p>
+        <p className="text-xs mt-0.5" style={{ color: '#B42318' }}>{error.message}</p>
       </div>
       {sesionVencida ? (
         <button onClick={cerrarSesion} className="btn-primary">

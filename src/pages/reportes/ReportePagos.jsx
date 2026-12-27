@@ -43,18 +43,18 @@ export default function ReportePagos({ filtro }) {
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-6">
         <div className="card p-5 lg:col-span-3">
           <div className="mb-4">
-            <h2 className="font-bold tracking-tight" style={{ color: '#263442' }}>Cobrado por {tiempo.porHora ? 'hora' : 'día'}</h2>
-            <p className="text-xs" style={{ color: '#627080' }}>Cada barra se reparte por método de pago</p>
+            <h2 className="font-bold tracking-tight" style={{ color: '#20242A' }}>Cobrado por {tiempo.porHora ? 'hora' : 'día'}</h2>
+            <p className="text-xs" style={{ color: '#59636F' }}>Cada barra se reparte por método de pago</p>
           </div>
           {tiempo.filas.every(f => tiempo.metodos.every(m => !f[m])) ? <SinDatos>Sin pagos en este periodo</SinDatos> : (
             <Grafica titulo={`Cobrado por ${tiempo.porHora ? 'hora' : 'día'}`}
               resumen={`Cobrado por ${tiempo.porHora ? 'hora' : 'día'}. ${tiempo.filas.map(f => `${f.etiqueta}: ${tiempo.metodos.map(m => `${etiquetaMetodo(m)} ${fmtDec(f[m])}`).join(', ')}`).join('; ')}.`}>
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={tiempo.filas} barCategoryGap="30%" maxBarSize={44}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F2F3F5" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#F6F2EE" vertical={false} />
                 <XAxis dataKey="etiqueta" tick={tick} axisLine={false} tickLine={false} minTickGap={10} />
                 <YAxis tick={tick} axisLine={false} tickLine={false} tickFormatter={ejeMiles} width={52} />
-                <Tooltip separator=": " formatter={(v, m) => [fmtDec(v), etiquetaMetodo(m)]} contentStyle={tooltipStyle} cursor={{ fill: '#FFF7ED' }} />
+                <Tooltip separator=": " formatter={(v, m) => [fmtDec(v), etiquetaMetodo(m)]} contentStyle={tooltipStyle} cursor={{ fill: '#FFF1E5' }} />
                 {/* El borde blanco separa los tramos de cada barra */}
                 {tiempo.metodos.map(m => <Bar key={m} dataKey={m} stackId="cobrado" fill={colorMetodo(m)} stroke="#fff" strokeWidth={1} />)}
               </BarChart>
@@ -72,18 +72,18 @@ export default function ReportePagos({ filtro }) {
                 <tr key={m.metodo}>
                   <td>
                     <span className="inline-block w-2.5 h-2.5 rounded-sm mr-2" style={{ background: colorMetodo(m.metodo) }} aria-hidden="true" />
-                    <span className="font-semibold" style={{ color: '#263442' }}>{etiquetaMetodo(m.metodo)}</span>
+                    <span className="font-semibold" style={{ color: '#20242A' }}>{etiquetaMetodo(m.metodo)}</span>
                   </td>
-                  <td style={{ color: '#263442' }}>{m.pagos}</td>
-                  <td className="font-bold" style={{ color: '#263442' }}>{pesos(m.centavos)}</td>
-                  <td style={{ color: '#263442' }}>{pct(m.centavos)}%</td>
+                  <td style={{ color: '#20242A' }}>{m.pagos}</td>
+                  <td className="font-bold" style={{ color: '#20242A' }}>{pesos(m.centavos)}</td>
+                  <td style={{ color: '#20242A' }}>{pct(m.centavos)}%</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr style={totalRow}>
-                <td className={celdaTotal} style={{ color: '#263442' }} colSpan={2}>Total cobrado</td>
-                <td className={celdaTotal} style={{ color: '#263442' }}>{pesos(total)}</td>
+                <td className={celdaTotal} style={{ color: '#20242A' }} colSpan={2}>Total cobrado</td>
+                <td className={celdaTotal} style={{ color: '#20242A' }}>{pesos(total)}</td>
                 <td />
               </tr>
             </tfoot>

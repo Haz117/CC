@@ -31,7 +31,7 @@ export default function Sistema() {
         <div className="card-header">
           <div>
             <p className="section-title">Conexión</p>
-            <p className="section-sub">La app lee de la misma base con la que se sincronizan las cajas</p>
+            <p className="section-sub">La app muestra lo mismo que suben las cajas</p>
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -56,7 +56,7 @@ export default function Sistema() {
           ? <div className="px-6 pb-6"><SkeletonTableRows rows={3} /></div>
           : datos?.length > 0
             ? <TablaGenerica filas={datos} primero={['clave', 'valor']} resolver={{ clave: c => <span className="folio">{c}</span> }} />
-            : !error && <p className="px-6 pb-6 text-sm" style={{ color: '#627080' }}>No hay parámetros capturados.</p>}
+            : !error && <p className="px-6 pb-6 text-sm" style={{ color: '#59636F' }}>No hay parámetros capturados.</p>}
       </div>
     </div>
   )

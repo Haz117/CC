@@ -14,10 +14,10 @@ export default function ConfirmDialog({
   onCancel,
 }) {
   const isDanger   = type === 'danger'
-  const accentColor = isDanger ? '#8A4A42' : '#C2410C'
-  const iconBg      = isDanger ? 'rgba(201,122,109,.12)' : '#FFF7ED'
-  const btnBg       = isDanger ? '#8A4A42' : '#C2410C'
-  const ringColor   = isDanger ? 'rgba(201,122,109,.14)' : 'rgba(249,115,22,.14)'
+  const accentColor = isDanger ? '#B42318' : '#B45309'
+  const iconBg      = isDanger ? 'rgba(180,35,24,.12)' : '#FFF1E5'
+  const btnBg       = isDanger ? '#B42318' : '#B45309'
+  const ringColor   = isDanger ? 'rgba(180,35,24,.14)' : 'rgba(180,83,9,.14)'
   const idTitulo = useId()
   const idMensaje = useId()
   // En un efecto y no con autoFocus: si se abre al cerrar otra ventana, esa devuelve el foco a su botón
@@ -49,8 +49,8 @@ export default function ConfirmDialog({
             </div>
           </div>
 
-          <h2 id={idTitulo} className="text-base font-bold mb-2 tracking-tight" style={{ color: '#263442' }}>{title}</h2>
-          <p id={idMensaje} className="text-sm leading-relaxed max-w-[260px]" style={{ color: '#627080' }}>{message}</p>
+          <h2 id={idTitulo} className="text-base font-bold mb-2 tracking-tight" style={{ color: '#20242A' }}>{title}</h2>
+          <p id={idMensaje} className="text-sm leading-relaxed max-w-[260px]" style={{ color: '#59636F' }}>{message}</p>
         </div>
 
         <div className="px-6 pb-6 flex gap-3">

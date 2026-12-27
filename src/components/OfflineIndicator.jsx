@@ -33,19 +33,8 @@ export default function OfflineIndicator() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-0 top-0 z-[80] flex items-center justify-center gap-2"
-      style={{
-        background: online ? '#047857' : '#8A4A42',
-        color: '#fff',
-        paddingTop: 'max(10px, env(safe-area-inset-top))',
-        paddingBottom: 10,
-        paddingLeft: 16,
-        paddingRight: 16,
-        fontSize: 12,
-        fontWeight: 600,
-        animation: 'fadeInDown .28s ease-out both',
-        textAlign: 'center',
-      }}
+      className="aviso-red"
+      style={{ background: online ? '#146C34' : '#B42318' }}
     >
       {online
         ? <><Wifi size={13} /> Conexión restablecida</>

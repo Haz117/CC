@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { RefreshCw, CloudOff } from 'lucide-react'
+import { RefreshCw, CloudCheck, CloudAlert, WifiOff } from 'lucide-react'
 import { useSincronizacion } from '../lib/sincronizacion'
 import { haceCuanto, hora } from '../utils/fmt'
 
 // Cuándo llegaron los últimos datos de la base, dicho en palabras ("Actualizado hace 2 min").
+// Como en la caja: si todo va bien basta la nube verde (el texto sale al pasar el mouse o con lector de
+// pantalla); las palabras aparecen solo cuando hay algo que atender.
 // La pantalla se actualiza sola con los cambios de las cajas; tocarlo vuelve a consultar ya.
 // `error`: la consulta de esta pantalla falló. La hora de arriba es la de cualquier consulta que llegó bien,
 // así que con error decía "Actualizado justo ahora" aunque aquí no se hubiera cargado nada.
@@ -21,18 +23,20 @@ export default function EnVivo({ actualizando = false, error = null }) {
     : actualizando ? 'Actualizando…'
     : error ? 'No se pudo actualizar · reintentar'
     : !desde ? 'Actualizando…' : `Actualizado ${haceCuanto(desde, ahora)}`
-  const Icono = enLinea ? RefreshCw : CloudOff
+  const cargando = enLinea && (actualizando || (!error && !desde))
+  const falla = enLinea && error && !cargando
+  const Icono = !enLinea ? WifiOff : cargando ? RefreshCw : falla ? CloudAlert : CloudCheck
 
   return (
     <button
       type="button"
       onClick={() => window.dispatchEvent(new Event('app:refrescar'))}
       disabled={!enLinea}
-      title="Consultar ahora"
-      className={`sincronia${enLinea ? (error && !actualizando ? ' con-error' : '') : ' sin-red'}`}
+      title={enLinea ? `${texto}. Toca para consultar ahora` : texto}
+      className={`sincronia${!enLinea ? ' sin-red' : falla ? ' con-error' : cargando ? ' cargando' : ' al-dia'}`}
     >
-      <Icono className={`sincronia-icono${actualizando && enLinea ? ' animate-spin' : ''}`} aria-hidden="true" />
-      <span aria-live="polite">{texto}</span>
+      <Icono className={`sincronia-icono${cargando ? ' animate-spin' : ''}`} aria-hidden="true" />
+      <span aria-live="polite" className={enLinea && !falla ? 'sr-only' : undefined}>{texto}</span>
     </button>
   )
 }

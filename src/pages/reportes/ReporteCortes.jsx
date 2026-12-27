@@ -68,14 +68,14 @@ export default function ReporteCortes({ filtro, nombreCorto }) {
           <Grafica titulo="Diferencia de los cortes por día" datos={dias} etiqueta="etiqueta" valor="diferencia">
           <ResponsiveContainer width="100%" height={280}>
             <BarChart data={dias} barCategoryGap="35%" maxBarSize={48}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#F2F3F5" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#F6F2EE" vertical={false} />
               <XAxis dataKey="etiqueta" tick={tick} axisLine={false} tickLine={false} minTickGap={10} />
               <YAxis tick={tick} axisLine={false} tickLine={false} tickFormatter={ejeMiles} width={52} />
               {/* El eje siempre incluye el cero (sin él, una barra de −$12.50 parecía enorme) y conserva marcas redondas */}
-              <ReferenceLine y={0} stroke="#D4DDE6" ifOverflow="extendDomain" />
-              <Tooltip separator=": " formatter={v => [fmtDec(v), 'Diferencia']} contentStyle={tooltipStyle} cursor={{ fill: '#FFF7ED' }} />
+              <ReferenceLine y={0} stroke="#CFC5BB" ifOverflow="extendDomain" />
+              <Tooltip separator=": " formatter={v => [fmtDec(v), 'Diferencia']} contentStyle={tooltipStyle} cursor={{ fill: '#FFF1E5' }} />
               <Bar dataKey="diferencia" radius={[4, 4, 4, 4]} minPointSize={3}>
-                {dias.map(d => <Cell key={d.dia} fill={d.diferencia < 0 ? '#8A4A42' : d.diferencia > 0 ? '#92400E' : '#047857'} />)}
+                {dias.map(d => <Cell key={d.dia} fill={d.diferencia < 0 ? '#B42318' : d.diferencia > 0 ? '#8A5100' : '#146C34'} />)}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
@@ -91,12 +91,12 @@ export default function ReporteCortes({ filtro, nombreCorto }) {
                 const d = c.diferencia_centavos ?? 0
                 return (
                   <tr key={c.id}>
-                    <td className="font-semibold" style={{ color: '#263442' }}>{c.caja?.nombre ?? 'Caja'}</td>
-                    <td style={{ color: '#627080' }}>{nombreCorto(c.sucursal_id)}</td>
-                    <td style={{ color: '#627080' }}>{c.cajero?.nombre_completo ?? '—'}</td>
-                    <td className="text-xs" style={{ color: '#627080' }}>{fecha(c.cerrado_en)} · {hora(c.cerrado_en)}</td>
-                    <td style={{ color: '#627080' }}>{pesos(c.efectivo_esperado_centavos)}</td>
-                    <td className="font-semibold" style={{ color: '#263442' }}>{pesos(c.efectivo_contado_centavos)}</td>
+                    <td className="font-semibold" style={{ color: '#20242A' }}>{c.caja?.nombre ?? 'Caja'}</td>
+                    <td style={{ color: '#59636F' }}>{nombreCorto(c.sucursal_id)}</td>
+                    <td style={{ color: '#59636F' }}>{c.cajero?.nombre_completo ?? '—'}</td>
+                    <td className="text-xs" style={{ color: '#59636F' }}>{fecha(c.cerrado_en)} · {hora(c.cerrado_en)}</td>
+                    <td style={{ color: '#59636F' }}>{pesos(c.efectivo_esperado_centavos)}</td>
+                    <td className="font-semibold" style={{ color: '#20242A' }}>{pesos(c.efectivo_contado_centavos)}</td>
                     <td>
                       <Estado label={d === 0 ? 'Sin diferencia' : `${d < 0 ? 'Faltante' : 'Sobrante'} ${pesos(Math.abs(d))}`} color={d < 0 ? 'red' : 'amber'} normal={d === 0} />
                     </td>

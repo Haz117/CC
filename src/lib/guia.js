@@ -51,10 +51,10 @@ export const PASOS = [
     porque: 'En el teléfono del camión cada quien entra con su usuario y su PIN de 4 números.',
     como: [
       'La persona debe existir en Usuarios (se da de alta en la caja del almacén).',
-      'Entra a Distribuidores → «Agregar chofer o encargado», elige a la persona, su papel (chofer, encargado o almacén) y su PIN.',
+      'Entra a Choferes → «Agregar chofer o encargado», elige a la persona, su papel (chofer, encargado o almacén) y su PIN.',
       'Si la limitas a una ruta, solo podrá entrar en el teléfono de esa ruta.',
     ],
-    ir: { path: '/distribuidores', texto: 'Ir a Distribuidores' },
+    ir: { path: '/distribuidores', texto: 'Ir a Choferes' },
     auto: (e) => e.personal > 0,
   },
   {
@@ -64,8 +64,8 @@ export const PASOS = [
     porque: 'Es la cuenta con la que el teléfono del camión se conecta. Una por ruta.',
     como: [
       'En la caja del almacén da de alta un usuario para el camión (por ejemplo «ruta-norte») con la sucursal de esa ruta.',
-      'En el panel de Supabase: Authentication → Users → Add user, con el correo ruta-norte@cremerias.local, una contraseña y «Auto Confirm User».',
-      'Aquí en Usuarios, abre ese usuario → «Crear cuenta web» y escribe el mismo correo para ligarlos.',
+      'Aquí en Usuarios, busca a ese usuario y toca el botón de la cadena.',
+      'Escribe un correo (por ejemplo ruta-norte@cremerias.local) y una contraseña. Con esos entra el teléfono del camión.',
     ],
     ir: { path: '/usuarios', texto: 'Ir a Usuarios' },
   },
@@ -76,10 +76,10 @@ export const PASOS = [
     porque: 'Los choferes la descargan de una página sin contraseña.',
     como: [
       'Pide a Luis el archivo de la app (.apk) y su número de versión.',
-      'Entra a Descarga choferes → «Publicar una versión nueva» y súbelo.',
+      'Entra a App del teléfono → «Publicar una versión nueva» y súbelo.',
       'Copia el enlace de la página o enseña el código QR a los choferes.',
     ],
-    ir: { path: '/descarga-choferes', texto: 'Ir a Descarga choferes' },
+    ir: { path: '/descarga-choferes', texto: 'Ir a App del teléfono' },
     auto: (e) => e.app,
   },
   {
@@ -126,7 +126,7 @@ export const RUTINA = [
   {
     momento: 'En la mañana',
     tareas: [
-      'Panel principal: ventas de ayer, cajas abiertas y productos por reabastecer.',
+      'Inicio: ventas de ayer, cajas abiertas y productos por reabastecer.',
       'Rutas → Jornadas: qué camiones ya salieron y si su chequeo salió bien. Si hay falla crítica, llama al chofer.',
       'Inventario: revisa lo crítico antes de surtir a sucursales y camiones.',
     ],
@@ -136,7 +136,7 @@ export const RUTINA = [
     tareas: [
       'Rutas → Jornadas: el mapa muestra dónde va cada camión. Unos minutos sin señal es normal en la sierra; si pasa de 2 horas, la campana te avisa para que llames al chofer.',
       'Si aparece «Envíos con error», ábrelo: dice qué falta. Corrígelo y toca reintentar.',
-      'Cajas: diferencias de efectivo de las sucursales.',
+      'Cortes de caja: diferencias de efectivo de las sucursales.',
     ],
   },
   {
@@ -144,7 +144,7 @@ export const RUTINA = [
     tareas: [
       'Rutas → Jornadas: revisa que cada camión cerró. «A cargo» es el efectivo que faltó entregar.',
       'Abre la jornada para ver ventas, mermas, lo que sobró y el kilometraje. «Exportar a Excel» descarga el cierre de todos los camiones.',
-      'Cajas: que todas las cajas hayan hecho su corte.',
+      'Cortes de caja: que todas las cajas hayan hecho su corte.',
     ],
   },
   {
@@ -190,7 +190,7 @@ export const TUTORIALES = [
       'Rutas → Jornadas, elige el día.',
       'Abre la jornada del camión: verás lo vendido, las ventas canceladas, la merma y el efectivo.',
       '«Efectivo esperado» = fondo + ventas en efectivo. Si el chofer entregó menos, la diferencia queda «A cargo».',
-      'Distribuidores te dice cuánto lleva acumulado a cargo cada chofer.',
+      'Choferes te dice cuánto lleva acumulado a cargo cada chofer.',
     ],
   },
   {
@@ -219,7 +219,7 @@ export const TUTORIALES = [
     titulo: 'Se perdió o robaron el teléfono de un camión',
     pasos: [
       'Rutas → pestaña Rutas, en el teléfono toca «Dar de baja». Desde ese momento ya no puede subir nada.',
-      'En el panel de Supabase cambia la contraseña de la cuenta del camión.',
+      'Pide a quien les da soporte que cambie la contraseña de la cuenta del camión.',
       'En el teléfono nuevo instala la app y entra con la cuenta: queda registrado con otra terminal.',
     ],
   },
@@ -228,7 +228,7 @@ export const TUTORIALES = [
     escena: 'pin',
     titulo: 'Un chofer deja de trabajar',
     pasos: [
-      'Distribuidores → busca a la persona → «Quitar acceso». Ya no podrá entrar en ningún teléfono.',
+      'Choferes → busca a la persona → «Quitar acceso». Ya no podrá entrar en ningún teléfono.',
       'Su historial (jornadas, ventas, efectivo a cargo) se conserva.',
       'Si regresa, al darle acceso de nuevo se le pide un PIN nuevo.',
     ],
@@ -238,7 +238,7 @@ export const TUTORIALES = [
     escena: 'pin',
     titulo: 'Un chofer olvidó su PIN',
     pasos: [
-      'Distribuidores → la persona → edita y escribe un PIN nuevo.',
+      'Choferes → la persona → edita y escribe un PIN nuevo.',
       'El teléfono lo toma la próxima vez que tenga señal.',
       'Dos personas pueden tener el mismo PIN: cada quien entra con su usuario y su PIN.',
     ],
@@ -248,7 +248,7 @@ export const TUTORIALES = [
     escena: 'descarga',
     titulo: 'Publicar una versión nueva de la app',
     pasos: [
-      'Descarga choferes → «Publicar una versión nueva»: sube el .apk, escribe la versión (1.5.0) y qué cambió.',
+      'App del teléfono → «Publicar una versión nueva»: sube el .apk, escribe la versión (1.5.0) y qué cambió.',
       'La página de descarga muestra la nueva al momento.',
       'En cada teléfono, descarga e instala encima: no se pierden los datos.',
     ],
@@ -294,11 +294,13 @@ export const PANTALLAS_GUIA = [
   { path: '/sucursales', texto: 'Cada tienda con sus ventas del mes, su meta y el crédito con el almacén.' },
   { path: '/cajas', texto: 'Turnos y cortes de caja: efectivo esperado contra contado, faltantes y sobrantes.' },
   { path: '/ventas', texto: 'Todas las ventas de las tiendas con su ticket completo y las canceladas.' },
+  { path: '/compras', texto: 'Lo que se le compró a cada proveedor, con sus productos y costos.' },
   { path: '/inventario', texto: 'Existencias por sucursal, productos bajo mínimo y críticos.' },
   { path: '/rutas', texto: 'Jornadas de los camiones (mapa, ventas, chequeo, efectivo), rutas, vehículos y puntos del chequeo.' },
   { path: '/distribuidores', texto: 'Quién entra a la app del camión, con qué papel y PIN, y cuánto tiene a cargo cada chofer.' },
   { path: '/descarga-choferes', texto: 'Publicar la app de los choferes y compartir la página de descarga.' },
   { path: '/usuarios', texto: 'Personas del sistema y su acceso a la web. Se dan de alta en la caja del almacén.' },
+  { path: '/gastos', texto: 'Renta, servicios y sueldos de cada mes: cuánto se fue, en qué y en qué sucursal.' },
   { path: '/reportes', texto: 'Ventas, cortes, inventario, mermas, métodos de pago y crédito, para revisar y exportar.' },
   { path: '/configuracion', texto: 'Datos de la empresa, tickets, impuestos, métodos de pago, tu cuenta y la bitácora.' },
 ]
@@ -339,8 +341,23 @@ export const AYUDA = {
     ],
     tutoriales: ['nueva-caja'],
   },
+  '/compras': {
+    puntos: [
+      'Lo que se le compró a cada proveedor en el periodo. Se captura en la caja del almacén; aquí se consulta.',
+      'Toca una compra para ver sus productos, cuánto costó cada uno y lo que vino de regalo.',
+    ],
+  },
+  '/gastos': {
+    puntos: [
+      'Con las flechas cambias de mes. Arriba está todo lo que se fue: gastos y sueldos juntos.',
+      '«En qué sucursal» y «En qué se fue» te dicen dónde se va más dinero.',
+      '«Nómina» suma las semanas de cada persona. Cada semana cuenta en el mes en que cae su lunes, igual que en la caja.',
+      'Se captura en la caja del almacén; aquí se consulta.',
+    ],
+  },
   '/ventas': {
     puntos: [
+      '«Total vendido» ya no cuenta las canceladas ni lo que se devolvió a los clientes, igual que en la caja.',
       'Todas las ventas de las tiendas. Filtra por periodo y sucursal, busca por folio o cajero, o muestra solo las canceladas.',
       'Toca una venta para ver el ticket completo; las canceladas aparecen marcadas.',
       'Las ventas de los camiones están en Rutas → Jornadas: ahí se buscan por folio, también con el escáner.',
@@ -389,7 +406,7 @@ export const AYUDA = {
       'Si alguien quiso entrar a una caja fuera de su horario, arriba aparece con el botón «Dejarlo entrar»: le sirve una sola vez.',
       '«Nuevo usuario» da de alta a una persona: su nombre, su usuario y contraseña para la caja, su puesto y su sucursal o ruta.',
       'El botón de la cadena le crea su cuenta: correo y contraseña. Si es de una ruta, es la cuenta del teléfono del camión; si no, la de esta página.',
-      'El PIN de los choferes se pone en Distribuidores.',
+      'El PIN de los choferes se pone en Choferes.',
     ],
     seccion: 'primeros-pasos',
   },

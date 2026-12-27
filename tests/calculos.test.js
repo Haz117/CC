@@ -27,7 +27,7 @@ test('resumenVentas: las canceladas no suman al total vendido', () => {
 })
 
 test('resumenVentas: sin ventas no divide entre cero', () => {
-  assert.deepEqual(resumenVentas([]), { completadas: 0, canceladas: 0, vendido: 0, cancelado: 0, otras: 0, ticketPromedio: 0 })
+  assert.deepEqual(resumenVentas([]), { completadas: 0, canceladas: 0, vendido: 0, bruto: 0, devuelto: 0, cancelado: 0, otras: 0, ticketPromedio: 0 })
 })
 
 test('metodoDeVenta: un método, varios o ninguno', () => {
@@ -103,8 +103,8 @@ test('ventasPorSucursal: suma completadas y cuenta canceladas por sucursal', () 
     venta({ sucursal_id: 'a', total_centavos: 999, estado: 'CANCELADA' }),
     venta({ sucursal_id: 'b', total_centavos: 50 }),
   ])
-  assert.deepEqual(mapa.get('a'), { sucursal_id: 'a', centavos: 300, tickets: 2, canceladas: 1 })
-  assert.deepEqual(mapa.get('b'), { sucursal_id: 'b', centavos: 50, tickets: 1, canceladas: 0 })
+  assert.deepEqual(mapa.get('a'), { sucursal_id: 'a', centavos: 300, tickets: 2, canceladas: 1, devuelto: 0 })
+  assert.deepEqual(mapa.get('b'), { sucursal_id: 'b', centavos: 50, tickets: 1, canceladas: 0, devuelto: 0 })
 })
 
 test('movimientosDeTurno: separa entradas de retiros', () => {
@@ -131,8 +131,9 @@ test('diferenciasPorCajero: primero quien más faltante acumula', () => {
   assert.deepEqual(diferenciasPorCajero([]), [])
 })
 
-test('nivelDe: bajo el mínimo es Bajo; a la mitad o menos, Crítico', () => {
-  assert.equal(nivelDe(10, 10), NIVEL.NORMAL)
+test('nivelDe: en su mínimo o menos es Bajo, como en la caja; a la mitad o menos, Crítico', () => {
+  assert.equal(nivelDe(10.001, 10), NIVEL.NORMAL)
+  assert.equal(nivelDe(10, 10), NIVEL.BAJO)
   assert.equal(nivelDe(9.999, 10), NIVEL.BAJO)
   assert.equal(nivelDe(5.001, 10), NIVEL.BAJO)
   assert.equal(nivelDe(5, 10), NIVEL.CRITICO)

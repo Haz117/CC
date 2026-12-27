@@ -58,14 +58,14 @@ export default function Configuracion() {
   const btnLocalStyle = {
     display: 'inline-flex', alignItems: 'center', gap: 6,
     padding: '8px 16px', borderRadius: 10, fontSize: '.875rem', fontWeight: 600, cursor: 'pointer',
-    background: 'rgba(124,58,237,.1)', color: '#7c3aed', border: '1px solid rgba(124,58,237,.3)',
+    background: 'rgba(29,90,158,.1)', color: '#1D5A9E', border: '1px solid rgba(29,90,158,.3)',
     transition: 'background .15s',
   }
 
   return (
     <div>
 
-      <PageHeader breadcrumb="Configuración" title="Configuración" />
+      <PageHeader breadcrumb="Configuración" title="Mi cuenta y sistema" />
 
       {/* ── Mobile horizontal tab nav ── */}
       <div className="lg:hidden mb-2">
@@ -79,11 +79,11 @@ export default function Configuracion() {
                   onClick={() => setActiveSection(s.id)}
                   className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all flex-shrink-0"
                   style={active
-                    ? { background: '#FFF7ED', color: '#C2410C', border: '1px solid #FDBA74' }
-                    : { color: '#627080', border: '1px solid transparent' }
+                    ? { background: '#FFF1E5', color: '#B45309', border: '1px solid #F2C7A1' }
+                    : { color: '#59636F', border: '1px solid transparent' }
                   }
                 >
-                  <s.icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: active ? '#C2410C' : '#627080' }} aria-hidden="true" />
+                  <s.icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: active ? '#B45309' : '#59636F' }} aria-hidden="true" />
                   {s.label}
                 </button>
               )
@@ -102,7 +102,7 @@ export default function Configuracion() {
               return (
                 <div key={s.id}>
                   {s.local && !visibles[i - 1]?.local && (
-                    <p className="px-4 pt-3 pb-1.5 text-xs font-semibold" style={{ color: '#7c3aed', background: 'rgba(124,58,237,.05)' }}>
+                    <p className="px-4 pt-3 pb-1.5 text-xs font-semibold" style={{ color: '#1D5A9E', background: 'rgba(29,90,158,.05)' }}>
                       Sin conexión a la base
                     </p>
                   )}
@@ -110,20 +110,20 @@ export default function Configuracion() {
                     onClick={() => setActiveSection(s.id)}
                     className="w-full flex items-center gap-3 px-4 py-3.5 text-sm font-medium transition-all"
                     style={{
-                      color:      active ? '#C2410C' : '#627080',
-                      background: active ? '#FFF7ED' : 'transparent',
-                      borderLeft: `3px solid ${active ? '#C2410C' : 'transparent'}`,
-                      borderBottom: i < visibles.length - 1 ? '1px solid #F2F3F5' : 'none',
+                      color:      active ? '#B45309' : '#59636F',
+                      background: active ? '#FFF1E5' : 'transparent',
+                      borderLeft: `3px solid ${active ? '#B45309' : 'transparent'}`,
+                      borderBottom: i < visibles.length - 1 ? '1px solid #F6F2EE' : 'none',
                     }}
                   >
                     <s.icon
                       className="w-4 h-4 flex-shrink-0"
-                      style={{ color: active ? '#C2410C' : '#627080' }}
+                      style={{ color: active ? '#B45309' : '#59636F' }}
                     />
                     <span className="flex-1 text-left">{s.label}</span>
                     <ChevronRight
                       className="w-3.5 h-3.5"
-                      style={{ color: active ? '#C2410C' : '#D4DDE6', transform: active ? 'translateX(1px)' : 'none' }}
+                      style={{ color: active ? '#B45309' : '#CFC5BB', transform: active ? 'translateX(1px)' : 'none' }}
                     />
                   </button>
                 </div>
@@ -140,11 +140,11 @@ export default function Configuracion() {
           {activeSection === 'bitacora' && <Bitacora />}
 
           {esLocal && (
-            <div role="note" className="flex items-start gap-3 rounded-2xl px-4 py-3.5 mb-4" style={{ background: 'rgba(124,58,237,.06)', border: '1px solid rgba(124,58,237,.22)' }}>
-              <FlaskConical className="w-5 h-5 flex-shrink-0 mt-0.5" style={{ color: '#7c3aed' }} />
+            <div role="note" className="flex items-start gap-3 rounded-2xl px-4 py-3.5 mb-4" style={{ background: 'rgba(29,90,158,.06)', border: '1px solid rgba(29,90,158,.22)' }}>
+              <FlaskConical className="w-5 h-5 flex-shrink-0 mt-0.5" style={{ color: '#1D5A9E' }} />
               <div>
-                <p className="text-sm font-bold" style={{ color: '#7c3aed' }}>Vista previa: esta sección todavía no se guarda</p>
-                <p className="text-xs mt-0.5" style={{ color: '#627080' }}>
+                <p className="text-sm font-bold" style={{ color: '#1D5A9E' }}>Vista previa: esta sección todavía no se guarda</p>
+                <p className="text-xs mt-0.5" style={{ color: '#59636F' }}>
                   La base no tiene tablas para estos ajustes, así que lo que cambies aquí no llega a las cajas.
                 </p>
               </div>
@@ -178,16 +178,16 @@ export default function Configuracion() {
                   />
                   <div
                     className="w-24 h-24 rounded-2xl flex flex-col items-center justify-center cursor-pointer transition-all relative overflow-hidden flex-shrink-0"
-                    style={{ background: logoSrc ? 'transparent' : '#FFF7ED', border: '2px dashed #FED7AA' }}
+                    style={{ background: logoSrc ? 'transparent' : '#FFF1E5', border: '2px dashed #FFE0C7' }}
                     onClick={() => logoInputRef.current?.click()}
-                    onMouseEnter={e => { if (!logoSrc) { e.currentTarget.style.borderColor='#C2410C'; e.currentTarget.style.background='#FDBA74' } }}
-                    onMouseLeave={e => { if (!logoSrc) { e.currentTarget.style.borderColor='#FED7AA'; e.currentTarget.style.background='#FFF7ED' } }}
+                    onMouseEnter={e => { if (!logoSrc) { e.currentTarget.style.borderColor='#B45309'; e.currentTarget.style.background='#F2C7A1' } }}
+                    onMouseLeave={e => { if (!logoSrc) { e.currentTarget.style.borderColor='#FFE0C7'; e.currentTarget.style.background='#FFF1E5' } }}
                   >
                     {logoSrc
                       ? <img src={logoSrc} alt="Logo" className="w-full h-full object-contain" />
                       : <>
-                          <Upload className="w-6 h-6 mb-1" style={{ color: '#C2410C' }} />
-                          <span className="text-xs font-semibold" style={{ color: '#C2410C' }}>Subir logo</span>
+                          <Upload className="w-6 h-6 mb-1" style={{ color: '#B45309' }} />
+                          <span className="text-xs font-semibold" style={{ color: '#B45309' }}>Subir logo</span>
                         </>
                     }
                   </div>
@@ -195,7 +195,7 @@ export default function Configuracion() {
                     <button
                       onClick={() => { setLogoSrc(null); if (logoInputRef.current) logoInputRef.current.value = '' }}
                       className="text-xs font-semibold flex items-center gap-1 px-2 py-0.5 rounded-lg transition-colors"
-                      style={{ color: '#8A4A42', background: 'rgba(201,122,109,.1)' }}
+                      style={{ color: '#B42318', background: 'rgba(180,35,24,.1)' }}
                     >
                       <X className="w-3 h-3" /> Quitar
                     </button>
@@ -255,7 +255,7 @@ export default function Configuracion() {
                     onChange={e => setDescMax(e.target.value)}
                     min="0" max="100" className="input-field"
                   />
-                  <p className="text-xs mt-1.5 font-medium" style={{ color: '#627080' }}>
+                  <p className="text-xs mt-1.5 font-medium" style={{ color: '#59636F' }}>
                     Los cajeros no podrán superar este porcentaje sin autorización
                   </p>
                 </FormField>
@@ -296,19 +296,19 @@ export default function Configuracion() {
                       onClick={() => togglePayment(m)}
                       className="flex items-center justify-between p-4 rounded-xl border cursor-pointer transition-all"
                       style={{
-                        background:   on ? '#FFF7ED' : '#F2F3F5',
-                        borderColor:  on ? '#FDBA74' : '#E8EBEF',
+                        background:   on ? '#FFF1E5' : '#F6F2EE',
+                        borderColor:  on ? '#F2C7A1' : '#E6DED6',
                         opacity:      on ? 1 : 0.65,
                       }}
                     >
                       <div className="flex items-center gap-3">
                         <div
                           className="w-8 h-8 rounded-xl flex items-center justify-center"
-                          style={{ background: on ? 'rgba(249,115,22,.15)' : '#F2F3F5' }}
+                          style={{ background: on ? 'rgba(180,83,9,.15)' : '#F6F2EE' }}
                         >
-                          <CreditCard className="w-4 h-4" style={{ color: on ? '#C2410C' : '#627080' }} />
+                          <CreditCard className="w-4 h-4" style={{ color: on ? '#B45309' : '#59636F' }} />
                         </div>
-                        <span className="text-sm font-semibold" style={{ color: on ? '#263442' : '#627080' }}>{m}</span>
+                        <span className="text-sm font-semibold" style={{ color: on ? '#20242A' : '#59636F' }}>{m}</span>
                       </div>
                       <Toggle on={on} onChange={() => togglePayment(m)} etiqueta={m} />
                     </div>
@@ -363,29 +363,29 @@ export default function Configuracion() {
                 {/* Ticket preview */}
                 <div
                   className="rounded-2xl p-4"
-                  style={{ background: '#F2F3F5', border: '1.5px dashed #D4DDE6' }}
+                  style={{ background: '#F6F2EE', border: '1.5px dashed #CFC5BB' }}
                 >
-                  <p className="text-[13px] font-semibold text-center mb-3" style={{ color: '#627080' }}>
+                  <p className="text-[13px] font-semibold text-center mb-3" style={{ color: '#59636F' }}>
                     Vista previa
                   </p>
-                  <div className="bg-white rounded-xl p-4 font-mono text-xs" style={{ color: '#263442', border: '1px solid #E8EBEF', boxShadow: '0 1px 4px rgba(38,52,66,.06)' }}>
+                  <div className="bg-white rounded-xl p-4 font-mono text-xs" style={{ color: '#20242A', border: '1px solid #E6DED6', boxShadow: '0 1px 4px rgba(32,36,42,.06)' }}>
                     <p className="text-center font-bold text-sm mb-0.5">{ticketNombre || 'Nombre de empresa'}</p>
-                    <p className="text-center text-[10px]" style={{ color: '#627080' }}>{ticketDir || 'Dirección'}</p>
-                    <p className="text-center text-[10px]" style={{ color: '#627080' }}>Tel: {ticketTel || '—'}</p>
-                    {ticketOpts.rfc && <p className="text-center text-[10px]" style={{ color: '#627080' }}>RFC: {ticketRfc || '—'}</p>}
-                    <div className="my-2 border-t border-dashed" style={{ borderColor: '#E8EBEF' }} />
+                    <p className="text-center text-[10px]" style={{ color: '#59636F' }}>{ticketDir || 'Dirección'}</p>
+                    <p className="text-center text-[10px]" style={{ color: '#59636F' }}>Tel: {ticketTel || '—'}</p>
+                    {ticketOpts.rfc && <p className="text-center text-[10px]" style={{ color: '#59636F' }}>RFC: {ticketRfc || '—'}</p>}
+                    <div className="my-2 border-t border-dashed" style={{ borderColor: '#E6DED6' }} />
                     <p>Venta: V-00522</p>
                     <p>Fecha: 29/07/2026 09:45</p>
                     <p>Cajero: María López</p>
                     <p>Caja: Caja 1 - Centro</p>
-                    <div className="my-2 border-t border-dashed" style={{ borderColor: '#E8EBEF' }} />
+                    <div className="my-2 border-t border-dashed" style={{ borderColor: '#E6DED6' }} />
                     <p>Queso Oaxaca 500g x2 &nbsp;$90.00</p>
                     <p>Crema Ácida 1L x1 &nbsp;&nbsp;&nbsp;&nbsp;$38.00</p>
-                    <div className="my-2 border-t border-dashed" style={{ borderColor: '#E8EBEF' }} />
-                    <p className="font-bold" style={{ color: '#C2410C' }}>TOTAL: $128.00</p>
-                    <p className="text-[10px]" style={{ color: '#627080' }}>IVA incluido (16%): $17.66</p>
-                    <div className="my-2 border-t border-dashed" style={{ borderColor: '#E8EBEF' }} />
-                    <p className="text-center font-medium" style={{ color: '#C2410C' }}>{ticketMensaje || 'Mensaje de pie'}</p>
+                    <div className="my-2 border-t border-dashed" style={{ borderColor: '#E6DED6' }} />
+                    <p className="font-bold" style={{ color: '#B45309' }}>TOTAL: $128.00</p>
+                    <p className="text-[10px]" style={{ color: '#59636F' }}>IVA incluido (16%): $17.66</p>
+                    <div className="my-2 border-t border-dashed" style={{ borderColor: '#E6DED6' }} />
+                    <p className="text-center font-medium" style={{ color: '#B45309' }}>{ticketMensaje || 'Mensaje de pie'}</p>
                   </div>
                 </div>
               </div>

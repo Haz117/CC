@@ -1,4 +1,4 @@
-// Totales de las ventas en ruta: lo que se ve en Rutas y Distribuidores.
+// Totales de las ventas en ruta: lo que se ve en Rutas y Choferes.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { resumenJornadas, jornadasPorChofer, sinUbicacionReciente, sinCerrar, limitesDe, enRuta, textoDesglose, estadoChequeo, resumenChequeos } from '../src/lib/calculos.js'

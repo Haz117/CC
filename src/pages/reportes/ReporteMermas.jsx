@@ -65,7 +65,7 @@ export default function ReporteMermas({ filtro, nombreCorto }) {
             {motivos.map(m => (
               <FilaDesglose key={m.motivo} etiqueta={m.motivo} cuenta={plural(m.casos, 'merma')}
                 derecha={`${pesos(m.centavos)} · ${costo ? Math.round(m.centavos / costo * 100) : 0}%`}
-                pct={costo ? Math.round(m.centavos / costo * 100) : 0} color="#8A4A42" />
+                pct={costo ? Math.round(m.centavos / costo * 100) : 0} color="#B42318" />
             ))}
           </div>
         )}
@@ -79,19 +79,19 @@ export default function ReporteMermas({ filtro, nombreCorto }) {
               {filas.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(m => (
                 <tr key={m.folio}>
                   <td><span className="folio">{m.folio}</span></td>
-                  <td className="text-xs" style={{ color: '#627080' }}>{fecha(m.fecha)}</td>
-                  <td className="font-medium" style={{ color: '#263442' }}>{m.productos?.nombre ?? '—'}</td>
-                  <td style={{ color: '#627080' }}>{cantidad(m.cantidad, m.productos?.unidad)}</td>
-                  <td className="text-xs" style={{ color: '#627080' }}>{m.motivo ?? '—'}</td>
-                  <td style={{ color: '#627080' }}>{nombreCorto(m.sucursal_id)}</td>
-                  <td className="font-bold" style={{ color: '#8A4A42' }}>{pesos(m.costo_centavos)}</td>
+                  <td className="text-xs" style={{ color: '#59636F' }}>{fecha(m.fecha)}</td>
+                  <td className="font-medium" style={{ color: '#20242A' }}>{m.productos?.nombre ?? '—'}</td>
+                  <td style={{ color: '#59636F' }}>{cantidad(m.cantidad, m.productos?.unidad)}</td>
+                  <td className="text-xs" style={{ color: '#59636F' }}>{m.motivo ?? '—'}</td>
+                  <td style={{ color: '#59636F' }}>{nombreCorto(m.sucursal_id)}</td>
+                  <td className="font-bold" style={{ color: '#B42318' }}>{pesos(m.costo_centavos)}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
-              <tr style={{ background: 'rgba(201,122,109,.06)', borderTop: '1px solid rgba(201,122,109,.2)' }}>
-                <td className={celdaTotal} style={{ color: '#263442' }} colSpan={6}>Costo total de mermas</td>
-                <td className={celdaTotal} style={{ color: '#8A4A42' }}>{pesos(costo)}</td>
+              <tr style={{ background: 'rgba(180,35,24,.06)', borderTop: '1px solid rgba(180,35,24,.2)' }}>
+                <td className={celdaTotal} style={{ color: '#20242A' }} colSpan={6}>Costo total de mermas</td>
+                <td className={celdaTotal} style={{ color: '#B42318' }}>{pesos(costo)}</td>
               </tr>
             </tfoot>
           </table>

@@ -12,13 +12,13 @@ export default function AvisoPrimerosPasos() {
 
   return (
     <div data-recorrido="primeros-pasos" className="card p-4 flex flex-wrap items-center gap-3" role="status"
-      style={{ background: '#FFF7ED', border: '1px solid #FED7AA' }}>
-      <ListChecks className="w-5 h-5 flex-shrink-0" style={{ color: '#C2410C' }} aria-hidden="true" />
+      style={{ background: '#FFF1E5', border: '1px solid #FFE0C7' }}>
+      <ListChecks className="w-5 h-5 flex-shrink-0" style={{ color: '#B45309' }} aria-hidden="true" />
       <div className="flex-1 min-w-[12rem]">
-        <p className="text-sm font-semibold" style={{ color: '#263442' }}>
+        <p className="text-sm font-semibold" style={{ color: '#20242A' }}>
           Configura las rutas · {listos} de {total} pasos listos
         </p>
-        <p className="text-xs" style={{ color: '#627080' }}>Sigue: {siguiente?.titulo}</p>
+        <p className="text-xs" style={{ color: '#59636F' }}>Sigue: {siguiente?.titulo}</p>
       </div>
       <button type="button" className="btn-primary" onClick={() => navigate('/guia#primeros-pasos')}>
         Ver la guía <ArrowRight className="w-4 h-4" />

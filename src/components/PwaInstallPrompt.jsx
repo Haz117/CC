@@ -39,31 +39,31 @@ export default function PwaInstallPrompt() {
         bottom: 'calc(4.5rem + env(safe-area-inset-bottom))',
         left: 12, right: 12,
         background: '#fff',
-        border: '1px solid #E8EBEF',
+        border: '1px solid #E6DED6',
         borderRadius: 18,
-        boxShadow: '0 8px 32px rgba(194,65,12,.18)',
+        boxShadow: '0 8px 32px rgba(180,83,9,.18)',
         padding: '14px 16px',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{
           width: 42, height: 42, borderRadius: 12, flexShrink: 0,
-          background: '#FFF7ED', border: '1px solid #FDBA74',
+          background: '#FFF1E5', border: '1px solid #F2C7A1',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}>
-          <Smartphone size={19} style={{ color: '#C2410C' }} />
+          <Smartphone size={19} style={{ color: '#B45309' }} />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontSize: 13, fontWeight: 700, color: '#263442', lineHeight: 1.3 }}>
-            Instalar Cremerías Admin
+          <p style={{ fontSize: 13, fontWeight: 700, color: '#20242A', lineHeight: 1.3 }}>
+            Instalar Cremería
           </p>
-          <p style={{ fontSize: 11, color: '#627080', marginTop: 2, lineHeight: 1.5 }}>
+          <p style={{ fontSize: 11, color: '#59636F', marginTop: 2, lineHeight: 1.5 }}>
             Agrega la app a tu pantalla de inicio para acceso rápido
           </p>
         </div>
         <button
           onClick={dismiss}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, color: '#627080', flexShrink: 0 }}
+          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, color: '#59636F', flexShrink: 0 }}
           aria-label="Cerrar"
         >
           <X size={14} />

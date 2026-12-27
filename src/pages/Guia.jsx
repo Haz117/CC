@@ -13,10 +13,10 @@ import { useAvanceGuia, irAPaso } from '../hooks/useAvanceGuia'
 import { RUTINA, TUTORIALES, PANTALLAS_GUIA, GLOSARIO } from '../lib/guia'
 import { PAGINAS } from '../lib/navegacion'
 
-const TEXTO = '#263442'
-const SUAVE = '#627080'
-const MARCA = '#C2410C'
-const VERDE = '#047857'
+const TEXTO = '#20242A'
+const SUAVE = '#59636F'
+const MARCA = '#B45309'
+const VERDE = '#146C34'
 
 const SECCIONES = [
   { id: 'como-funciona', texto: 'Cómo funciona' },
@@ -62,7 +62,7 @@ function ComoFunciona() {
       </button>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {PIEZAS.map(({ icon: Icon, titulo, texto }) => (
-          <div key={titulo} className="rounded-xl p-4" style={{ background: '#F7F8FA' }}>
+          <div key={titulo} className="rounded-xl p-4" style={{ background: '#FBF8F5' }}>
             <Icon className="w-5 h-5 mb-2" style={{ color: MARCA }} aria-hidden="true" />
             <p className="font-semibold text-sm mb-1" style={{ color: TEXTO }}>{titulo}</p>
             <p className="text-sm" style={{ color: SUAVE }}>{texto}</p>
@@ -80,11 +80,11 @@ function ComoFunciona() {
 function Paso({ paso, numero, abierto, onAbrir, onAlternar }) {
   const navigate = useNavigate()
   return (
-    <li style={{ borderTop: '1px solid #E8EBEF' }}>
+    <li style={{ borderTop: '1px solid #E6DED6' }}>
       <button type="button" onClick={onAbrir} aria-expanded={abierto}
         className="w-full flex items-center gap-3 py-3.5 text-left">
         <span className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold"
-          style={paso.listo ? { background: 'rgba(5,150,105,.12)', color: VERDE } : { background: '#EEF0F3', color: '#4A5664' }}>
+          style={paso.listo ? { background: 'rgba(21,128,61,.12)', color: VERDE } : { background: '#EEF0F3', color: '#475263' }}>
           {paso.listo ? <Check className="w-4 h-4" aria-label="Hecho" /> : numero}
         </span>
         <span className="flex-1 min-w-0">
@@ -192,7 +192,7 @@ function Tutoriales() {
       <TituloTarjeta icon={GraduationCap} titulo="Tutoriales">{TUTORIALES.length} situaciones comunes</TituloTarjeta>
       <div>
         {TUTORIALES.map(t => (
-          <details key={t.id} id={t.id} className="group scroll-mt-24" style={{ borderTop: '1px solid #E8EBEF' }}>
+          <details key={t.id} id={t.id} className="group scroll-mt-24" style={{ borderTop: '1px solid #E6DED6' }}>
             <summary className="flex items-center gap-3 py-3.5 cursor-pointer list-none text-sm font-semibold" style={{ color: TEXTO }}>
               <span className="flex-1">{t.titulo}</span>
               <ChevronDown className="w-4 h-4 transition-transform group-open:rotate-180" style={{ color: SUAVE }} aria-hidden="true" />
@@ -215,7 +215,7 @@ function Pantallas() {
         {PANTALLAS_GUIA.filter(p => paginas[p.path]).map(p => {
           const { icon: Icon, label } = paginas[p.path]
           return (
-            <li key={p.path} style={{ borderTop: '1px solid #E8EBEF' }}>
+            <li key={p.path} style={{ borderTop: '1px solid #E6DED6' }}>
               <Link to={p.path} className="flex items-start gap-3 py-3 group">
                 <Icon className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: SUAVE }} aria-hidden="true" />
                 <span className="min-w-0">
@@ -238,7 +238,7 @@ function Glosario() {
       <TituloTarjeta icon={BookA} titulo="Palabras que vas a ver" />
       <dl className="grid grid-cols-1 md:grid-cols-2 gap-x-6">
         {GLOSARIO.map(([palabra, significado]) => (
-          <div key={palabra} className="py-3" style={{ borderTop: '1px solid #E8EBEF' }}>
+          <div key={palabra} className="py-3" style={{ borderTop: '1px solid #E6DED6' }}>
             <dt className="text-sm font-semibold" style={{ color: TEXTO }}>{palabra}</dt>
             <dd className="text-sm" style={{ color: SUAVE }}>{significado}</dd>
           </div>
@@ -263,7 +263,7 @@ export default function Guia() {
       <nav aria-label="Secciones de la guía" className="flex flex-wrap gap-2">
         {SECCIONES.map(s => (
           <a key={s.id} href={`#${s.id}`} onClick={e => { e.preventDefault(); irASeccion(s.id) }} className="text-sm font-semibold px-3 py-1.5 rounded-lg"
-            style={{ background: '#FFFFFF', color: TEXTO, border: '1px solid #E2E6EB' }}>{s.texto}</a>
+            style={{ background: '#FFFFFF', color: TEXTO, border: '1px solid #E6DED6' }}>{s.texto}</a>
         ))}
       </nav>
       <ComoFunciona />

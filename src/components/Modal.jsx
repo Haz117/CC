@@ -111,10 +111,10 @@ export default function Modal({
         <div className="modal-header">
           {header ? <div id={titleId}>{header}</div> : (subtitle
             ? <div id={titleId}>
-                <h2 className="font-bold" style={{ color: '#263442' }}>{title}</h2>
-                <p className="text-xs mt-0.5" style={{ color: '#627080' }}>{subtitle}</p>
+                <h2 className="font-bold" style={{ color: '#20242A' }}>{title}</h2>
+                <p className="text-xs mt-0.5" style={{ color: '#59636F' }}>{subtitle}</p>
               </div>
-            : <h2 id={titleId} className="font-bold" style={{ color: '#263442' }}>{title}</h2>
+            : <h2 id={titleId} className="font-bold" style={{ color: '#20242A' }}>{title}</h2>
           )}
           <button onClick={onClose} aria-label="Cerrar" className="modal-close">×</button>
         </div>

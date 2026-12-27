@@ -41,11 +41,11 @@ export default function ReporteCredito({ filtro, nombreSucursal, nombreCorto }) 
           <Grafica titulo="Saldo de crédito por sucursal" datos={saldos.map(s => ({ n: nombreCorto(s.sucursal_id), v: s.saldo_centavos / 100 }))} etiqueta="n" valor="v">
           <ResponsiveContainer width="100%" height={280}>
             <BarChart data={saldos.map(s => ({ id: s.sucursal_id, name: nombreCorto(s.sucursal_id), saldo: s.saldo_centavos / 100 }))} barCategoryGap="35%" maxBarSize={56}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#F2F3F5" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#F6F2EE" vertical={false} />
               <XAxis dataKey="name" tick={tick} axisLine={false} tickLine={false} />
               <YAxis tick={tick} axisLine={false} tickLine={false} tickFormatter={ejeMiles} width={52} />
-              <Tooltip separator=": " formatter={v => [fmtDec(v), 'Saldo']} contentStyle={tooltipStyle} cursor={{ fill: '#FFF7ED' }} />
-              <Bar dataKey="saldo" fill="#d97706" radius={[4, 4, 0, 0]} />
+              <Tooltip separator=": " formatter={v => [fmtDec(v), 'Saldo']} contentStyle={tooltipStyle} cursor={{ fill: '#FFF1E5' }} />
+              <Bar dataKey="saldo" fill="#8A5100" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
           </Grafica>
@@ -58,8 +58,8 @@ export default function ReporteCredito({ filtro, nombreSucursal, nombreCorto }) 
           <tbody>
             {saldos.map(s => (
               <tr key={s.sucursal_id}>
-                <td className="font-semibold" style={{ color: '#263442' }}>{nombreSucursal(s.sucursal_id)}</td>
-                <td className="font-bold" style={{ color: s.saldo_centavos > 0 ? '#92400E' : '#627080' }}>{pesos(s.saldo_centavos)}</td>
+                <td className="font-semibold" style={{ color: '#20242A' }}>{nombreSucursal(s.sucursal_id)}</td>
+                <td className="font-bold" style={{ color: s.saldo_centavos > 0 ? '#8A5100' : '#59636F' }}>{pesos(s.saldo_centavos)}</td>
                 <td>
                   <Estado label={s.saldo_centavos > 0 ? 'Con adeudo' : 'Al corriente'} color="amber" normal={s.saldo_centavos <= 0} />
                 </td>
@@ -68,8 +68,8 @@ export default function ReporteCredito({ filtro, nombreSucursal, nombreCorto }) 
           </tbody>
           <tfoot>
             <tr style={totalRow}>
-              <td className={celdaTotal} style={{ color: '#263442' }}>Total por pagar</td>
-              <td className={celdaTotal} style={{ color: '#263442' }}>{pesos(total)}</td>
+              <td className={celdaTotal} style={{ color: '#20242A' }}>Total por pagar</td>
+              <td className={celdaTotal} style={{ color: '#20242A' }}>{pesos(total)}</td>
               <td />
             </tr>
           </tfoot>

@@ -34,11 +34,11 @@ const MAX_CORTES = 200
 
 // Diferencia del corte = contado − esperado: negativa es faltante, positiva es sobrante.
 function diferenciaDe(centavos) {
-  if (centavos == null) return { label: 'Sin corte', color: 'gray', tono: '#627080' }
-  if (centavos === 0)   return { label: 'Sin diferencia', color: 'green', tono: '#047857' }
+  if (centavos == null) return { label: 'Sin corte', color: 'gray', tono: '#59636F' }
+  if (centavos === 0)   return { label: 'Sin diferencia', color: 'green', tono: '#146C34' }
   return centavos < 0
-    ? { label: `Faltante ${pesos(-centavos)}`, color: 'red',   tono: '#8A4A42' }
-    : { label: `Sobrante ${pesos(centavos)}`,  color: 'amber', tono: '#92400E' }
+    ? { label: `Faltante ${pesos(-centavos)}`, color: 'red',   tono: '#B42318' }
+    : { label: `Sobrante ${pesos(centavos)}`,  color: 'amber', tono: '#8A5100' }
 }
 
 // "+$150.00", "−$2,000.00" o "$0.00": el signo solo cuando hubo movimiento.
@@ -62,10 +62,10 @@ function DetalleTurno({ turno, onClose }) {
       header={
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="font-bold" style={{ color: '#263442' }}>{turno.cajaNombre}</h3>
+            <h3 className="font-bold" style={{ color: '#20242A' }}>{turno.cajaNombre}</h3>
             <Badge label={abierto ? 'Abierta' : 'Cerrada'} color={abierto ? 'green' : 'gray'} />
           </div>
-          <p className="text-xs mt-0.5" style={{ color: '#627080' }}>{turno.sucursalNombre}</p>
+          <p className="text-xs mt-0.5" style={{ color: '#59636F' }}>{turno.sucursalNombre}</p>
         </div>
       }
     >
@@ -76,29 +76,29 @@ function DetalleTurno({ turno, onClose }) {
           <InfoCell label="Cierre" value={abierto ? '—' : `${diaCorto(turno.cerrado_en)} ${hora(turno.cerrado_en)}`} center />
         </div>
 
-        <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid #E8EBEF' }}>
-          <div className="px-4 py-2.5" style={{ background: '#F2F3F5', borderBottom: '1px solid #E8EBEF' }}>
-            <p className="text-[0.8125rem] font-semibold" style={{ color: '#627080' }}>{abierto ? 'Efectivo del turno' : 'Corte de caja'}</p>
+        <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid #E6DED6' }}>
+          <div className="px-4 py-2.5" style={{ background: '#F6F2EE', borderBottom: '1px solid #E6DED6' }}>
+            <p className="text-[0.8125rem] font-semibold" style={{ color: '#59636F' }}>{abierto ? 'Efectivo del turno' : 'Corte de caja'}</p>
           </div>
           <div>
             {[
-              { label: 'Fondo inicial',     value: pesos(turno.fondo_inicial_centavos), color: '#627080', icon: DollarSign },
-              { label: 'Entradas (+)',      value: conSigno(turno.entradas, '+'),       color: turno.entradas ? '#C2410C' : '#627080', icon: ArrowUpCircle },
-              { label: 'Retiros (−)',       value: conSigno(turno.retiros, '−'),        color: turno.retiros ? '#8A4A42' : '#627080', icon: ArrowDownCircle },
-              !abierto && { label: 'Efectivo esperado', value: pesos(turno.efectivo_esperado_centavos), color: '#263442', icon: TrendingUp },
-              !abierto && { label: 'Efectivo contado',  value: pesos(turno.efectivo_contado_centavos),  color: '#263442', icon: Scissors },
+              { label: 'Fondo inicial',     value: pesos(turno.fondo_inicial_centavos), color: '#59636F', icon: DollarSign },
+              { label: 'Entradas (+)',      value: conSigno(turno.entradas, '+'),       color: turno.entradas ? '#B45309' : '#59636F', icon: ArrowUpCircle },
+              { label: 'Retiros (−)',       value: conSigno(turno.retiros, '−'),        color: turno.retiros ? '#B42318' : '#59636F', icon: ArrowDownCircle },
+              !abierto && { label: 'Efectivo esperado', value: pesos(turno.efectivo_esperado_centavos), color: '#20242A', icon: TrendingUp },
+              !abierto && { label: 'Efectivo contado',  value: pesos(turno.efectivo_contado_centavos),  color: '#20242A', icon: Scissors },
             ].filter(Boolean).map(item => (
-              <div key={item.label} className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid #E8EBEF' }}>
+              <div key={item.label} className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid #E6DED6' }}>
                 <div className="flex items-center gap-2.5">
                   <item.icon className="w-4 h-4 flex-shrink-0" style={{ color: item.color }} />
-                  <span className="text-sm" style={{ color: '#627080' }}>{item.label}</span>
+                  <span className="text-sm" style={{ color: '#59636F' }}>{item.label}</span>
                 </div>
                 <span className="text-sm font-bold" style={{ color: item.color }}>{item.value}</span>
               </div>
             ))}
             {!abierto && (
-              <div className="flex items-center justify-between px-4 py-3.5" style={{ background: turno.diferencia_centavos ? `${dif.tono}14` : 'rgba(5,150,105,.08)' }}>
-                <span className="text-sm font-bold" style={{ color: '#263442' }}>Diferencia</span>
+              <div className="flex items-center justify-between px-4 py-3.5" style={{ background: turno.diferencia_centavos ? `${dif.tono}14` : 'rgba(21,128,61,.08)' }}>
+                <span className="text-sm font-bold" style={{ color: '#20242A' }}>Diferencia</span>
                 <span className="text-base font-bold" style={{ color: dif.tono }}>{dif.label}</span>
               </div>
             )}
@@ -106,25 +106,25 @@ function DetalleTurno({ turno, onClose }) {
         </div>
 
         {abierto && (
-          <div className="rounded-xl px-4 py-3 flex items-center gap-2" style={{ background: '#FFF7ED', border: '1px solid #FDBA74' }}>
-            <Info className="w-4 h-4 flex-shrink-0" style={{ color: '#C2410C' }} />
-            <p className="text-xs font-semibold" style={{ color: '#C2410C' }}>Turno abierto: el corte aparece al cerrarlo.</p>
+          <div className="rounded-xl px-4 py-3 flex items-center gap-2" style={{ background: '#FFF1E5', border: '1px solid #F2C7A1' }}>
+            <Info className="w-4 h-4 flex-shrink-0" style={{ color: '#B45309' }} />
+            <p className="text-xs font-semibold" style={{ color: '#B45309' }}>Turno abierto: el corte aparece al cerrarlo.</p>
           </div>
         )}
 
         {movimientos.length > 0 && (
           <div>
-            <p className="text-[0.8125rem] font-semibold mb-2" style={{ color: '#627080' }}>Movimientos de efectivo</p>
+            <p className="text-[0.8125rem] font-semibold mb-2" style={{ color: '#59636F' }}>Movimientos de efectivo</p>
             <div className="space-y-1.5">
               {movimientos.map((m, i) => {
                 const retiro = signoMovimiento(m) < 0
                 return (
-                  <div key={`${m.fecha}-${i}`} className="flex items-center justify-between gap-3 rounded-xl px-3 py-2" style={{ background: '#F2F3F5' }}>
+                  <div key={`${m.fecha}-${i}`} className="flex items-center justify-between gap-3 rounded-xl px-3 py-2" style={{ background: '#F6F2EE' }}>
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold truncate" style={{ color: '#263442' }}>{m.concepto || (retiro ? 'Retiro' : 'Entrada')}</p>
-                      <p className="text-xs" style={{ color: '#627080' }}>{hora(m.fecha)}</p>
+                      <p className="text-xs font-semibold truncate" style={{ color: '#20242A' }}>{m.concepto || (retiro ? 'Retiro' : 'Entrada')}</p>
+                      <p className="text-xs" style={{ color: '#59636F' }}>{hora(m.fecha)}</p>
                     </div>
-                    <span className="text-sm font-bold flex-shrink-0" style={{ color: retiro ? '#8A4A42' : '#C2410C' }}>
+                    <span className="text-sm font-bold flex-shrink-0" style={{ color: retiro ? '#B42318' : '#B45309' }}>
                       {retiro ? '−' : '+'}{pesos(m.monto_centavos)}
                     </span>
                   </div>
@@ -135,17 +135,17 @@ function DetalleTurno({ turno, onClose }) {
         )}
 
         {turno.notas_cierre && (
-          <div className="rounded-xl px-4 py-3 flex items-start gap-2" style={{ background: '#F2F3F5' }}>
-            <StickyNote className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: '#627080' }} />
-            <p className="text-xs" style={{ color: '#627080' }}><strong>Notas del cierre:</strong> {turno.notas_cierre}</p>
+          <div className="rounded-xl px-4 py-3 flex items-start gap-2" style={{ background: '#F6F2EE' }}>
+            <StickyNote className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: '#59636F' }} />
+            <p className="text-xs" style={{ color: '#59636F' }}><strong>Notas del cierre:</strong> {turno.notas_cierre}</p>
           </div>
         )}
 
         {!abierto && turno.cerro?.nombre_completo && (
-          <p className="text-xs" style={{ color: '#627080' }}>Cerró el turno: <strong style={{ color: '#627080' }}>{turno.cerro.nombre_completo}</strong></p>
+          <p className="text-xs" style={{ color: '#59636F' }}>Cerró el turno: <strong style={{ color: '#59636F' }}>{turno.cerro.nombre_completo}</strong></p>
         )}
       </div>
-      <div className="px-6 py-4 flex justify-end" style={{ borderTop: '1px solid #E8EBEF' }}>
+      <div className="px-6 py-4 flex justify-end" style={{ borderTop: '1px solid #E6DED6' }}>
         <button onClick={onClose} className="btn-primary">Cerrar</button>
       </div>
     </Modal>
@@ -169,9 +169,9 @@ function ComputadorasCaja() {
     <div className="card overflow-hidden">
       <div className="section-head">
         <div className="flex items-center gap-2 flex-wrap">
-          <Monitor className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
+          <Monitor className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
           <span className="section-head-text"><strong>Computadoras de caja</strong></span>
-          <span style={{ fontSize: '.75rem', color: problemas ? '#8A4A42' : '#627080' }}>
+          <span style={{ fontSize: '.75rem', color: problemas ? '#B42318' : '#59636F' }}>
             {problemas ? `${plural(problemas, 'necesita', 'necesitan')} revisión` : 'todas bien'} · cada una avisa cada minuto
           </span>
         </div>
@@ -191,22 +191,22 @@ function ComputadorasCaja() {
             {lista.map(c => (
               <tr key={c.dispositivo_id}>
                 <td>
-                  <p className="text-sm font-semibold" style={{ color: '#263442' }}>{c.nombre}</p>
-                  <p className="text-xs" style={{ color: '#627080' }}>{c.sucursal ?? 'Sin sucursal'}</p>
+                  <p className="text-sm font-semibold" style={{ color: '#20242A' }}>{c.nombre}</p>
+                  <p className="text-xs" style={{ color: '#59636F' }}>{c.sucursal ?? 'Sin sucursal'}</p>
                 </td>
                 <td>
                   <Badge label={c.estado.texto} color={c.estado.color} />
-                  {c.pendientes > 0 && <p className="text-xs mt-1" style={{ color: '#627080' }}>{plural(c.pendientes, 'cambio')} por subir</p>}
+                  {c.pendientes > 0 && <p className="text-xs mt-1" style={{ color: '#59636F' }}>{plural(c.pendientes, 'cambio')} por subir</p>}
                 </td>
-                <td className="hidden sm:table-cell text-sm" style={{ color: '#627080' }}>{c.ultimo_contacto ? fechaHora(c.ultimo_contacto) : '—'}</td>
-                <td className="hidden md:table-cell text-sm" style={{ color: '#627080' }}>{c.turno_de ? `${c.turno_de} · desde ${hora(c.turno_desde)}` : '—'}</td>
-                <td className="hidden lg:table-cell text-sm" style={{ color: '#627080' }}>{c.version ?? '—'}</td>
+                <td className="hidden sm:table-cell text-sm" style={{ color: '#59636F' }}>{c.ultimo_contacto ? fechaHora(c.ultimo_contacto) : '—'}</td>
+                <td className="hidden md:table-cell text-sm" style={{ color: '#59636F' }}>{c.turno_de ? `${c.turno_de} · desde ${hora(c.turno_desde)}` : '—'}</td>
+                <td className="hidden lg:table-cell text-sm" style={{ color: '#59636F' }}>{c.version ?? '—'}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="text-xs px-5 py-3" style={{ color: '#627080' }}>
+      <p className="text-xs px-5 py-3" style={{ color: '#59636F' }}>
         «Desconectada»: lleva más de {MINUTOS_DESCONECTADA} minutos sin avisar (apagada o sin internet). Sigue vendiendo y sube todo al volver la conexión.
       </p>
     </div>
@@ -293,9 +293,8 @@ export default function Cajas() {
   return (
     <div className="space-y-6">
 
-      <PageHeader breadcrumb="Cajas" title="Cajas">
-        <EnVivo actualizando={abiertas.actualizando || cortes.actualizando} error={abiertas.error || cortes.error} />
-      </PageHeader>
+      <PageHeader breadcrumb="Cajas" title="Cortes de caja"
+        estado={<EnVivo actualizando={abiertas.actualizando || cortes.actualizando} error={abiertas.error || cortes.error} />} />
 
       {/* ══ Filtros: arriba de todo lo que cambian ════════════════ */}
       <div className="barra-filtros">
@@ -322,9 +321,9 @@ export default function Cajas() {
         <div className="card overflow-hidden">
           <div className="section-head">
             <div className="flex items-center gap-2 flex-wrap">
-              <Monitor className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
+              <Monitor className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
               <span className="section-head-text"><strong>Abiertas ahora</strong></span>
-              {abiertas.datos !== undefined && <span style={{ fontSize: '.75rem', color: '#627080' }}>{plural(modelo.abiertas.length, 'caja')} · no dependen del periodo</span>}
+              {abiertas.datos !== undefined && <span style={{ fontSize: '.75rem', color: '#59636F' }}>{plural(modelo.abiertas.length, 'caja')} · no dependen del periodo</span>}
             </div>
           </div>
 
@@ -334,15 +333,15 @@ export default function Cajas() {
               <li key={c.id}>
                 <button type="button" onClick={() => setDetalle(c)} className="lista-movil-fila" aria-label={`Ver turno de ${c.cajaNombre}, ${c.sucursal}`}>
                   <span className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-semibold truncate" style={{ color: '#263442' }}>{c.cajaNombre} · {c.sucursal}</span>
-                    <span className="text-sm font-semibold flex-shrink-0" style={{ color: '#263442', fontVariantNumeric: 'tabular-nums' }}>{pesos(c.fondo_inicial_centavos)}</span>
+                    <span className="text-sm font-semibold truncate" style={{ color: '#20242A' }}>{c.cajaNombre} · {c.sucursal}</span>
+                    <span className="text-sm font-semibold flex-shrink-0" style={{ color: '#20242A', fontVariantNumeric: 'tabular-nums' }}>{pesos(c.fondo_inicial_centavos)}</span>
                   </span>
                   <span className="flex items-center justify-between gap-3 mt-1">
-                    <span className="text-xs truncate" style={{ color: '#627080' }}>{c.cajeroNombre} · desde {hora(c.abierto_en)}, {tiempoAbierta(c.abierto_en)}</span>
-                    <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#D4DDE6' }} aria-hidden="true" />
+                    <span className="text-xs truncate" style={{ color: '#59636F' }}>{c.cajeroNombre} · desde {hora(c.abierto_en)}, {tiempoAbierta(c.abierto_en)}</span>
+                    <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#CFC5BB' }} aria-hidden="true" />
                   </span>
                   {(c.entradas > 0 || c.retiros > 0) && (
-                    <span className="block text-xs mt-1" style={{ color: '#627080' }}>
+                    <span className="block text-xs mt-1" style={{ color: '#59636F' }}>
                       {[c.entradas > 0 && `entradas ${conSigno(c.entradas, '+')}`, c.retiros > 0 && `retiros ${conSigno(c.retiros, '−')}`].filter(Boolean).join(' · ')}
                     </span>
                   )}
@@ -368,17 +367,17 @@ export default function Cajas() {
                 {modelo.abiertas.map(c => (
                   <tr key={c.id}>
                     <td>
-                      <p className="text-sm font-semibold" style={{ color: '#263442' }}>{c.cajaNombre}</p>
-                      <p className="text-xs" style={{ color: '#627080' }}>{c.sucursal}</p>
+                      <p className="text-sm font-semibold" style={{ color: '#20242A' }}>{c.cajaNombre}</p>
+                      <p className="text-xs" style={{ color: '#59636F' }}>{c.sucursal}</p>
                     </td>
-                    <td><span className="text-sm" style={{ color: '#627080' }}>{c.cajeroNombre}</span></td>
+                    <td><span className="text-sm" style={{ color: '#59636F' }}>{c.cajeroNombre}</span></td>
                     <td className="whitespace-nowrap" title={`Abierta desde ${fechaHora(c.abierto_en)}`}>
-                      <p className="text-xs font-medium" style={{ color: '#263442', fontVariantNumeric: 'tabular-nums' }}>{hora(c.abierto_en)}</p>
-                      <p className="text-xs" style={{ color: '#627080' }}>{tiempoAbierta(c.abierto_en)}</p>
+                      <p className="text-xs font-medium" style={{ color: '#20242A', fontVariantNumeric: 'tabular-nums' }}>{hora(c.abierto_en)}</p>
+                      <p className="text-xs" style={{ color: '#59636F' }}>{tiempoAbierta(c.abierto_en)}</p>
                     </td>
-                    <td><span className="text-sm font-semibold" style={{ color: '#263442', fontVariantNumeric: 'tabular-nums' }}>{pesos(c.fondo_inicial_centavos)}</span></td>
-                    <td className="hidden lg:table-cell"><span className="text-sm" style={{ color: c.entradas ? '#C2410C' : '#627080', fontVariantNumeric: 'tabular-nums' }}>{conSigno(c.entradas, '+')}</span></td>
-                    <td className="hidden lg:table-cell"><span className="text-sm" style={{ color: c.retiros ? '#8A4A42' : '#627080', fontVariantNumeric: 'tabular-nums' }}>{conSigno(c.retiros, '−')}</span></td>
+                    <td><span className="text-sm font-semibold" style={{ color: '#20242A', fontVariantNumeric: 'tabular-nums' }}>{pesos(c.fondo_inicial_centavos)}</span></td>
+                    <td className="hidden lg:table-cell"><span className="text-sm" style={{ color: c.entradas ? '#B45309' : '#59636F', fontVariantNumeric: 'tabular-nums' }}>{conSigno(c.entradas, '+')}</span></td>
+                    <td className="hidden lg:table-cell"><span className="text-sm" style={{ color: c.retiros ? '#B42318' : '#59636F', fontVariantNumeric: 'tabular-nums' }}>{conSigno(c.retiros, '−')}</span></td>
                     <td>
                       <button onClick={() => setDetalle(c)} className="action-btn" title="Ver turno" aria-label={`Ver turno de ${c.cajaNombre}, ${c.sucursal}`}>
                         <Eye className="w-4 h-4" />
@@ -411,8 +410,8 @@ export default function Cajas() {
                 return (
                   <li key={x.nombre}>
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold truncate" style={{ color: '#263442' }}>{x.nombre}</span>
-                      <span className="block text-xs" style={{ color: '#627080' }}>{detalle}</span>
+                      <span className="block text-sm font-semibold truncate" style={{ color: '#20242A' }}>{x.nombre}</span>
+                      <span className="block text-xs" style={{ color: '#59636F' }}>{detalle}</span>
                     </span>
                     <span className="text-sm font-semibold flex-shrink-0" style={{ color: diferenciaDe(x.neta).tono, fontVariantNumeric: 'tabular-nums' }}>
                       {x.neta === 0 ? 'Cuadra' : `${x.neta < 0 ? '−' : '+'}${pesos(Math.abs(x.neta))}`}
@@ -422,7 +421,7 @@ export default function Cajas() {
               })}
             </ul>
             {porCajero.length > 6 && (
-              <p className="text-xs mt-2" style={{ color: '#627080' }}>Y {plural(porCajero.length - 6, 'cajero')} más; búscalos en la tabla de cortes.</p>
+              <p className="text-xs mt-2" style={{ color: '#59636F' }}>Y {plural(porCajero.length - 6, 'cajero')} más; búscalos en la tabla de cortes.</p>
             )}
           </div>
 
@@ -430,9 +429,9 @@ export default function Cajas() {
             <TituloTarjeta icon={Scissors} titulo="Resultado de los cortes" />
             <div className="flex flex-col gap-3 flex-1 justify-center">
               {[
-                { label: 'Sin diferencia', count: stats.cuadrados, color: '#047857' },
-                { label: 'Con faltante',   count: stats.faltantes, color: '#8A4A42' },
-                { label: 'Con sobrante',   count: stats.sobrantes, color: '#92400E' },
+                { label: 'Sin diferencia', count: stats.cuadrados, color: '#146C34' },
+                { label: 'Con faltante',   count: stats.faltantes, color: '#B42318' },
+                { label: 'Con sobrante',   count: stats.sobrantes, color: '#8A5100' },
               ].map(s => {
                 const pct = Math.round(s.count / modelo.cortes.length * 100)
                 return <FilaDesglose key={s.label} etiqueta={s.label} cuenta={plural(s.count, 'corte')} derecha={`${pct}%`} pct={pct} color={s.color} />
@@ -447,10 +446,10 @@ export default function Cajas() {
         <div className="card overflow-hidden" id="cajas-cortes">
           <div className="section-head flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2 flex-wrap">
-              <Scissors className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
+              <Scissors className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
               <span className="section-head-text"><strong>Cortes de caja</strong></span>
-              <span style={{ fontSize: '.75rem', color: '#627080' }}>{rangoCorto(dateFrom, dateTo)}</span>
-              {conDiferencia > 0 && <span className="badge" style={{ background: 'rgba(201,122,109,.1)', color: '#8A4A42' }}>{conDiferencia} con diferencia</span>}
+              <span style={{ fontSize: '.75rem', color: '#59636F' }}>{rangoCorto(dateFrom, dateTo)}</span>
+              {conDiferencia > 0 && <span className="badge" style={{ background: 'rgba(180,35,24,.1)', color: '#B42318' }}>{conDiferencia} con diferencia</span>}
             </div>
             {conDiferencia > 0 && (
               <Interruptor activo={soloDiferencia} onChange={setSoloDiferencia}>
@@ -459,7 +458,7 @@ export default function Cajas() {
             )}
           </div>
           {totalCortes > MAX_CORTES && (
-            <p className="px-5 py-2 text-xs font-semibold" style={{ color: '#C2410C', background: '#FFF7ED', borderBottom: '1px solid #E8EBEF' }}>
+            <p className="px-5 py-2 text-xs font-semibold" style={{ color: '#B45309', background: '#FFF1E5', borderBottom: '1px solid #E6DED6' }}>
               El periodo tiene {totalCortes} cortes; se muestran los {MAX_CORTES} más recientes. Acorta el rango para verlos todos.
             </p>
           )}
@@ -470,14 +469,14 @@ export default function Cajas() {
               return (
                 <li key={c.id}>
                   <button type="button" onClick={() => setDetalle(c)} className="lista-movil-fila" aria-label={`Ver corte de ${c.cajaNombre}, ${c.sucursal}`}
-                    style={c.diferencia_centavos < 0 ? { background: 'rgba(201,122,109,.04)' } : undefined}>
+                    style={c.diferencia_centavos < 0 ? { background: 'rgba(180,35,24,.04)' } : undefined}>
                     <span className="flex items-center justify-between gap-3">
-                      <span className="text-sm font-semibold truncate" style={{ color: '#263442' }}>{c.cajaNombre} · {c.sucursal}</span>
+                      <span className="text-sm font-semibold truncate" style={{ color: '#20242A' }}>{c.cajaNombre} · {c.sucursal}</span>
                       <Estado label={dif.label} color={dif.color} normal={c.diferencia_centavos === 0} />
                     </span>
                     <span className="flex items-center justify-between gap-3 mt-1">
-                      <span className="text-xs truncate" style={{ color: '#627080' }}>{c.cajeroNombre} · {horario(c.abierto_en, c.cerrado_en)}, {diaCorto(c.cerrado_en)}</span>
-                      <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#D4DDE6' }} aria-hidden="true" />
+                      <span className="text-xs truncate" style={{ color: '#59636F' }}>{c.cajeroNombre} · {horario(c.abierto_en, c.cerrado_en)}, {diaCorto(c.cerrado_en)}</span>
+                      <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#CFC5BB' }} aria-hidden="true" />
                     </span>
                   </button>
                 </li>
@@ -501,18 +500,18 @@ export default function Cajas() {
                 {paginados.map(c => {
                   const dif = diferenciaDe(c.diferencia_centavos)
                   return (
-                    <tr key={c.id} style={c.diferencia_centavos < 0 ? { background: 'rgba(201,122,109,.04)', borderLeft: '3px solid rgba(201,122,109,.4)' } : {}}>
+                    <tr key={c.id} style={c.diferencia_centavos < 0 ? { background: 'rgba(180,35,24,.04)', borderLeft: '3px solid rgba(180,35,24,.4)' } : {}}>
                       <td>
-                        <p className="text-sm font-semibold" style={{ color: '#263442' }}>{c.cajaNombre}</p>
-                        <p className="text-xs" style={{ color: '#627080' }}>{c.sucursal}</p>
+                        <p className="text-sm font-semibold" style={{ color: '#20242A' }}>{c.cajaNombre}</p>
+                        <p className="text-xs" style={{ color: '#59636F' }}>{c.sucursal}</p>
                       </td>
-                      <td className="hidden lg:table-cell"><span className="text-sm" style={{ color: '#627080' }}>{c.cajeroNombre}</span></td>
+                      <td className="hidden lg:table-cell"><span className="text-sm" style={{ color: '#59636F' }}>{c.cajeroNombre}</span></td>
                       <td className="whitespace-nowrap">
-                        <p className="text-xs font-medium" style={{ color: '#263442', fontVariantNumeric: 'tabular-nums' }}>{horario(c.abierto_en, c.cerrado_en)}</p>
-                        <p className="text-xs" style={{ color: '#627080' }}>{fecha(c.cerrado_en)}</p>
+                        <p className="text-xs font-medium" style={{ color: '#20242A', fontVariantNumeric: 'tabular-nums' }}>{horario(c.abierto_en, c.cerrado_en)}</p>
+                        <p className="text-xs" style={{ color: '#59636F' }}>{fecha(c.cerrado_en)}</p>
                       </td>
-                      <td className="hidden md:table-cell"><span className="text-sm" style={{ color: '#627080' }}>{pesos(c.efectivo_esperado_centavos)}</span></td>
-                      <td className="hidden md:table-cell"><span className="text-sm font-semibold" style={{ color: '#263442' }}>{pesos(c.efectivo_contado_centavos)}</span></td>
+                      <td className="hidden md:table-cell"><span className="text-sm" style={{ color: '#59636F' }}>{pesos(c.efectivo_esperado_centavos)}</span></td>
+                      <td className="hidden md:table-cell"><span className="text-sm font-semibold" style={{ color: '#20242A' }}>{pesos(c.efectivo_contado_centavos)}</span></td>
                       <td><Estado label={dif.label} color={dif.color} normal={c.diferencia_centavos === 0} /></td>
                       <td>
                         <button onClick={() => setDetalle(c)} className="action-btn" title="Ver corte" aria-label={`Ver corte de ${c.cajaNombre}`}>

@@ -82,17 +82,17 @@ function FormPersona({ persona, personal, rutas, onClose, onGuardado, onQuitar }
         {nueva && (
           <FormField label="Persona" required>
             <AvisoError error={usuarios.error} onReintentar={usuarios.recargar} />
-            {usuarios.cargando ? <p className="text-sm" style={{ color: '#627080' }}>Cargando usuarios…</p> : candidatos.length ? (
+            {usuarios.cargando ? <p className="text-sm" style={{ color: '#59636F' }}>Cargando usuarios…</p> : candidatos.length ? (
               <Selector value={form.usuarioId} onChange={cambiar('usuarioId')} etiqueta="Persona"
                 opciones={[{ valor: '', texto: 'Elige a la persona' }, ...candidatos.map(u => ({ valor: u.id, texto: `${u.nombre_completo} · ${u.usuario}` }))]} />
             ) : (
-              <p className="text-sm" style={{ color: '#627080' }}>No hay usuarios sin acceso. Da de alta a la persona en la caja del almacén.</p>
+              <p className="text-sm" style={{ color: '#59636F' }}>No hay usuarios sin acceso. Da de alta a la persona en la caja del almacén.</p>
             )}
           </FormField>
         )}
         <FormField label="Qué hace en la ruta" required>
           <Segmentado opciones={ORDEN_ROL.map(r => ({ valor: r, texto: etiquetaRolRuta(r) }))} value={form.rol} onChange={cambiar('rol')} etiqueta="Rol en la ruta" />
-          <p className="text-xs mt-1.5" style={{ color: '#627080' }}>{QUE_HACE[form.rol]}</p>
+          <p className="text-xs mt-1.5" style={{ color: '#59636F' }}>{QUE_HACE[form.rol]}</p>
         </FormField>
         <FormField label="Ruta">
           <Selector value={form.sucursalId} onChange={cambiar('sucursalId')} etiqueta="Ruta"
@@ -109,12 +109,12 @@ function FormPersona({ persona, personal, rutas, onClose, onGuardado, onQuitar }
             onChange={e => cambiar('pin')(e.target.value.replace(/\D/g, '').slice(0, 4))}
             style={{ letterSpacing: form.pin ? '.4em' : undefined, fontVariantNumeric: 'tabular-nums' }}
           />
-          <p className="text-xs mt-1" style={{ color: '#627080' }}>4 dígitos. En el teléfono se entra con el usuario y el PIN, así que dos personas pueden tener el mismo PIN.</p>
+          <p className="text-xs mt-1" style={{ color: '#59636F' }}>4 dígitos. En el teléfono se entra con el usuario y el PIN, así que dos personas pueden tener el mismo PIN.</p>
         </FormField>
-        {error && <p className="text-sm font-semibold" role="alert" style={{ color: '#8A4A42' }}>{error}</p>}
+        {error && <p className="text-sm font-semibold" role="alert" style={{ color: '#B42318' }}>{error}</p>}
         {/* En celular la tabla no trae columna de acciones: quitar el acceso también se hace desde aquí */}
         {!nueva && persona.activo && (
-          <button type="button" onClick={() => onQuitar(persona)} className="text-sm font-semibold flex items-center gap-1.5" style={{ color: '#8A4A42', minHeight: 44 }}>
+          <button type="button" onClick={() => onQuitar(persona)} className="text-sm font-semibold flex items-center gap-1.5" style={{ color: '#B42318', minHeight: 44 }}>
             <UserX className="w-4 h-4" aria-hidden="true" /> Dar de baja del teléfono del camión
           </button>
         )}
@@ -185,8 +185,8 @@ export default function Distribuidores() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Distribuidores">
-        <EnVivo actualizando={personal.actualizando || jornadas.actualizando} error={error} />
+      <PageHeader title="Choferes"
+        estado={<EnVivo actualizando={personal.actualizando || jornadas.actualizando} error={error} />}>
         <button className="btn-primary" onClick={() => setEditando(null)} disabled={personal.datos === undefined}>
           <Plus className="w-4 h-4" /> Agregar chofer o encargado
         </button>
@@ -210,9 +210,9 @@ export default function Distribuidores() {
         <div className="card overflow-hidden" data-recorrido="personal">
           <div className="section-head">
             <div className="flex items-center gap-2 flex-wrap">
-              <KeyRound className="w-4 h-4 flex-shrink-0" style={{ color: '#627080' }} aria-hidden="true" />
+              <KeyRound className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
               <span className="section-head-text"><strong>Personal de ruta</strong></span>
-              <span style={{ fontSize: '.75rem', color: '#627080' }}>{rangoCorto(dateFrom, dateTo)}</span>
+              <span style={{ fontSize: '.75rem', color: '#59636F' }}>{rangoCorto(dateFrom, dateTo)}</span>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <Segmentado
@@ -233,11 +233,11 @@ export default function Distribuidores() {
                 <li key={p.usuario_id} style={p.activo ? undefined : { opacity: 0.6 }}>
                   <button type="button" onClick={() => setEditando(p)} className="lista-movil-fila" aria-label={`Editar a ${p.usuario?.nombre_completo}`}>
                     <span className="flex items-center justify-between gap-3">
-                      <span className="text-sm font-semibold truncate" style={{ color: '#263442' }}>{p.usuario?.nombre_completo ?? '—'}</span>
+                      <span className="text-sm font-semibold truncate" style={{ color: '#20242A' }}>{p.usuario?.nombre_completo ?? '—'}</span>
                       <Badge label={etiquetaRolRuta(p.rol_ruta)} color={COLOR_ROL[p.rol_ruta]} />
                     </span>
                     <span className="flex items-center justify-between gap-3 mt-1">
-                      <span className="text-xs truncate" style={{ color: '#627080' }}>
+                      <span className="text-xs truncate" style={{ color: '#59636F' }}>
                         {[
                           !p.activo && 'Dado de baja',
                           stats?.enRuta && 'en ruta ahora',
@@ -246,7 +246,7 @@ export default function Distribuidores() {
                           !esChofer && nombreRuta(p.sucursal_id),
                         ].filter(Boolean).join(' · ')}
                       </span>
-                      <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#D4DDE6' }} aria-hidden="true" />
+                      <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#CFC5BB' }} aria-hidden="true" />
                     </span>
                   </button>
                 </li>
@@ -273,24 +273,24 @@ export default function Distribuidores() {
                   return (
                     <tr key={p.usuario_id} style={p.activo ? undefined : { opacity: 0.6 }}>
                       <td>
-                        <p className="text-sm font-semibold" style={{ color: '#263442' }}>{p.usuario?.nombre_completo ?? '—'}</p>
-                        <p className="text-xs" style={{ color: '#627080' }}>{p.usuario?.usuario ?? ''}{stats?.enRuta ? ' · en ruta ahora' : ''}</p>
+                        <p className="text-sm font-semibold" style={{ color: '#20242A' }}>{p.usuario?.nombre_completo ?? '—'}</p>
+                        <p className="text-xs" style={{ color: '#59636F' }}>{p.usuario?.usuario ?? ''}{stats?.enRuta ? ' · en ruta ahora' : ''}</p>
                       </td>
                       <td><Badge label={etiquetaRolRuta(p.rol_ruta)} color={COLOR_ROL[p.rol_ruta]} /></td>
-                      <td className="hidden md:table-cell"><span className="text-sm" style={{ color: '#627080' }}>{nombreRuta(p.sucursal_id)}</span></td>
+                      <td className="hidden md:table-cell"><span className="text-sm" style={{ color: '#59636F' }}>{nombreRuta(p.sucursal_id)}</span></td>
                       <td>
                         {esChofer ? (
                           <>
-                            <p className="text-sm font-semibold" style={{ color: '#263442', fontVariantNumeric: 'tabular-nums' }}>{pesos(stats?.vendido ?? 0)}</p>
-                            <p className="text-xs" style={{ color: '#627080' }}>{plural(stats?.jornadas ?? 0, 'jornada')}</p>
-                            {stats?.merma > 0 && <p className="text-xs" style={{ color: '#92400E' }}>merma {pesos(stats.merma)}</p>}
+                            <p className="text-sm font-semibold" style={{ color: '#20242A', fontVariantNumeric: 'tabular-nums' }}>{pesos(stats?.vendido ?? 0)}</p>
+                            <p className="text-xs" style={{ color: '#59636F' }}>{plural(stats?.jornadas ?? 0, 'jornada')}</p>
+                            {stats?.merma > 0 && <p className="text-xs" style={{ color: '#8A5100' }}>merma {pesos(stats.merma)}</p>}
                           </>
-                        ) : <span className="text-sm" style={{ color: '#627080' }}>—</span>}
+                        ) : <span className="text-sm" style={{ color: '#59636F' }}>—</span>}
                       </td>
                       <td className="hidden md:table-cell">
                         {esChofer && stats?.aCargo
-                          ? <span className="text-sm font-semibold" style={{ color: '#8A4A42' }}>{pesos(stats.aCargo)}</span>
-                          : <span className="text-sm" style={{ color: '#627080' }}>—</span>}
+                          ? <span className="text-sm font-semibold" style={{ color: '#B42318' }}>{pesos(stats.aCargo)}</span>
+                          : <span className="text-sm" style={{ color: '#59636F' }}>—</span>}
                       </td>
                       <td><Estado label={p.activo ? 'Puede entrar' : 'Dado de baja'} color="gray" normal={p.activo} /></td>
                       <td>

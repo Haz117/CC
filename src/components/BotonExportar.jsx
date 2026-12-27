@@ -5,7 +5,7 @@ export default function BotonExportar({ onClick, disabled = false, etiqueta = 'E
   return (
     <button type="button" onClick={onClick} disabled={disabled}
       className="flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors no-imprimir disabled:opacity-50"
-      style={{ color: '#C2410C', background: '#FFF7ED' }}>
+      style={{ color: '#B45309', background: '#FFF1E5' }}>
       <Download className="w-3.5 h-3.5" aria-hidden="true" /> {etiqueta}
     </button>
   )

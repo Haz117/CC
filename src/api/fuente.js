@@ -27,9 +27,9 @@ export function aErrorDatos(error) {
     return new ErrorDatos('Tu sesión expiró. Vuelve a iniciar sesión.', 'SESION')
   // Tabla, vista o función que la base todavía no tiene (las de ruta llegan con la migración de venta en ruta)
   if (['PGRST205', 'PGRST202', '42P01', '42883'].includes(error?.code))
-    return new ErrorDatos('La base todavía no tiene las tablas de ventas en ruta. Falta aplicar la migración 20261223090000_venta_en_ruta.sql.', 'SIN_TABLAS')
+    return new ErrorDatos('La nube todavía no tiene lo necesario para esta pantalla. Avisa a quien les da soporte.', 'SIN_TABLAS')
   if (/failed to fetch|networkerror|load failed/i.test(texto))
-    return new ErrorDatos('No se pudo conectar con el servidor. Revisa tu conexión a internet.', 'RED')
+    return new ErrorDatos('No se pudo conectar. Revisa tu conexión a internet.', 'RED')
   return new ErrorDatos(texto || 'No se pudieron consultar los datos.', error?.code)
 }
 

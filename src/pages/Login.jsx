@@ -5,9 +5,9 @@ import { useAuth } from '../auth/contexto'
 import { getRecordarSesion, aCorreo } from '../lib/supabase'
 import { esCorreo } from '../utils/validar'
 
-const etiqueta   = { fontSize: 12, fontWeight: 700, color: '#627080', letterSpacing: '.02em' }
-const iconoCampo = { position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', width: 16, height: 16, color: '#FB923C', pointerEvents: 'none' }
-const enlace     = { fontSize: 12, fontWeight: 600, color: '#C2410C', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 0 }
+const etiqueta   = { fontSize: 12, fontWeight: 700, color: '#59636F', letterSpacing: '.02em' }
+const iconoCampo = { position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', width: 16, height: 16, color: '#F2A65A', pointerEvents: 'none' }
+const enlace     = { fontSize: 12, fontWeight: 600, color: '#B45309', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 0 }
 
 // Solo hay inicio de sesión y recuperar contraseña: el registro libre está desactivado en la base.
 export default function Login() {
@@ -117,7 +117,7 @@ export default function Login() {
       error={error || aviso || errorConfiguracion}
     >
       {!supabaseConfigurado && !errorConfiguracion && (
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13, lineHeight: 1.5, padding: '13px 16px', borderRadius: 12, marginBottom: 32, background: '#FFF7ED', border: '1px solid #FDBA74', color: '#C2410C' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13, lineHeight: 1.5, padding: '13px 16px', borderRadius: 12, marginBottom: 32, background: '#FFF1E5', border: '1px solid #F2C7A1', color: '#B45309' }}>
           <PlugZap style={{ width: 15, height: 15, flexShrink: 0, marginTop: 2 }} />
           <span>
             <strong>Falta configurar la conexión.</strong> Pon <code>VITE_SUPABASE_URL</code> y{' '}
@@ -151,7 +151,7 @@ export default function Login() {
               style={{ paddingLeft: 44, paddingRight: 48, paddingTop: 15, paddingBottom: 15, fontSize: 14 }}
             />
             <button type="button" onClick={() => setShowPass(v => !v)} aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-              style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', color: '#627080', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', padding: 4 }}>
+              style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', color: '#59636F', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', padding: 4 }}>
               {showPass ? <EyeOff style={{ width: 16, height: 16 }} /> : <Eye style={{ width: 16, height: 16 }} />}
             </button>
           </div>
@@ -161,8 +161,8 @@ export default function Login() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 32 }}>
           {/* Casilla del sistema (con el color de la marca): se marca con el teclado y la lee el lector de pantalla sin trucos */}
           <input id="login-recordar" type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)}
-            style={{ width: 18, height: 18, margin: 0, accentColor: '#C2410C', cursor: 'pointer', flexShrink: 0 }} />
-          <label htmlFor="login-recordar" style={{ fontSize: 13, color: '#627080', cursor: 'pointer', userSelect: 'none' }}>
+            style={{ width: 18, height: 18, margin: 0, accentColor: '#B45309', cursor: 'pointer', flexShrink: 0 }} />
+          <label htmlFor="login-recordar" style={{ fontSize: 13, color: '#59636F', cursor: 'pointer', userSelect: 'none' }}>
             Mantener sesión iniciada
           </label>
         </div>
@@ -178,20 +178,20 @@ export default function Login() {
       {demoDisponible && (
         <>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '40px 0 24px' }}>
-            <div style={{ flex: 1, height: 1, background: '#E8EBEF' }} />
-            <span style={{ fontSize: 13, fontWeight: 500, color: '#627080' }}>Demostración</span>
-            <div style={{ flex: 1, height: 1, background: '#E8EBEF' }} />
+            <div style={{ flex: 1, height: 1, background: '#E6DED6' }} />
+            <span style={{ fontSize: 13, fontWeight: 500, color: '#59636F' }}>Demostración</span>
+            <div style={{ flex: 1, height: 1, background: '#E6DED6' }} />
           </div>
-          <p style={{ fontSize: 12, color: '#627080', marginBottom: 12, lineHeight: 1.5 }}>
+          <p style={{ fontSize: 12, color: '#59636F', marginBottom: 12, lineHeight: 1.5 }}>
             Datos de ejemplo, sin conexión a la base.
           </p>
           <button
             type="button"
             onClick={handleDemo}
             disabled={loading}
-            style={{ width: '100%', padding: '12px 8px', borderRadius: 12, background: '#FFF7ED', color: '#C2410C', border: '1px solid #FDBA74', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', transition: 'background .15s' }}
-            onMouseEnter={e => { e.currentTarget.style.background = '#E8EBEF' }}
-            onMouseLeave={e => { e.currentTarget.style.background = '#FFF7ED' }}
+            style={{ width: '100%', padding: '12px 8px', borderRadius: 12, background: '#FFF1E5', color: '#B45309', border: '1px solid #F2C7A1', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', transition: 'background .15s' }}
+            onMouseEnter={e => { e.currentTarget.style.background = '#E6DED6' }}
+            onMouseLeave={e => { e.currentTarget.style.background = '#FFF1E5' }}
           >
             Entrar en modo demostración
           </button>

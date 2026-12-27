@@ -66,20 +66,20 @@ export default function ReporteInventario({ filtro, nombreCorto }) {
           <Grafica titulo="Existencia contra mínimo" resumen={`Existencia contra mínimo. ${grafica.map(g => `${g.clave}: ${cantidad(g.existencia, g.unidad)} de ${cantidad(g.minimo, g.unidad)} de mínimo (${g.pct}%)`).join('; ')}.`}>
           <ResponsiveContainer width="100%" height={280}>
             <BarChart data={grafica.map(g => ({ ...g, barra: Math.min(g.pct, 300) }))} barCategoryGap="30%" maxBarSize={48}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#F2F3F5" vertical={false} />
-              <XAxis dataKey="clave" tick={{ fontSize: 10, fill: '#627080' }} axisLine={false} tickLine={false} minTickGap={6} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#F6F2EE" vertical={false} />
+              <XAxis dataKey="clave" tick={{ fontSize: 10, fill: '#59636F' }} axisLine={false} tickLine={false} minTickGap={6} />
               <YAxis tick={tick} axisLine={false} tickLine={false} width={44} tickFormatter={v => `${v}%`} domain={[0, techo]} ticks={marcas} />
-              <ReferenceLine y={100} stroke="#047857" strokeDasharray="5 3" label={{ value: 'Mínimo', position: 'insideTopLeft', fontSize: 11, fill: '#047857', fontWeight: 600 }} />
+              <ReferenceLine y={100} stroke="#146C34" strokeDasharray="5 3" label={{ value: 'Mínimo', position: 'insideTopLeft', fontSize: 11, fill: '#146C34', fontWeight: 600 }} />
               <Tooltip separator=": "
                 labelFormatter={(clave) => {
                   const p = grafica.find(x => x.clave === clave)
                   return p ? `${p.nombre} · ${nombreCorto(p.sucursal_id)}` : clave
                 }}
                 formatter={(_, __, item) => [`${cantidad(item.payload.existencia, item.payload.unidad)} de ${cantidad(item.payload.minimo, item.payload.unidad)} (${item.payload.pct}%)`, 'Existencia']}
-                contentStyle={tooltipStyle} cursor={{ fill: '#FFF7ED' }}
+                contentStyle={tooltipStyle} cursor={{ fill: '#FFF1E5' }}
               />
               <Bar dataKey="barra" radius={[4, 4, 0, 0]} minPointSize={3}>
-                {grafica.map(g => <Cell key={g.id} fill={esBajo(g.nivel) ? g.nivel.tono : '#C2410C'} />)}
+                {grafica.map(g => <Cell key={g.id} fill={esBajo(g.nivel) ? g.nivel.tono : '#B45309'} />)}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
@@ -95,17 +95,17 @@ export default function ReporteInventario({ filtro, nombreCorto }) {
               {productos.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(p => (
                 <tr key={p.id}>
                   <td>
-                    <p className="font-semibold" style={{ color: '#263442' }}>{p.nombre}</p>
-                    <p className="text-xs font-mono" style={{ color: '#627080' }}>{p.clave}</p>
+                    <p className="font-semibold" style={{ color: '#20242A' }}>{p.nombre}</p>
+                    <p className="text-xs font-mono" style={{ color: '#59636F' }}>{p.clave}</p>
                   </td>
-                  <td style={{ color: '#627080' }}>{p.categoria}</td>
-                  <td className="font-bold" style={{ color: esBajo(p.nivelTotal) ? p.nivelTotal.tono : '#263442' }}>{cantidad(p.existencia, p.unidad)}</td>
-                  <td style={{ color: '#627080' }}>{p.minimo == null ? '—' : cantidad(p.minimo)}</td>
-                  <td style={{ color: '#627080' }}>{p.maximo == null ? '—' : cantidad(p.maximo)}</td>
+                  <td style={{ color: '#59636F' }}>{p.categoria}</td>
+                  <td className="font-bold" style={{ color: esBajo(p.nivelTotal) ? p.nivelTotal.tono : '#20242A' }}>{cantidad(p.existencia, p.unidad)}</td>
+                  <td style={{ color: '#59636F' }}>{p.minimo == null ? '—' : cantidad(p.minimo)}</td>
+                  <td style={{ color: '#59636F' }}>{p.maximo == null ? '—' : cantidad(p.maximo)}</td>
                   <td>
                     <Estado label={p.nivel.label} color={p.nivel.color} normal={!esBajo(p.nivel) && p.nivel !== NIVEL.SIN} />
                     {p.porSucursal.length > 1 && p.bajos > 0 && (
-                      <p className="text-xs mt-1" style={{ color: '#8A4A42' }}>en {plural(p.bajos, 'sucursal', 'sucursales')}</p>
+                      <p className="text-xs mt-1" style={{ color: '#B42318' }}>en {plural(p.bajos, 'sucursal', 'sucursales')}</p>
                     )}
                   </td>
                 </tr>

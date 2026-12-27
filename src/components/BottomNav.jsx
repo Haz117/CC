@@ -15,22 +15,22 @@ function BottomTab({ path, icon: Icon, label, badge = 0 }) {
       to={path}
       aria-current={isActive ? 'page' : undefined}
       className="flex flex-col items-center justify-center gap-1 py-2 relative"
-      style={{ color: isActive ? '#C2410C' : '#627080', minHeight: 56, WebkitTapHighlightColor: 'transparent' }}
+      style={{ color: isActive ? '#B45309' : '#59636F', minHeight: 56, WebkitTapHighlightColor: 'transparent' }}
     >
       {/* Active indicator */}
-      {isActive && <span style={{ position:'absolute', top:0, left:'50%', transform:'translateX(-50%)', width:24, height:3, borderRadius:'0 0 4px 4px', background:'#C2410C' }} />}
+      {isActive && <span style={{ position:'absolute', top:0, left:'50%', transform:'translateX(-50%)', width:24, height:3, borderRadius:'0 0 4px 4px', background:'#B45309' }} />}
 
       {/* Icon pill con badge */}
       <div style={{ position: 'relative' }}>
         <div className="flex items-center justify-center rounded-2xl transition-all duration-200"
-          style={{ width:48, height:30, background: isActive ? 'rgba(249,115,22,.12)' : 'transparent', transform: isActive ? 'scale(1.06)' : 'scale(1)' }}>
-          <Icon size={isActive ? 20 : 19} style={{ color: isActive ? '#C2410C' : '#627080', transition: 'all .2s' }} strokeWidth={isActive ? 2.3 : 1.8} />
+          style={{ width:48, height:30, background: isActive ? 'rgba(180,83,9,.12)' : 'transparent', transform: isActive ? 'scale(1.06)' : 'scale(1)' }}>
+          <Icon size={isActive ? 20 : 19} style={{ color: isActive ? '#B45309' : '#59636F', transition: 'all .2s' }} strokeWidth={isActive ? 2.3 : 1.8} />
         </div>
         {badge > 0 && (
           <span aria-hidden="true" style={{
             position: 'absolute', top: -2, right: 2,
             minWidth: 16, height: 16, borderRadius: 99,
-            background: '#8A4A42', color: '#fff',
+            background: '#B42318', color: '#fff',
             fontSize: '.6rem', fontWeight: 800,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             padding: '0 4px', border: '1.5px solid #fff',
@@ -41,7 +41,7 @@ function BottomTab({ path, icon: Icon, label, badge = 0 }) {
       </div>
 
       <span className="text-[10px] font-bold transition-all duration-200"
-        style={{ color: isActive ? '#C2410C' : '#627080', letterSpacing: isActive ? '.01em' : '0' }}>
+        style={{ color: isActive ? '#B45309' : '#59636F', letterSpacing: isActive ? '.01em' : '0' }}>
         {label}
       </span>
       {badge > 0 && <span className="sr-only">, {badge} {badge === 1 ? 'aviso' : 'avisos'}</span>}
@@ -58,8 +58,8 @@ export default function BottomNav({ onMoreClick, globos = {} }) {
       className="lg:hidden fixed bottom-0 inset-x-0 z-20 grid grid-cols-5"
       style={{
         background: '#fff',
-        borderTop: '1px solid #E8EBEF',
-        boxShadow: '0 -4px 24px rgba(194,65,12,.10)',
+        borderTop: '1px solid #E6DED6',
+        boxShadow: '0 -4px 24px rgba(180,83,9,.10)',
         paddingBottom: 'env(safe-area-inset-bottom)',
       }}
     >
@@ -71,7 +71,7 @@ export default function BottomNav({ onMoreClick, globos = {} }) {
         aria-label="Más opciones de navegación"
         className="flex flex-col items-center justify-center gap-1 py-2"
         style={{
-          color: '#627080', border: 'none', background: 'transparent',
+          color: '#59636F', border: 'none', background: 'transparent',
           cursor: 'pointer', fontFamily: 'inherit', minHeight: 56,
           WebkitTapHighlightColor: 'transparent',
         }}

@@ -6,17 +6,17 @@ import { iniciales } from '../utils/fmt'
 import { useSincronizacion } from '../lib/sincronizacion'
 import Logo from './Logo'
 
-// Menú lateral oscuro (marrón cálido), a juego con el login y el splash.
+// Menú lateral claro, igual al del sistema de la caja.
 const C = {
-  border:  'rgba(255,255,255,.09)',
-  text:    '#FFFFFF',
-  sub:     'rgba(255,255,255,.58)',
-  icono:   'rgba(255,255,255,.6)',
-  orange:  '#FB923C',   // sobre el fondo oscuro el naranja claro se lee mejor (8:1)
-  tintA:   'rgba(249,115,22,.18)',   // fondo del ítem activo
-  chip:    'rgba(255,255,255,.07)',  // recuadro del ícono inactivo
-  chipA:   'rgba(249,115,22,.22)',   // recuadro del ícono activo
-  hover:   'rgba(255,255,255,.055)',
+  border:  '#EFE8E1',
+  text:    '#20242A',
+  sub:     '#3B4350',
+  icono:   '#6B7480',
+  orange:  '#B45309',
+  activo:  '#843C06',   // texto de la pantalla abierta
+  tintA:   '#FFF1E5',   // fondo del ítem activo
+  chip:    '#FBF8F5',   // recuadro de la persona
+  hover:   '#FBF4EE',
 }
 
 // Agrupa las páginas por sección, conservando el orden del menú.
@@ -32,7 +32,7 @@ function agrupar() {
 
 const GRUPOS = agrupar()
 
-function NavItem({ path, icon: Icon, label, demo, globo, onClose }) {
+function NavItem({ path, icon: Icon, label, globo, onClose }) {
   const resolved = useResolvedPath(path)
   const isActive = !!useMatch({ path: resolved.pathname, end: true })
 
@@ -47,6 +47,7 @@ function NavItem({ path, icon: Icon, label, demo, globo, onClose }) {
         background: isActive ? C.tintA : 'transparent',
         textDecoration: 'none',
         position: 'relative',
+        boxShadow: isActive ? 'inset 3px 0 0 #B45309' : 'none',
         transition: 'background .15s',
       }}
       onMouseEnter={e => { if (!isActive) e.currentTarget.style.background = C.hover }}
@@ -56,25 +57,16 @@ function NavItem({ path, icon: Icon, label, demo, globo, onClose }) {
 
       <span style={{
         flex: 1, fontSize: 13, fontWeight: isActive ? 700 : 500,
-        color: isActive ? C.text : C.sub,
+        color: isActive ? C.activo : C.sub,
         transition: 'color .15s',
       }}>
         {label}
       </span>
 
-      {demo && (
-        <span style={{
-          fontSize: 9, fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase',
-          color: '#c4b5fd', background: 'rgba(167,139,250,.18)', padding: '2px 6px', borderRadius: 99,
-        }}>
-          demo
-        </span>
-      )}
-
       {globo && (
         <span style={{
-          fontSize: 10, fontWeight: 700, color: '#fff',
-          background: globo.rojo ? '#8A4A42' : 'rgba(255,255,255,.22)', padding: '2px 6px',
+          fontSize: 11, fontWeight: 700, color: globo.rojo ? '#fff' : '#475263',
+          background: globo.rojo ? '#B45309' : '#EEF0F3', padding: '2px 6px',
           borderRadius: 99, lineHeight: 1.4,
         }}>
           {globo.n}
@@ -109,9 +101,9 @@ export default function Sidebar({ open, onClose, globos = {} }) {
         style={{
           transform: open ? 'translateX(0)' : 'translateX(-100%)',
           transition: 'transform .28s cubic-bezier(.4,0,.2,1)',
-          background: 'linear-gradient(180deg,#241812 0%,#17100B 100%)',
+          background: '#fff',
           borderRight: `1px solid ${C.border}`,
-          boxShadow: open ? '8px 0 32px rgba(0,0,0,.35)' : 'none',
+          boxShadow: open ? '8px 0 32px rgba(0,0,0,.18)' : 'none',
         }}
       >
 
@@ -124,8 +116,8 @@ export default function Sidebar({ open, onClose, globos = {} }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Logo size={36} style={{ flexShrink: 0 }} />
             <div>
-              <p style={{ fontSize: 14, fontWeight: 800, color: C.text, lineHeight: 1.2 }}>Cremerías Admin</p>
-              <p style={{ fontSize: 11, color: C.sub, marginTop: 1 }}>{perfil?.sucursal || rol}</p>
+              <p style={{ fontSize: 14, fontWeight: 800, color: C.text, lineHeight: 1.2 }}>Cremería</p>
+              <p style={{ fontSize: 12, color: '#59636F', marginTop: 1 }}>{perfil?.sucursal || rol}</p>
             </div>
           </div>
 
@@ -152,7 +144,7 @@ export default function Sidebar({ open, onClose, globos = {} }) {
             <div key={gi} style={{ marginTop: gi > 0 ? 20 : 0 }}>
               {group.label && (
                 <p style={{
-                  fontSize: 12, fontWeight: 600, color: 'rgba(255,255,255,.62)',
+                  fontSize: 12, fontWeight: 600, color: '#6B7480',
                   padding: '0 12px', marginBottom: 6,
                 }}>
                   {group.label}
@@ -178,9 +170,9 @@ export default function Sidebar({ open, onClose, globos = {} }) {
           }}>
             <div style={{
               width: 36, height: 36, borderRadius: '50%', flexShrink: 0,
-              background: 'rgba(249,115,22,.18)', border: '1px solid rgba(249,115,22,.3)',
+              background: '#20252B',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 12, fontWeight: 800, color: C.orange,
+              fontSize: 12, fontWeight: 700, color: '#fff',
             }}>
               {iniciales(perfil?.nombre)}
             </div>
@@ -189,9 +181,9 @@ export default function Sidebar({ open, onClose, globos = {} }) {
                 className="truncate">
                 {perfil?.nombre}
               </p>
-              <p style={{ fontSize: 11, color: C.sub, marginTop: 1 }}
+              <p style={{ fontSize: 12, color: '#59636F', marginTop: 1 }}
                 className="truncate">
-                {rol} · <span style={enLinea ? undefined : { color: '#EBA89B' }}>{enLinea ? 'en línea' : 'sin conexión'}</span>
+                {rol} · <span style={enLinea ? undefined : { color: '#B42318' }}>{enLinea ? 'en línea' : 'sin conexión'}</span>
               </p>
             </div>
           </div>
@@ -201,12 +193,12 @@ export default function Sidebar({ open, onClose, globos = {} }) {
             style={{
               width: '100%', display: 'flex', alignItems: 'center', gap: 10,
               padding: '9px 12px', borderRadius: 10, cursor: 'pointer',
-              background: 'rgba(201,122,109,.16)', border: '1px solid rgba(201,122,109,.28)',
-              color: '#EBA89B', fontFamily: 'inherit', textAlign: 'left',
+              background: '#fff', border: '1px solid #E6DED6',
+              color: '#B42318', fontFamily: 'inherit', textAlign: 'left',
               fontSize: 13, fontWeight: 600, transition: 'background .15s',
             }}
-            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(201,122,109,.26)' }}
-            onMouseLeave={e => { e.currentTarget.style.background = 'rgba(201,122,109,.16)' }}
+            onMouseEnter={e => { e.currentTarget.style.background = '#FDEEEC' }}
+            onMouseLeave={e => { e.currentTarget.style.background = '#fff' }}
           >
             <LogOut size={15} style={{ flexShrink: 0 }} />
             Cerrar sesión

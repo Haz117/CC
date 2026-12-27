@@ -21,11 +21,11 @@ export default function FormField({ label, required, error, children, className 
 
   return (
     <div className={className || undefined}>
-      <label htmlFor={idCampo} className="block text-xs font-semibold mb-1.5" style={{ color: '#627080' }}>
-        {label}{required && <span style={{ color: '#8A4A42' }} aria-hidden="true"> *</span>}
+      <label htmlFor={idCampo} className="block text-xs font-semibold mb-1.5" style={{ color: '#59636F' }}>
+        {label}{required && <span style={{ color: '#B42318' }} aria-hidden="true"> *</span>}
       </label>
       {campo}
-      {error && <p id={idError} className="text-xs mt-1" style={{ color: '#8A4A42' }}>{error}</p>}
+      {error && <p id={idError} className="text-xs mt-1" style={{ color: '#B42318' }}>{error}</p>}
     </div>
   )
 }

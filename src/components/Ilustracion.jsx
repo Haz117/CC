@@ -2,13 +2,13 @@
    (clases ilus-*) y se apagan solas con "reducir movimiento" del sistema. Son decorativas: el texto
    de cada paso ya dice lo mismo, así que van con aria-hidden. */
 
-const M = '#C2410C'   // marca
-const S = '#FED7AA'   // marca suave
-const G = '#8FA1B2'   // gris
-const T = '#263442'   // texto
-const V = '#047857'   // verde
-const R = '#B4534A'   // rojo
-const F = '#F7F8FA'   // fondo
+const M = '#B45309'   // marca
+const S = '#FFE0C7'   // marca suave
+const G = '#6B7480'   // gris
+const T = '#20242A'   // texto
+const V = '#146C34'   // verde
+const R = '#B42318'   // rojo
+const F = '#FBF8F5'   // fondo
 
 function Camion({ x = 0, y = 0, escala = 1 }) {
   return (
@@ -50,7 +50,7 @@ const ESCENAS = {
         <rect x="9" y="46" width="16" height="4" rx="2" fill={S} className="ilus-fila" style={{ animationDelay: '1.6s' }} />
       </Telefono>
       <g transform="translate(284 30)">
-        <rect x="0" y="0" width="62" height="62" rx="8" fill="#fff" stroke="#E2E6EB" />
+        <rect x="0" y="0" width="62" height="62" rx="8" fill="#fff" stroke="#E6DED6" />
         <rect className="ilus-barra" x="10" y="16" width="10" height="36" rx="2" fill={S} style={{ animationDelay: '.2s' }} />
         <rect className="ilus-barra" x="26" y="16" width="10" height="36" rx="2" fill={M} style={{ animationDelay: '.5s' }} />
         <rect className="ilus-barra" x="42" y="16" width="10" height="36" rx="2" fill={S} style={{ animationDelay: '.8s' }} />
@@ -67,7 +67,7 @@ const ESCENAS = {
       <g className="ilus-viento" stroke={G} strokeWidth="2.5" strokeLinecap="round">
         <line x1="40" y1="66" x2="58" y2="66" /><line x1="30" y1="76" x2="58" y2="76" />
       </g>
-      <rect x="160" y="14" width="66" height="24" rx="6" fill="#fff" stroke="#E2E6EB" />
+      <rect x="160" y="14" width="66" height="24" rx="6" fill="#fff" stroke="#E6DED6" />
       <text x="193" y="31" textAnchor="middle" fontSize="12" fontWeight="700" fill={T}>85,420 km</text>
     </svg>
   ),
@@ -92,7 +92,7 @@ const ESCENAS = {
   chequeo: () => (
     <svg viewBox="0 0 240 120">
       <rect width="240" height="120" rx="12" fill={F} />
-      <rect x="62" y="10" width="116" height="102" rx="8" fill="#fff" stroke="#E2E6EB" />
+      <rect x="62" y="10" width="116" height="102" rx="8" fill="#fff" stroke="#E6DED6" />
       <rect x="100" y="5" width="40" height="12" rx="4" fill={G} />
       {['Llantas', 'Aceite', 'Frenos', 'Luces'].map((p, i) => {
         const y = 30 + i * 20
@@ -184,7 +184,7 @@ const ESCENAS = {
           strokeLinecap="round" className="ilus-onda" style={{ animationDelay: `${i * 0.3}s` }} />
       ))}
       <g transform="translate(150 34)">
-        <rect width="70" height="50" rx="8" fill="#fff" stroke="#E2E6EB" />
+        <rect width="70" height="50" rx="8" fill="#fff" stroke="#E6DED6" />
         <rect x="8" y="10" width="40" height="5" rx="2.5" fill={S} />
         <g className="ilus-fila" style={{ animationDelay: '1.3s' }}>
           <circle cx="12" cy="30" r="4" fill={V} /><rect x="20" y="27" width="40" height="6" rx="3" fill={T} opacity=".75" />
@@ -198,14 +198,14 @@ const ESCENAS = {
     <svg viewBox="0 0 240 120">
       <rect width="240" height="120" rx="12" fill={F} />
       <g transform="translate(22 26)">
-        <rect width="80" height="64" rx="6" fill="#fff" stroke="#E2E6EB" />
+        <rect width="80" height="64" rx="6" fill="#fff" stroke="#E6DED6" />
         {[6, 10, 13, 18, 21, 26, 30, 32, 37, 42, 45, 50, 54, 58, 62, 66, 70].map((x, i) => (
           <rect key={x} x={x} y="10" width={i % 3 === 0 ? 3 : 1.6} height="44" fill={T} />
         ))}
-        <rect x="2" y="10" width="76" height="2.5" rx="1" fill="#E11D48" className="ilus-laser" />
+        <rect x="2" y="10" width="76" height="2.5" rx="1" fill="#B42318" className="ilus-laser" />
       </g>
       <g transform="translate(122 22)">
-        <rect width="100" height="76" rx="8" fill="#fff" stroke="#E2E6EB" />
+        <rect width="100" height="76" rx="8" fill="#fff" stroke="#E6DED6" />
         {['Crema 1 L', 'Queso', 'Yogurt'].map((p, i) => (
           <g key={p} className="ilus-fila" style={{ animationDelay: `${0.7 + i * 0.8}s` }}>
             <text x="8" y={20 + i * 20} fontSize="9" fill={T}>{p}</text>
@@ -277,7 +277,7 @@ const ESCENAS = {
       <g transform="translate(40 28)">
         {[0, 1, 2, 3].map(k => (
           <g key={k} className="ilus-fila" style={{ animationDelay: `${0.3 + k * 0.45}s` }}>
-            <rect x={k * 6} y={44 - k * 12} width="70" height="28" rx="4" fill={k % 2 ? '#86EFAC' : '#BBF7D0'} stroke={V} strokeWidth="1.5" />
+            <rect x={k * 6} y={44 - k * 12} width="70" height="28" rx="4" fill={k % 2 ? '#86EFAC' : '#B9DFC6'} stroke={V} strokeWidth="1.5" />
             <circle cx={k * 6 + 35} cy={58 - k * 12} r="7" fill="none" stroke={V} strokeWidth="1.5" />
           </g>
         ))}
@@ -300,7 +300,7 @@ const ESCENAS = {
       </Telefono>
       <line x1="90" y1="60" x2="170" y2="60" stroke={G} strokeWidth="2" strokeDasharray="5 6" className="ilus-camino" />
       <g transform="translate(180 30)">
-        <path d="M18 54h70a20 20 0 0 0 0-40 28 28 0 0 0-54-6A22 22 0 0 0 18 54z" fill="#fff" stroke="#E2E6EB" strokeWidth="2" />
+        <path d="M18 54h70a20 20 0 0 0 0-40 28 28 0 0 0-54-6A22 22 0 0 0 18 54z" fill="#fff" stroke="#E6DED6" strokeWidth="2" />
         <g className="ilus-tacha"><path d="M42 22l22 22M64 22 42 44" stroke={R} strokeWidth="5" strokeLinecap="round" /></g>
         <g className="ilus-reintenta">
           <path d="M40 33a13 13 0 1 1 4 9" stroke={M} strokeWidth="4" fill="none" strokeLinecap="round" />

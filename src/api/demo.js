@@ -32,10 +32,10 @@ const USUARIOS = [
 ]
 
 const CATEGORIAS = {
-  quesos:       { nombre: 'Quesos',       color: '#F97316' },
-  cremas:       { nombre: 'Cremas',       color: '#059669' },
-  mantequillas: { nombre: 'Mantequillas', color: '#d97706' },
-  otros:        { nombre: 'Otros',        color: '#7c3aed' },
+  quesos:       { nombre: 'Quesos',       color: '#B45309' },
+  cremas:       { nombre: 'Cremas',       color: '#15803D' },
+  mantequillas: { nombre: 'Mantequillas', color: '#8A5100' },
+  otros:        { nombre: 'Otros',        color: '#1D5A9E' },
 }
 
 // `precio` solo sirve para armar los tickets de ejemplo: en la base el precio vive en lote_precios.
@@ -155,6 +155,20 @@ export async function listarVentas({ desde, hasta, sucursalId } = {}) {
     .filter(v => (!desde || v.fecha >= desde) && (!hasta || v.fecha < hasta))
     .map(sinDetalle)
   return { filas: lista, total: lista.length, truncado: false }
+}
+
+// Una de cada 40 ventas completadas se devolvió, en parte, una hora después.
+export async function listarDevoluciones({ desde, hasta, sucursalId } = {}) {
+  await espera()
+  return todasLasVentas()
+    .filter((v, i) => i % 40 === 7 && v.estado === 'COMPLETADA')
+    .map((v, i) => ({
+      id: `dev-${i}`, folio: `DEV-${v.folio}`, venta_id: v.id, sucursal_id: v.sucursal_id,
+      fecha: new Date(Math.min(Date.now(), new Date(v.fecha).getTime() + 3600_000)).toISOString(),
+      reembolso_centavos: v.venta_detalle[0].importe_centavos,
+    }))
+    .filter(deSucursal(sucursalId))
+    .filter(d => (!desde || d.fecha >= desde) && (!hasta || d.fecha < hasta))
 }
 
 export async function listarUltimasVentas({ desde, limite = 8 } = {}) {
@@ -853,27 +867,92 @@ export async function quitarPersonalRuta(usuarioId) {
 }
 
 
-/* ── Compras (proveedores y órdenes) ─────────────────────── */
-const PROVEEDORES_DEMO = [
-  { id: 1, nombre: 'Lácteos del Norte S.A.',     rfc: 'LNO820415GH3', contacto: 'Ing. Pedro Soto',    telefono: '442-800-1234', email: 'ventas@lacteosdelNorte.mx',    categoria: 'Lácteos'   },
-  { id: 2, nombre: 'Cremería Industrial CDMX',   rfc: 'CIC940230JK7', contacto: 'Lic. Sofía Ávila',   telefono: '55-1234-5678', email: 'pedidos@cremeriaindustrial.mx', categoria: 'Derivados' },
-  { id: 3, nombre: 'Distribuidora Láctea Bajío', rfc: 'DLB761005PQ2', contacto: 'Sr. Armando Cruz',   telefono: '476-200-9900', email: 'a.cruz@lacteabajio.com',        categoria: 'Lácteos'   },
+/* ── Compras a proveedores ───────────────────────────────── */
+const PROVEEDORES = [
+  { id: 'prv-norte', nombre: 'Lácteos del Norte' },
+  { id: 'prv-bajio', nombre: 'Distribuidora Láctea Bajío' },
+  { id: 'prv-crema', nombre: 'Cremería Industrial' },
 ]
+let comprasGeneradas = null
 
-const ORDENES_DEMO = [
-  { id: 'OC-0234', proveedor: 'Lácteos del Norte S.A.',     fecha: '2026-07-28', items: 8,  total: 24500, status: 'Recibida',    pago: 'Pagado'      },
-  { id: 'OC-0233', proveedor: 'Cremería Industrial CDMX',   fecha: '2026-07-27', items: 5,  total: 18900, status: 'En tránsito', pago: 'Pendiente'   },
-  { id: 'OC-0232', proveedor: 'Distribuidora Láctea Bajío', fecha: '2026-07-25', items: 12, total: 32400, status: 'Recibida',    pago: 'Pagado'      },
-  { id: 'OC-0231', proveedor: 'Lácteos del Norte S.A.',     fecha: '2026-07-22', items: 6,  total: 15800, status: 'Recibida',    pago: 'Pagado'      },
-  { id: 'OC-0230', proveedor: 'Cremería Industrial CDMX',   fecha: '2026-07-20', items: 9,  total: 27100, status: 'Recibida',    pago: 'Crédito 30d' },
-]
-
-export async function listarProveedores() {
-  await espera()
-  return [...PROVEEDORES_DEMO]
+function generarCompras() {
+  const r = azar(31)
+  const hoy = inicioDelDia()
+  return Array.from({ length: 14 }, (_, i) => {
+    const proveedor = PROVEEDORES[Math.floor(r() * PROVEEDORES.length)]
+    const fecha = sumarDias(hoy, -i * 2 - 1)
+    fecha.setHours(9, Math.floor(r() * 60), 0, 0)
+    const renglones = [...PRODUCTOS].sort(() => r() - 0.5).slice(0, 2 + Math.floor(r() * 4)).map((p, n) => {
+      const pagadas = 10 + Math.floor(r() * 30)
+      const costo = Math.round(p.precio * 0.72)
+      return {
+        id: `cmd-${i}-${n}`, renglon: n + 1, cantidad_pagada: pagadas, cantidad_bonificada: r() < 0.2 ? 2 : 0,
+        costo_unitario_centavos: costo, importe_centavos: pagadas * costo,
+        productos: { nombre: p.nombre, unidad: p.unidad }, presentaciones: null,
+      }
+    })
+    return {
+      id: `cmp-${i}`, folio: `COM-A7AA-${String(14 - i).padStart(6, '0')}`, fecha: fecha.toISOString(),
+      documento: r() < 0.8 ? `F-${1200 + i * 7}` : null, notas: null,
+      total_centavos: renglones.reduce((s, x) => s + x.importe_centavos, 0),
+      proveedor_id: proveedor.id, proveedores: { nombre: proveedor.nombre },
+      compra_detalle: renglones,
+    }
+  })
 }
 
-export async function listarOrdenes() {
+const todasLasCompras = () => (comprasGeneradas ??= generarCompras())
+
+export async function listarCompras({ desde, hasta } = {}) {
   await espera()
-  return [...ORDENES_DEMO]
+  const filas = todasLasCompras().filter(c => (!desde || c.fecha >= desde) && (!hasta || c.fecha < hasta))
+  return { filas, total: filas.length, truncado: false }
+}
+
+export async function listarRenglonesCompra(compraId) {
+  await espera()
+  return todasLasCompras().find(c => c.id === compraId)?.compra_detalle ?? []
+}
+
+/* ── Gastos y nómina ─────────────────────────────────────── */
+const GASTOS_FIJOS = [['RENTA', 'Renta', 850000], ['ELECTRICIDAD', 'Recibo de luz', 240000], ['INTERNET', 'Internet', 59900]]
+
+function gastosDeEjemplo() {
+  const hoy = new Date()
+  const filas = []
+  for (let m = 0; m < 3; m++) {
+    SUCURSALES.filter(s => s.activo && !s.es_almacen && s.tipo !== 'RUTA').forEach((s, i) => {
+      const agregar = (n, categoria, tipo, concepto, monto) => {
+        const fecha = new Date(hoy.getFullYear(), hoy.getMonth() - m, 1 + n, 10)
+        if (fecha > hoy) return
+        filas.push({ id: `gas-${m}-${s.id}-${n}`, folio: `GAS-A7AA-${String(filas.length + 1).padStart(6, '0')}`, sucursal_id: s.id,
+          fecha: fecha.toISOString(), categoria, tipo, concepto, monto_centavos: monto, nota: null })
+      }
+      GASTOS_FIJOS.forEach(([categoria, concepto, monto], n) => agregar(n, categoria, 'FIJO', concepto, Math.round(monto * (1 - i * 0.12))))
+      if (i % 2 === 0) agregar(4, 'TRANSPORTE', 'VARIABLE', 'Gasolina de la camioneta', 65000 + m * 5000)
+    })
+  }
+  return filas.sort((a, b) => (a.fecha < b.fecha ? 1 : -1))
+}
+
+export async function listarGastos({ desde, hasta, sucursalId } = {}) {
+  await espera()
+  const filas = gastosDeEjemplo().filter(g => g.fecha >= desde && g.fecha < hasta && (!sucursalId || g.sucursal_id === sucursalId))
+  return { filas, total: filas.length, truncado: false }
+}
+
+export async function listarNomina({ primerDia, ultimoDia, sucursalId } = {}) {
+  await espera()
+  const lunes = inicioDelDia()
+  lunes.setDate(lunes.getDate() - ((lunes.getDay() + 6) % 7))
+  const filas = []
+  for (let n = 0; n < 13; n++) {
+    const semana = diaLocal(sumarDias(lunes, -7 * n))
+    if (semana < primerDia || semana > ultimoDia) continue
+    USUARIOS.filter(u => ['SUPERVISOR', 'CAJERO'].includes(u.rol) && (!sucursalId || u.sucursal_id === sucursalId)).forEach(u => filas.push({
+      id: `nom-${n}-${u.id}`, sucursal_id: u.sucursal_id, usuario_id: u.id, semana_inicio: semana,
+      salario_centavos: u.rol === 'SUPERVISOR' ? 210000 : 165000, comida_centavos: 25000, usuarios: { nombre_completo: u.nombre_completo },
+    }))
+  }
+  return { filas, total: filas.length, truncado: false }
 }

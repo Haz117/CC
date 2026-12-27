@@ -49,6 +49,16 @@ export async function obtenerTicket(ventaId) {
   return data
 }
 
+// Lo que se le devolvió a los clientes en el rango. Se resta el día de la devolución, como en la caja.
+export async function listarDevoluciones(filtro = {}) {
+  if (esDemo()) return (await demo()).listarDevoluciones(filtro)
+  const { filas: devoluciones } = await traerTodo(opciones => enRango(
+    supabase.from('devoluciones_venta').select('id, folio, fecha, venta_id, sucursal_id, reembolso_centavos', opciones),
+    filtro,
+  ))
+  return devoluciones
+}
+
 // Últimas ventas del día, para la actividad en vivo del tablero.
 export async function listarUltimasVentas({ desde, limite = 8 } = {}) {
   if (esDemo()) return (await demo()).listarUltimasVentas({ desde, limite })

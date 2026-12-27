@@ -20,19 +20,19 @@ export default function Pagination({ total, page, perPage, onChange }) {
   const btnBase = {
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     width: 32, height: 32, borderRadius: 10,
-    border: '1px solid #E8EBEF', background: 'transparent',
+    border: '1px solid #E6DED6', background: 'transparent',
     cursor: 'pointer', fontFamily: 'inherit', transition: 'all .15s',
   }
 
   return (
     <div
       className="flex items-center justify-between px-5 py-3"
-      style={{ borderTop: '1px solid #E8EBEF', background: '#fff' }}
+      style={{ borderTop: '1px solid #E6DED6', background: '#fff' }}
     >
-      <p className="text-xs font-medium" style={{ color: '#627080' }}>
+      <p className="text-xs font-medium" style={{ color: '#59636F' }}>
         {start}–{end}{' '}
-        <span style={{ color: '#627080' }}>de</span>{' '}
-        <strong style={{ color: '#627080' }}>{total}</strong>
+        <span style={{ color: '#59636F' }}>de</span>{' '}
+        <strong style={{ color: '#59636F' }}>{total}</strong>
       </p>
 
       <div className="flex items-center gap-1">
@@ -41,9 +41,9 @@ export default function Pagination({ total, page, perPage, onChange }) {
           disabled={page === 1}
           onClick={() => onChange(page - 1)}
           aria-label="Página anterior"
-          style={{ ...btnBase, opacity: page === 1 ? .35 : 1, color: '#627080' }}
-          onMouseEnter={e => { if (page > 1) { e.currentTarget.style.background = '#F2F3F5'; e.currentTarget.style.color = '#263442'; e.currentTarget.style.borderColor = '#D4DDE6' } }}
-          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#627080'; e.currentTarget.style.borderColor = '#E8EBEF' }}
+          style={{ ...btnBase, opacity: page === 1 ? .35 : 1, color: '#59636F' }}
+          onMouseEnter={e => { if (page > 1) { e.currentTarget.style.background = '#F6F2EE'; e.currentTarget.style.color = '#20242A'; e.currentTarget.style.borderColor = '#CFC5BB' } }}
+          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#59636F'; e.currentTarget.style.borderColor = '#E6DED6' }}
         >
           <ChevronLeft size={15} aria-hidden="true" />
         </button>
@@ -51,7 +51,7 @@ export default function Pagination({ total, page, perPage, onChange }) {
         {/* Pages */}
         {range.map((p, i) =>
           p === '…'
-            ? <span key={`ellipsis-${i}`} style={{ width: 28, textAlign: 'center', fontSize: '.7rem', color: '#627080' }}>…</span>
+            ? <span key={`ellipsis-${i}`} style={{ width: 28, textAlign: 'center', fontSize: '.7rem', color: '#59636F' }}>…</span>
             : <button
                 key={p}
                 onClick={() => onChange(p)}
@@ -61,12 +61,12 @@ export default function Pagination({ total, page, perPage, onChange }) {
                   ...btnBase,
                   fontSize: '.75rem', fontWeight: p === page ? 800 : 500,
                   ...(p === page
-                    ? { background: '#C2410C', color: '#fff', borderColor: '#C2410C' }
-                    : { color: '#627080' }
+                    ? { background: '#B45309', color: '#fff', borderColor: '#B45309' }
+                    : { color: '#59636F' }
                   ),
                 }}
-                onMouseEnter={e => { if (p !== page) { e.currentTarget.style.background = '#F2F3F5'; e.currentTarget.style.color = '#263442'; e.currentTarget.style.borderColor = '#D4DDE6' } }}
-                onMouseLeave={e => { if (p !== page) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#627080'; e.currentTarget.style.borderColor = '#E8EBEF' } }}
+                onMouseEnter={e => { if (p !== page) { e.currentTarget.style.background = '#F6F2EE'; e.currentTarget.style.color = '#20242A'; e.currentTarget.style.borderColor = '#CFC5BB' } }}
+                onMouseLeave={e => { if (p !== page) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#59636F'; e.currentTarget.style.borderColor = '#E6DED6' } }}
               >
                 {p}
               </button>
@@ -77,9 +77,9 @@ export default function Pagination({ total, page, perPage, onChange }) {
           disabled={page === totalPages}
           onClick={() => onChange(page + 1)}
           aria-label="Página siguiente"
-          style={{ ...btnBase, opacity: page === totalPages ? .35 : 1, color: '#627080' }}
-          onMouseEnter={e => { if (page < totalPages) { e.currentTarget.style.background = '#F2F3F5'; e.currentTarget.style.color = '#263442'; e.currentTarget.style.borderColor = '#D4DDE6' } }}
-          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#627080'; e.currentTarget.style.borderColor = '#E8EBEF' }}
+          style={{ ...btnBase, opacity: page === totalPages ? .35 : 1, color: '#59636F' }}
+          onMouseEnter={e => { if (page < totalPages) { e.currentTarget.style.background = '#F6F2EE'; e.currentTarget.style.color = '#20242A'; e.currentTarget.style.borderColor = '#CFC5BB' } }}
+          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#59636F'; e.currentTarget.style.borderColor = '#E6DED6' }}
         >
           <ChevronRight size={15} aria-hidden="true" />
         </button>

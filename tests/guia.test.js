@@ -45,7 +45,7 @@ test('cada paso trae cómo hacerlo y los pasos con pantalla tienen a dónde ir',
 
 test('la ayuda de cada pantalla apunta a pantallas, tutoriales y secciones que existen', async () => {
   const { AYUDA, TUTORIALES } = await import('../src/lib/guia.js')
-  const rutasMenu = ['/dashboard', '/sucursales', '/cajas', '/ventas', '/inventario', '/rutas', '/distribuidores',
+  const rutasMenu = ['/dashboard', '/sucursales', '/cajas', '/ventas', '/compras', '/gastos', '/inventario', '/rutas', '/distribuidores',
     '/descarga-choferes', '/usuarios', '/reportes', '/configuracion', '/guia']
   const ids = new Set(TUTORIALES.map(t => t.id))
   for (const [path, a] of Object.entries(AYUDA)) {

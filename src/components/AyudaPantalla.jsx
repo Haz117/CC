@@ -24,7 +24,8 @@ export default function AyudaPantalla() {
   return (
     <>
       <button type="button" className="btn-secondary" data-recorrido="ayuda" onClick={() => setAbierta(true)} aria-haspopup="dialog">
-        <HelpCircle className="w-4 h-4" aria-hidden="true" /> ¿Cómo se usa?
+        <HelpCircle className="w-4 h-4" aria-hidden="true" />
+        <span className="solo-ancho">¿Cómo se usa?</span><span className="solo-movil">Ayuda</span>
       </button>
       {abierta && (
         <Modal title={tutorial ? tutorial.titulo : `Cómo se usa: ${tituloDe(pathname)}`} onClose={cerrar} maxWidth="lg">
@@ -33,7 +34,7 @@ export default function AyudaPantalla() {
               <>
                 <TutorialAnimado tutorial={tutorial} />
                 <button type="button" onClick={() => setTutorial(null)}
-                  className="flex items-center gap-1.5 text-sm font-semibold py-2" style={{ color: '#C2410C' }}>
+                  className="flex items-center gap-1.5 text-sm font-semibold py-2" style={{ color: '#B45309' }}>
                   <ChevronLeft className="w-4 h-4" aria-hidden="true" /> Volver a la ayuda
                 </button>
               </>
@@ -51,19 +52,19 @@ export default function AyudaPantalla() {
                 )}
                 <ul className="space-y-2.5">
                   {ayuda.puntos.map(p => (
-                    <li key={p} className="flex gap-2.5 text-sm" style={{ color: '#263442' }}>
-                      <span aria-hidden="true" className="mt-2 w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: '#C2410C' }} />
+                    <li key={p} className="flex gap-2.5 text-sm" style={{ color: '#20242A' }}>
+                      <span aria-hidden="true" className="mt-2 w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: '#B45309' }} />
                       <span>{p}</span>
                     </li>
                   ))}
                 </ul>
                 {tutoriales.length > 0 && (
                   <div>
-                    <p className="text-xs font-semibold mb-1" style={{ color: '#627080' }}>Tutoriales paso a paso</p>
+                    <p className="text-xs font-semibold mb-1" style={{ color: '#59636F' }}>Tutoriales paso a paso</p>
                     <div className="flex flex-col">
                       {tutoriales.map(t => (
                         <button key={t.id} type="button" onClick={() => setTutorial(t)}
-                          className="flex items-center gap-2 text-sm font-semibold text-left py-2.5 min-h-[44px]" style={{ color: '#C2410C' }}>
+                          className="flex items-center gap-2 text-sm font-semibold text-left py-2.5 min-h-[44px]" style={{ color: '#B45309' }}>
                           <span className="flex-1">{t.titulo}</span>
                           <ChevronRight className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
                         </button>
