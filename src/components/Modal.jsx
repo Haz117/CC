@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { accionEnter } from '../lib/teclado'
+import { alAtras } from '../lib/atras'
 
 const ENFOCABLES = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
@@ -25,6 +26,8 @@ export default function Modal({
   const tarjeta = useRef(null)
   const cerrar = useRef(onClose)
   useEffect(() => { cerrar.current = onClose })
+  // «Atrás» del teléfono cierra la ventana en vez de salirse de la pantalla
+  useEffect(() => alAtras(() => cerrar.current?.()), [])
   const sizes = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg' }
 
   // El nodo sale del evento (e.currentTarget) y no de la ref: un campo con autoFocus recibe el foco

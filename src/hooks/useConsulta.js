@@ -19,7 +19,7 @@ const MINIMO_ENTRE_RECARGAS = 10000  // con muchas ventas seguidas no se recarga
 const esFaltaDeRed = (error) => error?.codigo === 'RED' || (typeof navigator !== 'undefined' && navigator.onLine === false)
 
 export function useConsulta(consultar, deps = [], { enVivo = [], activo = true } = {}) {
-  const [estado, setEstado] = useState({ datos: undefined, error: null, cargando: activo, actualizando: false, copiaDe: null })
+  const [estado, setEstado] = useState({ datos: undefined, error: null, cargando: activo, actualizando: false, copiaDe: null, de: null })
   const consultaRef = useRef(consultar)
   const pedido = useRef(0)
   const ultimaCarga = useRef(0)
@@ -33,35 +33,48 @@ export function useConsulta(consultar, deps = [], { enVivo = [], activo = true }
   const clave = JSON.stringify(deps)
   const llave = useRef(null)
   llave.current = esDemo() ? null : llaveCopia(String(consultar), clave)
+  // De qué filtro son los datos en pantalla: sin señal, los de «Hoy» no pueden quedarse diciendo que son del mes
+  const filtro = useRef(clave)
+  filtro.current = clave
 
   const recargar = useCallback(async () => {
     const id = ++pedido.current
     const miLlave = llave.current
+    const de = filtro.current
     ultimaCarga.current = Date.now()
     setEstado(e => ({ ...e, cargando: e.datos === undefined, actualizando: e.datos !== undefined }))
     // Mientras llega la respuesta, lo de la vez pasada (solo si la pantalla sigue vacía)
     const copia = leerCopia(miLlave).catch(() => null)
     copia.then(c => {
       if (c && id === pedido.current && !navigator.onLine) marcarCopia(c.en)
-      if (c && id === pedido.current) setEstado(e => (e.datos === undefined ? { ...e, datos: c.datos, cargando: false, actualizando: true, copiaDe: c.en } : e))
+      if (c && id === pedido.current) setEstado(e => (e.datos === undefined || e.de !== de
+        ? { ...e, datos: c.datos, cargando: false, actualizando: true, copiaDe: c.en, de } : e))
     })
+    // Con otro filtro, los números de antes solo se dejan un momento (para no parpadear): si la respuesta tarda
+    // o no hay señal, se quitan. Dirían «Mes» con lo de hoy.
+    const quitarLosDeOtro = () => {
+      if (id === pedido.current) setEstado(e => (e.datos !== undefined && e.de !== de ? { datos: undefined, error: null, cargando: true, actualizando: false, copiaDe: null, de } : e))
+    }
+    const tarda = setTimeout(quitarLosDeOtro, navigator.onLine ? 1200 : 150)
     try {
       const datos = await consultaRef.current()
       marcarSincronizado()
       guardarCopia(miLlave, datos).catch(() => {})
-      if (id === pedido.current) setEstado({ datos, error: null, cargando: false, actualizando: false, copiaDe: null })
+      if (id === pedido.current) setEstado({ datos, error: null, cargando: false, actualizando: false, copiaDe: null, de })
     } catch (error) {
       if (id !== pedido.current) return
       const guardada = esFaltaDeRed(error) ? await copia : null
       if (id !== pedido.current) return
       setEstado(e => {
-        if (!esFaltaDeRed(error)) return { ...e, error, cargando: false, actualizando: false }
-        // Sin señal: se queda lo que ya estaba en pantalla, o la copia del equipo; error solo si no hay nada
-        if (e.datos !== undefined) return { ...e, error: null, cargando: false, actualizando: false, copiaDe: e.copiaDe ?? ultimaBuena.current }
-        if (guardada) { marcarCopia(guardada.en); return { datos: guardada.datos, error: null, cargando: false, actualizando: false, copiaDe: guardada.en } }
-        return { ...e, error, cargando: false, actualizando: false }
+        const mismos = e.datos !== undefined && e.de === de
+        const vacio = { datos: undefined, error, cargando: false, actualizando: false, copiaDe: null, de }
+        if (!esFaltaDeRed(error)) return mismos ? { ...e, error, cargando: false, actualizando: false } : vacio
+        // Sin señal: se queda lo que ya estaba en pantalla si es de este filtro, o la copia del equipo; error solo si no hay nada
+        if (mismos) return { ...e, error: null, cargando: false, actualizando: false, copiaDe: e.copiaDe ?? ultimaBuena.current }
+        if (guardada) { marcarCopia(guardada.en); return { datos: guardada.datos, error: null, cargando: false, actualizando: false, copiaDe: guardada.en, de } }
+        return vacio
       })
-    }
+    } finally { clearTimeout(tarda) }
   }, [])
 
 

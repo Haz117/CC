@@ -292,7 +292,8 @@ export default function Distribuidores() {
           <ul className="sm:hidden lista-movil">
             {filas.map(p => {
               const stats = porChofer.get(p.usuario_id)
-              const esChofer = p.rol_ruta === ROL_RUTA.CHOFER
+              // Un encargado que también sale a vender se ve con sus ventas y lo que tiene a cargo
+              const esChofer = p.rol_ruta === ROL_RUTA.CHOFER || stats?.jornadas > 0
               return (
                 <li key={p.usuario_id} style={p.activo ? undefined : { opacity: 0.6 }}>
                   <button type="button" onClick={() => setEditando(p)} className="lista-movil-fila" aria-label={`Editar a ${p.usuario?.nombre_completo}`}>
@@ -333,7 +334,8 @@ export default function Distribuidores() {
               <tbody>
                 {filas.map(p => {
                   const stats = porChofer.get(p.usuario_id)
-                  const esChofer = p.rol_ruta === ROL_RUTA.CHOFER
+                  // Un encargado que también sale a vender se ve con sus ventas y lo que tiene a cargo
+              const esChofer = p.rol_ruta === ROL_RUTA.CHOFER || stats?.jornadas > 0
                   return (
                     <tr key={p.usuario_id} style={p.activo ? undefined : { opacity: 0.6 }}>
                       <td>

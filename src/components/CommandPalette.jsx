@@ -34,9 +34,10 @@ export default function CommandPalette({ open, onClose }) {
       ? todos.filter(item => item.group !== 'Ayuda')   // la ayuda sale al buscar, para no llenar la lista
       : todos
           .map(item => {
-            const q = sinAcentos(query)
+            const q = sinAcentos(query.trim())
+            const palabras = q.split(/\s+/)   // «perdió teléfono» encuentra «Se perdió un teléfono»
             // Primero lo que coincide en el título; luego en el grupo o en el texto de la ayuda
-            const peso = contiene(item.label, q) ? 0 : contiene(item.group, q) ? 1 : item.extra && contiene(item.extra, q) ? 2 : null
+            const peso = contiene(item.label, q) ? 0 : contiene(item.group, q) ? 1 : palabras.every(p => contiene(`${item.label} ${item.group} ${item.extra ?? ''}`, p)) ? 2 : null
             return peso === null ? null : { item, peso }
           })
           .filter(Boolean)

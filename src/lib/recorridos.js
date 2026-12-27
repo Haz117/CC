@@ -192,7 +192,7 @@ export const RECORRIDOS = {
         texto: 'Cuántas cajas están abiertas y cuántas cerraron con faltante o sobrante.',
       },
       {
-        objetivo: 'main table',
+        objetivo: ['main table', 'main .lista-movil'],
         titulo: 'Cada turno de caja',
         texto: 'Cada renglón es un turno. «Con faltante»: faltó dinero al contar. «Con sobrante»: sobró. «Sin corte»: cerraron sin contar. Toca uno para ver el detalle.',
         toca: true,
@@ -250,7 +250,7 @@ export const RECORRIDOS = {
         toca: true,
       },
       {
-        objetivo: 'main table',
+        objetivo: ['main table', 'main .lista-movil'],
         titulo: 'Ver el ticket',
         texto: 'Toca cualquier venta para ver su ticket completo: qué se vendió, cuánto y cómo pagaron.',
         toca: true,
@@ -316,7 +316,7 @@ export const RECORRIDOS = {
         toca: true,
       },
       {
-        objetivo: 'main table',
+        objetivo: ['main table', 'main .lista-movil'],
         titulo: 'Corregir o dar acceso',
         texto: 'El lápiz cambia su puesto o su sucursal. El botón de la cadena sale en administradores y rutas: les crea su cuenta con un correo y una contraseña.',
       },
@@ -361,7 +361,7 @@ export const RECORRIDOS = {
     pasos: [
       {
         titulo: '¿Para qué sirve esta pantalla?',
-        texto: 'Aquí se ajusta el sistema: datos de la empresa, tickets, impuestos, formas de pago y tu contraseña.',
+        texto: 'Aquí cambias tu contraseña, ves si el sistema está conectado y revisas quién hizo qué.',
         escena: 'flujo',
       },
       {
@@ -371,8 +371,8 @@ export const RECORRIDOS = {
         toca: true,
       },
       {
-        titulo: 'Cuidado',
-        texto: 'Lo que cambies aquí (impuestos, formas de pago, tickets) lo usan todas las cajas. Cambia solo lo que conozcas.',
+        titulo: '¿Y los tickets?',
+        texto: 'Los datos de la empresa, los tickets y las formas de pago se cambian en la caja del almacén, no aquí.',
       },
       AYUDA,
     ],

@@ -148,7 +148,7 @@ export default function Inventario() {
   }, [sucursalId], { enVivo: ['ordenes_reabastecimiento'] })
 
   const productos = useMemo(() => (datos ? armarInventario(datos) : []), [datos])
-  const ordenes = datos?.ordenes ?? []
+  const ordenes = useMemo(() => (datos?.ordenes ?? []).filter(o => !sucursalId || String(o.sucursal_id) === String(sucursalId)), [datos, sucursalId])
   const [nombreProducto, unidadProducto] = useMemo(() => {
     const porId = new Map(productos.map(p => [p.id, p]))
     return [(id) => porId.get(id)?.nombre ?? '—', (id) => porId.get(id)?.unidad]

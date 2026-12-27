@@ -17,7 +17,7 @@ import { Kpis, SinDatos } from './piezas'
 export default function ReporteMermas({ filtro, nombreCorto }) {
   const [page, setPage] = useState(1)
   const q = useConsulta(
-    () => listarMermas({ ...filtro, porPagina: 500 }),
+    () => listarMermas(filtro),
     [filtro.desde, filtro.hasta, filtro.sucursalId],
   )
   const mermas = q.datos?.filas

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AuthContext } from './contexto'
-import { supabase, supabaseConfigurado, errorConfiguracion, setRecordarSesion } from '../lib/supabase'
+import { supabase, supabaseConfigurado, errorConfiguracion, setRecordarSesion, sesionEnElEquipo } from '../lib/supabase'
 import { cerrarCanales } from '../lib/tiempoReal'
 import { fijarDemo, esDemo, limpiarCache, demo } from '../api/fuente'
 import { olvidarEsteEquipo } from '../api/push'
@@ -61,9 +61,11 @@ export default function AuthProvider({ children }) {
   const cuenta  = useRef(null) // id de Auth cuyo perfil ya está validado
   const enCurso = useRef(null)
   const entrarRef = useRef(null)
+  const porValidar = useRef(false) // se entró con lo guardado: falta confirmarlo con la nube
 
   const salir = useCallback(() => {
     cuenta.current = null
+    porValidar.current = false
     setPerfil(null)
     setRecuperando(false)
     setEstado('fuera')
@@ -82,6 +84,7 @@ export default function AuthProvider({ children }) {
         const nuevo = { ...(await consultarPerfil()), correo: sesion.user.email }
         if (cuenta.current !== sesion.user.id) limpiarCache()
         cuenta.current = sesion.user.id
+        porValidar.current = false
         fijarDueno(sesion.user.id)
         guardarPerfil(sesion.user.id, nuevo)
         // En las revalidaciones el perfil casi nunca cambia: se conserva el objeto para no repintar todo.
@@ -117,6 +120,31 @@ export default function AuthProvider({ children }) {
   }, [])
   useEffect(() => { entrarRef.current = entrar }, [entrar])
 
+  // Sin señal y con la sesión vencida (dura 1 hora): se entra con el último perfil validado y las copias del
+  // equipo. Al volver la señal se renueva y se valida; si ya no vale, se cierra.
+  const entrarConLoGuardado = useCallback(() => {
+    const sesion = sesionEnElEquipo()
+    const conocido = sesion && perfilGuardado(sesion.user.id)
+    if (!conocido) return false
+    cuenta.current = sesion.user.id
+    porValidar.current = true
+    fijarDueno(sesion.user.id)
+    setPerfil(conocido)
+    setAviso(null)
+    setEstado('dentro')
+    window.addEventListener('online', async () => {
+      const { data } = await supabase.auth.getSession()
+      if (data.session) entrarRef.current?.(data.session).catch(() => {})
+    }, { once: true })
+    return true
+  }, [])
+  // supabase-js insiste medio minuto en renovar una sesión vencida antes de contestar: no se le espera
+  useEffect(() => {
+    if (!supabase) return
+    const reloj = setTimeout(() => { if (cuenta.current === null && !enCurso.current && !esDemo()) entrarConLoGuardado() }, 2500)
+    return () => clearTimeout(reloj)
+  }, [entrarConLoGuardado])
+
   useEffect(() => {
     if (!supabase) return
     const { data } = supabase.auth.onAuthStateChange((evento, sesion) => {
@@ -128,15 +156,16 @@ export default function AuthProvider({ children }) {
         }
         if (evento === 'PASSWORD_RECOVERY') setRecuperando(true)
         if (!sesion) {
-          if (evento === 'INITIAL_SESSION') setEstado('fuera')
+          if (evento !== 'INITIAL_SESSION') return
+          if (cuenta.current === null && !entrarConLoGuardado()) setEstado('fuera')
           return
         }
         // Al entrar, al restaurar la sesión y en cada renovación (cada hora) se vuelve a validar el perfil.
-        if (evento === 'TOKEN_REFRESHED' || sesion.user.id !== cuenta.current) entrar(sesion).catch(() => {})
+        if (evento === 'TOKEN_REFRESHED' || porValidar.current || sesion.user.id !== cuenta.current) entrar(sesion).catch(() => {})
       }, 0)
     })
     return () => data.subscription.unsubscribe()
-  }, [entrar, salir])
+  }, [entrar, salir, entrarConLoGuardado])
 
   const iniciarSesion = useCallback(async (correo, contrasena, recordar) => {
     setRecordarSesion(recordar)

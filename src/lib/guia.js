@@ -228,7 +228,7 @@ export const TUTORIALES = [
     escena: 'pin',
     titulo: 'Un chofer deja de trabajar',
     pasos: [
-      'Choferes → busca a la persona → «Quitar acceso». Ya no podrá entrar en ningún teléfono.',
+      'Choferes → busca a la persona y ábrela → «Dar de baja del teléfono del camión». Ya no podrá entrar en ningún teléfono.',
       'Su historial (jornadas, ventas, efectivo a cargo) se conserva.',
       'Si regresa, al darle acceso de nuevo se le pide un PIN nuevo.',
     ],
@@ -302,7 +302,7 @@ export const PANTALLAS_GUIA = [
   { path: '/usuarios', texto: 'Personas del sistema y su acceso a la web. Se dan de alta en la caja del almacén.' },
   { path: '/gastos', texto: 'Renta, servicios y sueldos de cada mes: cuánto se fue, en qué y en qué sucursal.' },
   { path: '/reportes', texto: 'Ventas, cortes, inventario, mermas, métodos de pago y crédito, para revisar y exportar.' },
-  { path: '/configuracion', texto: 'Datos de la empresa, tickets, impuestos, métodos de pago, tu cuenta y la bitácora.' },
+  { path: '/configuracion', texto: 'Tu cuenta y contraseña, el estado del sistema y la bitácora.' },
 ]
 
 /* ── Palabras que se usan en el sistema ── */
@@ -423,8 +423,8 @@ export const AYUDA = {
   },
   '/configuracion': {
     puntos: [
-      'Datos de la empresa, tickets, impuestos y métodos de pago que usan las cajas.',
-      '«Mi cuenta» para cambiar tu contraseña; «Bitácora» para ver quién hizo qué.',
+      '«Mi cuenta» para cambiar tu contraseña y «Sistema» para ver si todo está conectado.',
+      '«Bitácora» para ver quién hizo qué. Los tickets y los datos de la empresa se cambian en la caja del almacén.',
     ],
   },
 }

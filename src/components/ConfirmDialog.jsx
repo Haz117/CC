@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertTriangle, Info } from 'lucide-react'
+import { alAtras } from '../lib/atras'
 
 // Se monta en <body>, como Modal: dentro de la página quedaba debajo de la barra de navegación del
 // celular y sus botones no se podían tocar. El foco entra en "Cancelar", la opción segura.
@@ -24,9 +25,19 @@ export default function ConfirmDialog({
   // después de montar esta, y el efecto corre después de esa limpieza.
   const cancelar = useRef(null)
   useEffect(() => { cancelar.current?.focus() }, [])
+  const alCancelar = useRef(onCancel)
+  useEffect(() => { alCancelar.current = onCancel })
+  useEffect(() => alAtras(() => alCancelar.current()), [])
+  // Tab da la vuelta entre los dos botones, sin irse a la página de atrás
+  const alTab = (e) => {
+    if (e.key !== 'Tab') return
+    e.preventDefault()
+    const botones = [...e.currentTarget.querySelectorAll('button:not([disabled])')]
+    if (botones.length) botones[(botones.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1) + botones.length) % botones.length].focus()
+  }
 
   return createPortal(
-    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onCancel()}>
+    <div className="modal-overlay" onKeyDown={alTab} onClick={e => e.target === e.currentTarget && onCancel()}>
       <div className="modal-card max-w-sm" role="alertdialog" aria-modal="true" aria-labelledby={idTitulo} aria-describedby={idMensaje} style={{ overflowX: 'hidden', overflowY: 'auto', maxHeight: 'calc(100dvh - 2rem)' }}>
         {/* Top accent stripe */}
         <div className="h-[3px] w-full" style={{ background: accentColor }} />

@@ -30,6 +30,9 @@ export function aErrorDatos(error) {
     return new ErrorDatos('La nube todavía no tiene lo necesario para esta pantalla. Avisa a quien les da soporte.', 'SIN_TABLAS')
   if (/failed to fetch|networkerror|load failed/i.test(texto))
     return new ErrorDatos('No se pudo conectar. Revisa tu conexión a internet.', 'RED')
+  // Una página de error del servicio (502, 504) en lugar de datos: es como no tener conexión
+  if (/<html|<!doctype|bad gateway|gateway time-?out|service unavailable/i.test(texto))
+    return new ErrorDatos('La nube no respondió. Inténtalo de nuevo en un momento.', 'RED')
   return new ErrorDatos(texto || 'No se pudieron consultar los datos.', error?.code)
 }
 

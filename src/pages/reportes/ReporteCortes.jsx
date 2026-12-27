@@ -9,7 +9,7 @@ import TableCard from '../../components/TableCard'
 import AvisoError from '../../components/AvisoError'
 import { downloadCSV } from '../../utils/csv'
 import { useConsulta } from '../../hooks/useConsulta'
-import { listarCortes } from '../../api/cajas'
+import { listarTodosLosCortes } from '../../api/cajas'
 import { pesos, fecha, hora, diaCorto, fmtDec, diaLocal, plural } from '../../utils/fmt'
 import { PAGE_SIZE, tooltipStyle, ejeMiles, tick } from './constantes'
 import { Kpis, SinDatos } from './piezas'
@@ -19,7 +19,7 @@ import Grafica from '../../components/Grafica'
 export default function ReporteCortes({ filtro, nombreCorto }) {
   const [page, setPage] = useState(1)
   const q = useConsulta(
-    () => listarCortes({ ...filtro, porPagina: 500 }),
+    () => listarTodosLosCortes(filtro),
     [filtro.desde, filtro.hasta, filtro.sucursalId],
   )
   const cortes = q.datos?.filas

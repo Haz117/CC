@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import { esDemo, demo, filas, aErrorDatos } from './fuente'
+import { esDemo, demo, filas, traerTodo, aErrorDatos } from './fuente'
 
 // Turno de cada caja y su corte (esperado, contado, diferencia), con quién lo abrió,
 // quién lo cerró, la caja y sus entradas y retiros de efectivo.
@@ -19,6 +19,18 @@ export async function listarTurnosAbiertos({ sucursalId } = {}) {
 }
 
 // Cortes de caja (turnos cerrados), del más reciente al más antiguo. Regresa { filas, total }.
+// Todos los cortes del periodo, para los totales del reporte: con un tope fijo salían incompletos sin avisar.
+export async function listarTodosLosCortes({ sucursalId, desde, hasta } = {}) {
+  if (esDemo()) return (await demo()).listarCortes({ sucursalId, desde, hasta, pagina: 0, porPagina: 100000 })
+  return traerTodo(opciones => {
+    let consulta = supabase.from('turnos_caja').select(TURNO, opciones).eq('estado', 'CERRADO')
+    if (sucursalId) consulta = consulta.eq('sucursal_id', sucursalId)
+    if (desde) consulta = consulta.gte('cerrado_en', desde)
+    if (hasta) consulta = consulta.lt('cerrado_en', hasta)
+    return consulta.order('cerrado_en', { ascending: false }).order('id')
+  })
+}
+
 export async function listarCortes({ sucursalId, desde, hasta, pagina = 0, porPagina = 50 } = {}) {
   if (esDemo()) return (await demo()).listarCortes({ sucursalId, desde, hasta, pagina, porPagina })
   let consulta = supabase.from('turnos_caja').select(TURNO, { count: 'exact' }).eq('estado', 'CERRADO')

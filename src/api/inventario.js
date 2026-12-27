@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import { esDemo, demo, filas, traerTodo, aErrorDatos } from './fuente'
+import { esDemo, demo, filas, traerTodo } from './fuente'
 
 // Catálogo con su categoría y sus presentaciones (granel, pieza, caja).
 // No se borra nada: en catálogos se filtra `activo = true` y `eliminado_en is null`.
@@ -45,18 +45,16 @@ export async function listarOrdenesPendientes() {
 }
 
 // Producto perdido o dañado, con su costo. Regresa { filas, total }.
-export async function listarMermas({ sucursalId, desde, hasta, pagina = 0, porPagina = 100 } = {}) {
-  if (esDemo()) return (await demo()).listarMermas({ sucursalId, desde, hasta, pagina, porPagina })
-  let consulta = supabase.from('mermas')
-    .select('folio, fecha, cantidad, costo_centavos, motivo, sucursal_id, productos(nombre, unidad)', { count: 'exact' })
-  if (sucursalId) consulta = consulta.eq('sucursal_id', sucursalId)
-  if (desde) consulta = consulta.gte('fecha', desde)
-  if (hasta) consulta = consulta.lt('fecha', hasta)
-  const { data, error, count } = await consulta
-    .order('fecha', { ascending: false })
-    .range(pagina * porPagina, (pagina + 1) * porPagina - 1)
-  if (error) throw aErrorDatos(error)
-  return { filas: data ?? [], total: count ?? data?.length ?? 0 }
+export async function listarMermas({ sucursalId, desde, hasta } = {}) {
+  if (esDemo()) return (await demo()).listarMermas({ sucursalId, desde, hasta, pagina: 0, porPagina: 100000 })
+  return traerTodo(opciones => {
+    let consulta = supabase.from('mermas')
+      .select('id, folio, fecha, cantidad, costo_centavos, motivo, sucursal_id, productos(nombre, unidad)', opciones)
+    if (sucursalId) consulta = consulta.eq('sucursal_id', sucursalId)
+    if (desde) consulta = consulta.gte('fecha', desde)
+    if (hasta) consulta = consulta.lt('fecha', hasta)
+    return consulta.order('fecha', { ascending: false }).order('id')
+  })
 }
 
 // Promociones de hoy y las que vienen. La caja las guarda como un mayoreo que empieza desde la primera pieza (0.001).

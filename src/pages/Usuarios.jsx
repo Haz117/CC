@@ -163,7 +163,7 @@ function NuevoUsuario({ sucursales, usuarios, sucursalInicial, onClose, onCreado
     const e = {}
     if (!form.nombre.trim()) e.nombre = 'Escribe el nombre completo.'
     if (!/^[A-Za-z0-9._-]{3,30}$/.test(form.usuario.trim())) e.usuario = 'De 3 a 30 letras o números, sin espacios.'
-    if (form.contrasena.length < 6) e.contrasena = 'Al menos 6 caracteres.'
+    if (form.contrasena.trim().length < 6) e.contrasena = 'Al menos 6 caracteres.'
     if (!esAdmin && !form.sucursalId) e.sucursalId = 'Toca la sucursal donde va a trabajar.'
     setErrores(e)
     if (Object.keys(e).length) return

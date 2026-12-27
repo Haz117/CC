@@ -44,7 +44,7 @@ export function useAvisos() {
       },
       c.ordenesPendientes > 0 && {
         id: 'ordenes', tipo: 'error', Icon: PackageSearch, path: '/inventario',
-        texto: `${plural(c.ordenesPendientes, 'producto bajó', 'productos bajaron')} del mínimo: reabastecimiento pendiente`,
+        texto: `${plural(c.ordenesPendientes, 'pedido de sucursal', 'pedidos de sucursales')} por surtir: hay productos bajo el mínimo`,
       },
       c.cortesConDiferencia > 0 && {
         id: 'cortes', tipo: 'error', Icon: AlertTriangle, path: '/cajas',

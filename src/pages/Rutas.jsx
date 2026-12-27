@@ -218,7 +218,7 @@ function ChequeoJornada({ jornada }) {
 }
 
 /* ── Detalle de una jornada: liquidación, chequeo, merma y ventas ──── */
-function DetalleJornada({ jornada, onClose, resaltar = null }) {
+function DetalleJornada({ jornada, onClose, alCambiar, resaltar = null }) {
   const { datos: ventas, cargando, error, recargar } = useConsulta(() => listarVentasDeJornada(jornada.jornada_id), [jornada.jornada_id], { enVivo: ['ruta_envios'] })
   // El chofer no cancela en el teléfono: si una venta salió mal, se cancela aquí con su motivo
   const [cancelando, setCancelando] = useState(null)
@@ -229,7 +229,7 @@ function DetalleJornada({ jornada, onClose, resaltar = null }) {
     try {
       await cancelarVentaRuta(v.id, motivo)
       toast.success(`Venta ${v.folio.split('-').pop()} cancelada. La mercancía regresó al camión.`)
-      setCancelando(null); setMotivo(''); recargar()
+      setCancelando(null); setMotivo(''); recargar(); alCambiar?.()
     } catch (e) { toast.error(e.message) } finally { setGuardando(false) }
   }
   const mermas = useConsulta(() => listarMermasDeJornada(jornada.jornada_id), [jornada.jornada_id], { enVivo: ['ruta_envios'] })
@@ -644,7 +644,7 @@ function Jornadas({ rutas, cargandoRutas }) {
         </div>
       )}
 
-      {detalle && <DetalleJornada jornada={detalle} resaltar={resaltar} onClose={() => { setDetalle(null); setResaltar(null) }} />}
+      {detalle && <DetalleJornada jornada={jornadas.find(j => j.jornada_id === detalle.jornada_id) ?? detalle} alCambiar={recargar} resaltar={resaltar} onClose={() => { setDetalle(null); setResaltar(null) }} />}
     </>
   )
 }
@@ -1147,7 +1147,7 @@ function PedidosSucursales() {
       ]} />
       <AvisoError error={error} onReintentar={recargar} />
       {cargando && !datos ? <SkeletonTableRows rows={4} /> : pedidos.length === 0 ? (
-        <EmptyState icon={PackageCheck} title="No hay pedidos a sucursales" description="Cuando el almacén surta una sucursal desde la caja, aparecerá aquí." />
+        <EmptyState icon={PackageCheck} title="No hay pedidos a sucursales" subtitle="Cuando el almacén surta una sucursal desde la caja, aparecerá aquí." />
       ) : (
         <ul className="space-y-2">
           {pedidos.map(p => {
