@@ -52,6 +52,18 @@ export async function crearPersona({ nombre, usuario, contrasena, rol, sucursalI
   return cuentasApp({ accion: 'crear_persona', nombre, usuario_nuevo: usuario, contrasena_caja: contrasena, rol, sucursal_id: sucursalId })
 }
 
+// Corrige el puesto o la sucursal de una persona. Las mismas reglas que la caja: con una caja abierta no se
+// cambia de sucursal, porque vendería con la existencia de una y el corte de otra.
+export async function cambiarPuesto(usuarioId, { rol, sucursalId, cambiaSucursal }) {
+  if (esDemo()) return (await demo()).cambiarPuesto(usuarioId, { rol, sucursalId })
+  if (cambiaSucursal) {
+    const abiertas = await filas(supabase.from('turnos_caja').select('id').eq('usuario_id', usuarioId).eq('estado', 'ABIERTO').limit(1))
+    if (abiertas.length) throw new Error('Tiene una caja abierta en su sucursal de ahora. Haz su corte y después cámbialo.')
+  }
+  const cambiados = await filas(supabase.from('usuarios').update({ rol, sucursal_id: sucursalId }).eq('id', usuarioId).select('id'))
+  if (!cambiados.length) throw new Error('No se pudo guardar el cambio. Vuelve a entrar con tu usuario e intenta de nuevo.')
+}
+
 // Crea (o le cambia la contraseña a) la cuenta con la que entra una persona: la del teléfono
 // del camión si es de una ruta, si no la del panel web. Ya no hace falta crearla en Supabase.
 export async function crearCuenta(usuarioId, correo, contrasena) {

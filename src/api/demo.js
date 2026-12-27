@@ -363,7 +363,7 @@ export async function listarSucursales() {
 
 export async function listarUsuarios() {
   await espera()
-  return USUARIOS
+  return USUARIOS.map(u => ({ ...u })) // copia, como llega de la nube: así la pantalla nota los cambios
 }
 
 export async function vincularUsuario(usuarioId) {
@@ -384,6 +384,11 @@ export async function crearPersona({ nombre, usuario, rol, sucursalId }) {
   }
   USUARIOS.push(nuevo)
   return { id: nuevo.id, correo: null, es_ruta: false, personal: null }
+}
+
+export async function cambiarPuesto(usuarioId, { rol, sucursalId }) {
+  await espera()
+  Object.assign(USUARIOS.find(u => u.id === usuarioId), { rol, sucursal_id: sucursalId })
 }
 
 const METAS = { 'suc-centro': 18000000, 'suc-norte': 16000000, 'suc-sur': 11000000, 'suc-oriente': 12000000 }

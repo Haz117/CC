@@ -50,8 +50,8 @@ export const PASOS = [
     titulo: 'Da acceso a choferes y encargados',
     porque: 'En el teléfono del camión cada quien entra con su usuario y su PIN de 4 números.',
     como: [
-      'La persona debe existir en Usuarios (se da de alta en la caja del almacén).',
-      'Entra a Choferes → «Agregar chofer o encargado», elige a la persona, su papel (chofer, encargado o almacén) y su PIN.',
+      'Entra a Choferes → «Agregar chofer o encargado», escribe su nombre, toca qué va a hacer y ponle un PIN.',
+      'Al terminar salen su usuario y su PIN: dáselos, con eso entra.',
       'Si la limitas a una ruta, solo podrá entrar en el teléfono de esa ruta.',
     ],
     ir: { path: '/distribuidores', texto: 'Ir a Choferes' },
@@ -405,7 +405,9 @@ export const AYUDA = {
     puntos: [
       'Si alguien quiso entrar a una caja fuera de su horario, arriba aparece con el botón «Dejarlo entrar»: le sirve una sola vez.',
       '«Nuevo usuario» da de alta a una persona: su nombre, su usuario y contraseña para la caja, su puesto y su sucursal o ruta.',
-      'El botón de la cadena le crea su cuenta: correo y contraseña. Si es de una ruta, es la cuenta del teléfono del camión; si no, la de esta página.',
+      '¿Quedó en la sucursal equivocada? El lápiz («Cambiar puesto o sucursal») lo corrige.',
+      'El administrador va siempre en el almacén central: ve todas las sucursales y no hay que elegirle una.',
+      'El botón de la cadena sale solo en administradores y rutas: les crea su cuenta para esta página o para el teléfono del camión. A cajeros y supervisores les basta la caja.',
       'El PIN de los choferes se pone en Choferes.',
     ],
     seccion: 'primeros-pasos',

@@ -100,7 +100,7 @@ export const RECORRIDOS = {
       {
         objetivo: { sel: 'main button', texto: 'Agregar chofer o encargado' },
         titulo: 'Agregar a alguien al camión',
-        texto: 'Eliges a la persona, su papel (chofer, encargado o almacén) y su PIN de 4 dígitos. Con eso entra en el teléfono del camión.',
+        texto: 'Escribe su nombre, toca qué va a hacer y ponle un PIN de 4 números. Al final te da su usuario para entrar al teléfono del camión.',
         toca: true,
       },
       {
@@ -306,7 +306,7 @@ export const RECORRIDOS = {
       {
         objetivo: { sel: 'main button', texto: 'Nuevo usuario' },
         titulo: 'Agregar a alguien',
-        texto: 'Toca «Nuevo usuario». Escribe su nombre, su usuario y contraseña para la caja, su puesto y su sucursal. Si trabaja en un camión, elige su ruta.',
+        texto: 'Toca «Nuevo usuario». Escribe su nombre, toca qué va a hacer y dónde trabaja, y ponle una contraseña. Si te equivocas de sucursal, se cambia con el lápiz.',
         toca: true,
       },
       {
@@ -317,12 +317,12 @@ export const RECORRIDOS = {
       },
       {
         objetivo: 'main table',
-        titulo: 'Darle acceso a la web o al camión',
-        texto: 'En cada persona, el botón de la cadena (🔗) le crea su cuenta: escribes un correo y una contraseña y listo. Si es de una ruta, es la cuenta del teléfono del camión.',
+        titulo: 'Corregir o dar acceso',
+        texto: 'El lápiz cambia su puesto o su sucursal. El botón de la cadena sale en administradores y rutas: les crea su cuenta con un correo y una contraseña.',
       },
       {
         titulo: '¿Y los choferes?',
-        texto: 'Su PIN para el teléfono se pone en Choferes.',
+        texto: 'Se dan de alta en Choferes: ahí les pones su PIN y su ruta.',
       },
       AYUDA,
     ],

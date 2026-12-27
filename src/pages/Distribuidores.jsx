@@ -1,5 +1,5 @@
 ﻿import { useMemo, useState } from 'react'
-import { Users, Plus, Edit, UserX, Navigation, ShoppingCart, AlertTriangle, KeyRound, Truck, ChevronRight } from 'lucide-react'
+import { Users, Plus, Edit, UserX, Navigation, ShoppingCart, AlertTriangle, KeyRound, Truck, ChevronRight, ClipboardCheck, Warehouse, Route } from 'lucide-react'
 import PageHeader from '../components/PageHeader'
 import EnVivo from '../components/EnVivo'
 import KpiBar from '../components/KpiBar'
@@ -8,6 +8,7 @@ import FiltroPeriodo from '../components/FiltroPeriodo'
 import SearchInput from '../components/SearchInput'
 import Segmentado from '../components/Segmentado'
 import Selector from '../components/Selector'
+import ElegirUno from '../components/ElegirUno'
 import Badge from '../components/Badge'
 import Estado from '../components/Estado'
 import Modal from '../components/Modal'
@@ -26,28 +27,45 @@ import { useDebounce } from '../hooks/useDebounce'
 import { usePersistedState } from '../hooks/usePersistedState'
 import { listarPersonalRuta, guardarPersonalRuta, quitarPersonalRuta, etiquetaRolRuta, ROL_RUTA } from '../api/distribuidores'
 import { listarJornadas, listarRutas } from '../api/rutas'
-import { listarUsuarios } from '../api/organizacion'
+import { listarUsuarios, listarSucursales, crearPersona } from '../api/organizacion'
 import { jornadasPorChofer, resumenJornadas } from '../lib/calculos'
 import { pesos, plural, rangoCorto, sinAcentos, contiene } from '../utils/fmt'
 import toast from '../utils/toast'
 
 /* Distribuidores: el personal de la app de ruta. Choferes (venden), encargados (autorizan
    cancelaciones) y almacenistas (firman la carga y el cierre), cada uno con su PIN de 4 dígitos.
-   Las personas salen de `usuarios`; aquí solo se les da acceso a la app del camión. */
+   Al agregar a alguien nuevo se crea también en `usuarios`, sin pasar por otra pantalla. */
 
 const ORDEN_ROL = [ROL_RUTA.CHOFER, ROL_RUTA.ENCARGADO, ROL_RUTA.ALMACEN]
 const COLOR_ROL = { CHOFER: 'orange', ENCARGADO: 'purple', ALMACEN: 'teal' }
-const QUE_HACE = {
-  CHOFER: 'Vende en ruta.',
-  ENCARGADO: 'Autoriza cancelaciones.',
-  ALMACEN: 'Firma carga y cierre.',
+const PAPELES = [
+  { valor: ROL_RUTA.CHOFER,    texto: 'Chofer',    detalle: 'Maneja y vende en la ruta',             icono: Truck },
+  { valor: ROL_RUTA.ENCARGADO, texto: 'Encargado', detalle: 'También puede salir a vender',          icono: ClipboardCheck },
+  { valor: ROL_RUTA.ALMACEN,   texto: 'Almacén',   detalle: 'Entrega la carga y recibe el dinero',   icono: Warehouse },
+]
+
+// clopez a partir de «Carlos López»; si ya existe, clopez2
+function usuarioLibre(nombre, usuarios) {
+  const partes = sinAcentos(nombre.trim().toLowerCase()).replace(/[^a-z\s]/g, '').split(/\s+/).filter(Boolean)
+  const junto = (partes[1] ? partes[0][0] + partes[1] : partes[0] ?? '').slice(0, 26)
+  const base = junto.length < 3 ? 'persona' : junto
+  const ocupados = new Set(usuarios.map(u => u.usuario?.toLowerCase()))
+  let propuesta = base
+  for (let n = 2; ocupados.has(propuesta); n++) propuesta = base + n
+  return propuesta
 }
+// Quien solo usa el teléfono del camión no entra a una caja: su contraseña de caja es al azar, nadie la usa
+const claveAlAzar = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('')
 
 function FormPersona({ persona, personal, rutas, onClose, onGuardado, onQuitar }) {
   const nueva = !persona
   // Al devolver el acceso también hace falta PIN nuevo: el viejo pudo quedar sabido mientras no tenía acceso
   const pidePin = nueva || !persona.activo
   const usuarios = useConsulta(listarUsuarios, [], { activo: nueva })
+  const [yaExiste, setYaExiste] = useState(false) // la persona ya está en Usuarios
+  const [nombre, setNombre] = useState('')
+  const [creada, setCreada] = useState(null) // si falla el PIN después de crearla, no se crea dos veces
+  const [listo, setListo] = useState(null)
   const [form, setForm] = useState(() => ({
     usuarioId: persona?.usuario_id ?? '',
     rol: persona?.rol_ruta ?? ROL_RUTA.CHOFER,
@@ -61,43 +79,83 @@ function FormPersona({ persona, personal, rutas, onClose, onGuardado, onQuitar }
   const candidatos = (usuarios.datos ?? []).filter(u => u.activo && !yaEstan.has(u.id))
 
   const guardar = async () => {
-    if (!form.usuarioId) return setError('Elige a la persona')
+    if (nueva && !yaExiste && !creada && !nombre.trim()) return setError('Escribe el nombre')
+    if (!nueva || yaExiste) { if (!form.usuarioId) return setError('Elige a la persona') }
     if (pidePin && !form.pin) return setError(nueva ? 'Asigna un PIN de 4 números' : 'Para devolverle el acceso asigna un PIN nuevo')
     if (form.pin && !/^\d{4}$/.test(form.pin)) return setError('El PIN son 4 números')
     setGuardando(true)
     try {
-      await guardarPersonalRuta(form)
-      const nombre = persona?.usuario?.nombre_completo ?? candidatos.find(u => u.id === form.usuarioId)?.nombre_completo ?? ''
-      toast.success(nueva ? 'Acceso dado' : 'Cambios guardados', nombre)
-      onGuardado()
+      if (!nueva) {
+        await guardarPersonalRuta(form)
+        toast.success('Cambios guardados', persona.usuario?.nombre_completo ?? '')
+        return onGuardado()
+      }
+      let quien = yaExiste ? candidatos.find(u => u.id === form.usuarioId) : creada
+      if (!quien) {
+        const almacen = (await listarSucursales()).find(s => s.es_almacen)
+        if (!almacen) throw new Error('No se encontró el almacén central. Actualiza la página e intenta de nuevo.')
+        const datos = { nombre_completo: nombre.trim(), usuario: usuarioLibre(nombre, usuarios.datos) }
+        const { id } = await crearPersona({ nombre: datos.nombre_completo, usuario: datos.usuario, contrasena: claveAlAzar(), rol: 'CAJERO', sucursalId: almacen.id })
+        quien = { id, ...datos }
+        setCreada(quien)
+      }
+      await guardarPersonalRuta({ ...form, usuarioId: quien.id })
+      setListo({ nombre: quien.nombre_completo, usuario: quien.usuario, pin: form.pin })
     } catch (e) {
       setError(e.message)
       setGuardando(false)
     }
   }
 
-  return (
-    <Modal title={nueva ? 'Agregar al personal de ruta' : persona.usuario?.nombre_completo} subtitle={nueva ? undefined : persona.usuario?.usuario} onClose={onClose}>
+  // El chofer necesita su usuario y su PIN para entrar: se enseñan para dárselos
+  if (listo) return (
+    <Modal title="Listo, ya puede entrar" onClose={onGuardado}>
       <div className="p-6 space-y-4">
-        {nueva && (
-          <FormField label="Persona" required>
-            <AvisoError error={usuarios.error} onReintentar={usuarios.recargar} />
+        <p className="text-sm" style={{ color: '#59636F' }}>Dale estos datos a {listo.nombre}. Con ellos entra al teléfono del camión:</p>
+        <dl className="grid grid-cols-2 gap-3">
+          {[['Usuario', listo.usuario], ['PIN', listo.pin]].map(([t, v]) => (
+            <div key={t} className="rounded-xl p-4" style={{ background: '#FFF1E5' }}>
+              <dt className="text-xs font-semibold" style={{ color: '#59636F' }}>{t}</dt>
+              <dd className="text-xl font-bold break-all" style={{ color: '#20242A' }}>{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="text-sm" style={{ color: '#59636F' }}>El PIN no se vuelve a mostrar, pero lo puedes cambiar aquí. Si el teléfono ya está abierto en «Empezar el día», ciérralo y ábrelo con señal.</p>
+      </div>
+      <div className="modal-footer px-6 py-4 flex justify-end" style={{ borderTop: '1px solid #E6DED6' }}>
+        <button onClick={onGuardado} data-confirmar className="btn-primary">Entendido</button>
+      </div>
+    </Modal>
+  )
+
+  return (
+    <Modal title={nueva ? 'Agregar chofer o encargado' : persona.usuario?.nombre_completo} subtitle={nueva ? undefined : persona.usuario?.usuario} onClose={onClose}>
+      <div className="p-6 space-y-4">
+        {/* Arriba y a la vista: en el teléfono, al fondo del formulario no se alcanzaba a ver */}
+        {error && <p key={error} ref={el => el?.scrollIntoView({ block: 'center' })} className="text-sm font-semibold" role="alert" style={{ color: '#B42318' }}>{error}</p>}
+        {nueva && <AvisoError error={usuarios.error} onReintentar={usuarios.recargar} />}
+        {nueva && !yaExiste && (
+          <FormField label="Nombre completo">
+            <input className="input-field" autoFocus value={nombre} disabled={Boolean(creada)} placeholder="Ej. Carlos López"
+              onChange={e => { setNombre(e.target.value); setError('') }} />
+          </FormField>
+        )}
+        {nueva && yaExiste && (
+          <FormField label="Persona">
             {usuarios.cargando ? <p className="text-sm" style={{ color: '#59636F' }}>Cargando usuarios…</p> : candidatos.length ? (
               <Selector value={form.usuarioId} onChange={cambiar('usuarioId')} etiqueta="Persona"
                 opciones={[{ valor: '', texto: 'Elige a la persona' }, ...candidatos.map(u => ({ valor: u.id, texto: `${u.nombre_completo} · ${u.usuario}` }))]} />
             ) : (
-              <p className="text-sm" style={{ color: '#59636F' }}>No hay usuarios sin acceso. Da de alta a la persona en la caja del almacén.</p>
+              <p className="text-sm" style={{ color: '#59636F' }}>Todos los usuarios ya están aquí. Toca «Es alguien nuevo».</p>
             )}
           </FormField>
         )}
-        <FormField label="Qué hace en la ruta" required>
-          <Segmentado opciones={ORDEN_ROL.map(r => ({ valor: r, texto: etiquetaRolRuta(r) }))} value={form.rol} onChange={cambiar('rol')} etiqueta="Rol en la ruta" />
-          <p className="text-xs mt-1.5" style={{ color: '#59636F' }}>{QUE_HACE[form.rol]}</p>
-        </FormField>
-        <FormField label="Ruta">
-          <Selector value={form.sucursalId} onChange={cambiar('sucursalId')} etiqueta="Ruta"
-            opciones={[{ valor: '', texto: 'Cualquier ruta' }, ...rutas.map(ru => ({ valor: ru.sucursal_id, texto: ru.nombre }))]} />
-        </FormField>
+        {nueva && !creada && (
+          <button type="button" className="text-sm font-semibold" style={{ color: '#B45309', minHeight: 44 }}
+            onClick={() => { setYaExiste(!yaExiste); cambiar('usuarioId')('') }}>
+            {yaExiste ? 'Es alguien nuevo' : 'Ya está en Usuarios: elegirlo de la lista'}
+          </button>
+        )}
         <FormField label={nueva ? 'PIN' : 'PIN nuevo'} required={pidePin}>
           <input
             className="input-field"
@@ -109,9 +167,15 @@ function FormPersona({ persona, personal, rutas, onClose, onGuardado, onQuitar }
             onChange={e => cambiar('pin')(e.target.value.replace(/\D/g, '').slice(0, 4))}
             style={{ letterSpacing: form.pin ? '.4em' : undefined, fontVariantNumeric: 'tabular-nums' }}
           />
-          <p className="text-xs mt-1" style={{ color: '#59636F' }}>4 dígitos. En el teléfono se entra con el usuario y el PIN, así que dos personas pueden tener el mismo PIN.</p>
+          <p className="text-xs mt-1" style={{ color: '#59636F' }}>Con él entra al teléfono del camión. Dos personas pueden tener el mismo.</p>
         </FormField>
-        {error && <p className="text-sm font-semibold" role="alert" style={{ color: '#B42318' }}>{error}</p>}
+        <ElegirUno titulo="¿Qué va a hacer?" opciones={PAPELES} value={form.rol} onChange={(rol) => { cambiar('rol')(rol); if (nueva && rol === ROL_RUTA.ALMACEN) cambiar('sucursalId')('') }} />
+        {/* Quien está en el almacén atiende a todos los camiones: no hay ruta que elegir */}
+        {!(form.rol === ROL_RUTA.ALMACEN && !form.sucursalId) && rutas.length > 0 && (
+          <ElegirUno titulo="¿En qué ruta sale?" value={form.sucursalId} onChange={cambiar('sucursalId')}
+            opciones={[{ valor: '', texto: 'Cualquier ruta', icono: Route }, ...rutas.map(ru => ({ valor: ru.sucursal_id, texto: ru.nombre, icono: Truck }))]}
+            ayuda="Si no estás seguro, déjalo en «Cualquier ruta». Se puede cambiar después." />
+        )}
         {/* En celular la tabla no trae columna de acciones: quitar el acceso también se hace desde aquí */}
         {!nueva && persona.activo && (
           <button type="button" onClick={() => onQuitar(persona)} className="text-sm font-semibold flex items-center gap-1.5" style={{ color: '#B42318', minHeight: 44 }}>
@@ -119,7 +183,7 @@ function FormPersona({ persona, personal, rutas, onClose, onGuardado, onQuitar }
           </button>
         )}
       </div>
-      <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando || (nueva && !candidatos.length)} confirmLabel={guardando ? 'Guardando…' : nueva ? 'Agregar' : !persona.activo ? 'Volver a dar de alta' : 'Guardar'} />
+      <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando || (nueva && (!usuarios.datos || (yaExiste && !candidatos.length)))} confirmLabel={guardando ? 'Guardando…' : nueva ? 'Agregar' : !persona.activo ? 'Volver a dar de alta' : 'Guardar'} />
     </Modal>
   )
 }

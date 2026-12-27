@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Users, UserCheck, Search, Eye, Mail, Building2, Link2, Unlink, UserX, ChevronRight, Plus, LockOpen, Clock } from 'lucide-react'
+import { Users, UserCheck, Search, Eye, Mail, Building2, Link2, Unlink, UserX, ChevronRight, Plus, LockOpen, Clock, Store, Truck, Warehouse, Calculator, Pencil } from 'lucide-react'
 import { SkeletonTableRows } from '../components/Skeleton'
 import Badge from '../components/Badge'
 import Estado from '../components/Estado'
@@ -16,7 +16,8 @@ import EmptyState from '../components/EmptyState'
 import FormField from '../components/FormField'
 import AvisoError from '../components/AvisoError'
 import SelectorSucursal from '../components/SelectorSucursal'
-import Selector from '../components/Selector'
+import ElegirUno from '../components/ElegirUno'
+import { useAuth } from '../auth/contexto'
 import toast from '../utils/toast'
 import { useEscapeKey } from '../hooks/useEscapeKey'
 import { useDebounce } from '../hooks/useDebounce'
@@ -24,7 +25,7 @@ import { usePersistedState } from '../hooks/usePersistedState'
 import { useConsulta } from '../hooks/useConsulta'
 import { useSucursales } from '../hooks/useSucursales'
 import { ROLES, etiquetaRol } from '../lib/navegacion'
-import { listarUsuarios, crearPersona, crearCuenta, listarBloqueos, darAcceso } from '../api/organizacion'
+import { listarUsuarios, crearPersona, crearCuenta, cambiarPuesto, listarBloqueos, darAcceso } from '../api/organizacion'
 import { iniciales, plural, sinAcentos, contiene, fechaHora } from '../utils/fmt'
 import { esCorreo } from '../utils/validar'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
@@ -96,37 +97,82 @@ function DarAcceso({ usuario, esRuta, onClose, onListo }) {
   )
 }
 
-// mlopez a partir de «María López Ruiz», como en la caja.
-const sugerirUsuario = (nombre) => {
+// Solo el administrador entra a esta página, y cada camión a la app del teléfono: a los demás les basta la caja.
+const usaCuenta = (u) => u.rol === 'ADMINISTRADOR' || u.esRuta
+
+// mlopez a partir de «María López Ruiz», como en la caja; si ya existe, mlopez2.
+const sugerirUsuario = (nombre, usuarios = []) => {
   const partes = sinAcentos(nombre.trim().toLowerCase()).replace(/[^a-z\s]/g, '').split(/\s+/).filter(Boolean)
   if (!partes.length) return ''
-  return (partes[0][0] + (partes[1] ?? '')).slice(0, 30)
+  const base = (partes[1] ? partes[0][0] + partes[1] : partes[0]).slice(0, 28)
+  const ocupados = new Set(usuarios.map(u => u.usuario?.toLowerCase()))
+  let propuesta = base
+  for (let n = 2; ocupados.has(propuesta); n++) propuesta = base + n
+  return propuesta
+}
+
+/* ── Qué hace y dónde trabaja: se ve todo a la vez, sin listas que abrir. Lo usan el alta y el cambio ── */
+const PUESTOS = [
+  { valor: 'CAJERO',        texto: 'Cajero',        detalle: 'Vende y cobra',                      icono: Calculator },
+  { valor: 'SUPERVISOR',    texto: 'Supervisor',    detalle: 'Autoriza, hace cortes y recibe',     icono: UserCheck },
+  { valor: 'ADMINISTRADOR', texto: 'Administrador', detalle: 'Controla todo desde el almacén',     icono: Warehouse },
+]
+
+// `conAlmacen`: la persona ya está en el almacén sin ser administrador (así quedan los choferes) y puede seguir ahí
+function PuestoYLugar({ sucursales, rol, sucursalId, onRol, onSucursal, error, conAlmacen = false }) {
+  const lugares = sucursales.filter(s => (s.es_almacen ? conAlmacen : s.activo !== false || String(s.id) === sucursalId))
+    .sort((a, b) => Boolean(b.es_almacen) - Boolean(a.es_almacen) || (a.tipo === 'RUTA') - (b.tipo === 'RUTA'))
+  const lugar = lugares.find(s => String(s.id) === sucursalId)
+  const esRuta = lugar?.tipo === 'RUTA'
+  return (
+    <>
+      <ElegirUno titulo="¿Qué va a hacer?" opciones={PUESTOS} value={rol} onChange={onRol} />
+      {rol === 'ADMINISTRADOR' ? (
+        <p className="nota-lugar"><Warehouse className="w-4 h-4 flex-shrink-0" aria-hidden="true" /> Trabaja en el almacén central y ve todas las sucursales. No hay que elegir una.</p>
+      ) : lugares.length === 0 ? (
+        <p className="nota-lugar"><Store className="w-4 h-4 flex-shrink-0" aria-hidden="true" /> Todavía no hay sucursales. Crea la primera en la caja del almacén, en «Sucursales», y luego regresa aquí.</p>
+      ) : (
+        <ElegirUno titulo="¿Dónde trabaja?" value={sucursalId} onChange={onSucursal} error={error}
+          opciones={lugares.map(s => ({ valor: String(s.id), texto: s.nombre, icono: s.es_almacen ? Warehouse : s.tipo === 'RUTA' ? Truck : Store }))}
+          ayuda={lugar?.es_almacen ? 'Los choferes van aquí. Su ruta y su PIN se cambian en «Choferes».' : esRuta ? 'Es una ruta: será la cuenta del teléfono del camión. Al guardar te pedimos su correo y contraseña.'
+            : 'Vende con lo que hay en esa sucursal. Si te equivocas, se puede cambiar después.'} />
+      )}
+    </>
+  )
+}
+
+// Con una sola tienda no hay nada que elegir
+const unicaTienda = (sucursales) => {
+  const tiendas = sucursales.filter(s => !s.es_almacen && s.activo !== false)
+  return tiendas.length === 1 ? String(tiendas[0].id) : ''
 }
 
 /* ── Alta de una persona (las mismas reglas que la caja de escritorio) ── */
-function NuevoUsuario({ sucursales, onClose, onCreado }) {
-  const [form, setForm] = useState({ nombre: '', usuario: '', contrasena: '', rol: 'CAJERO', sucursalId: '' })
+function NuevoUsuario({ sucursales, usuarios, sucursalInicial, onClose, onCreado }) {
+  const inicial = sucursales.some(s => String(s.id) === sucursalInicial && !s.es_almacen && s.activo !== false) ? sucursalInicial : unicaTienda(sucursales)
+  const [form, setForm] = useState({ nombre: '', usuario: '', contrasena: '', rol: 'CAJERO', sucursalId: inicial })
   const [sugerido,  setSugerido]  = useState(true)
   const [errores,   setErrores]   = useState({})
   const [guardando, setGuardando] = useState(false)
+  const [ver,       setVer]       = useState(false)
   const cambiar = (campo) => (valor) => { setForm(f => ({ ...f, [campo]: valor })); setErrores({}) }
-  const lugares = sucursales.filter(s => !s.es_almacen && s.activo !== false)
-  const esRuta = lugares.find(s => String(s.id) === form.sucursalId)?.tipo === 'RUTA'
+  const esAdmin = form.rol === 'ADMINISTRADOR'
+  const lugar = sucursales.find(s => String(s.id) === form.sucursalId)
 
   const guardar = async () => {
     const e = {}
     if (!form.nombre.trim()) e.nombre = 'Escribe el nombre completo.'
     if (!/^[A-Za-z0-9._-]{3,30}$/.test(form.usuario.trim())) e.usuario = 'De 3 a 30 letras o números, sin espacios.'
     if (form.contrasena.length < 6) e.contrasena = 'Al menos 6 caracteres.'
-    if (form.rol !== 'ADMINISTRADOR' && !form.sucursalId) e.sucursalId = 'Elige la sucursal o la ruta.'
+    if (!esAdmin && !form.sucursalId) e.sucursalId = 'Toca la sucursal donde va a trabajar.'
     setErrores(e)
     if (Object.keys(e).length) return
     setGuardando(true)
     try {
-      const creado = await crearPersona({ ...form, nombre: form.nombre.trim(), usuario: form.usuario.trim(),
-        sucursalId: form.rol === 'ADMINISTRADOR' ? null : form.sucursalId })
-      toast.success('Usuario creado', `${form.nombre.trim()} ya puede entrar a las cajas con «${form.usuario.trim()}»`)
-      onCreado({ id: creado.id, nombre: form.nombre.trim(), esRuta })
+      const nombre = form.nombre.trim()
+      const creado = await crearPersona({ ...form, nombre, usuario: form.usuario.trim(), sucursalId: esAdmin ? null : form.sucursalId })
+      toast.success('Usuario creado', `${nombre} ya puede entrar a las cajas${esAdmin ? '' : ` de ${lugar?.nombre}`} con «${form.usuario.trim()}»`)
+      onCreado({ id: creado.id, nombre, rol: form.rol, esRuta: !esAdmin && lugar?.tipo === 'RUTA' })
     } catch (err) {
       setErrores({ general: err.message })
       setGuardando(false)
@@ -135,44 +181,74 @@ function NuevoUsuario({ sucursales, onClose, onCreado }) {
 
   return (
     <Modal title="Nuevo usuario" subtitle="Entra a las cajas con su usuario y contraseña" maxWidth="lg" onClose={onClose}>
-      <div className="p-6 space-y-4">
+      <div className="p-6 space-y-5">
         {errores.general && <p className="text-sm" role="alert" style={{ color: '#B42318' }}>{errores.general}</p>}
-        <FormField label="Nombre completo" required error={errores.nombre}>
+        <FormField label="Nombre completo" error={errores.nombre}>
           <input autoFocus value={form.nombre} placeholder="Ej. María López Ruiz"
-            onChange={e => { const v = e.target.value; setForm(f => ({ ...f, nombre: v, usuario: sugerido ? sugerirUsuario(v) : f.usuario })); setErrores({}) }}
+            onChange={e => { const v = e.target.value; setForm(f => ({ ...f, nombre: v, usuario: sugerido ? sugerirUsuario(v, usuarios) : f.usuario })); setErrores({}) }}
             className={`input-field ${errores.nombre ? 'input-field-error' : ''}`} />
         </FormField>
+        <PuestoYLugar sucursales={sucursales} rol={form.rol} sucursalId={form.sucursalId}
+          onRol={cambiar('rol')} onSucursal={cambiar('sucursalId')} error={errores.sucursalId} />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <FormField label="Usuario" required error={errores.usuario}>
-            <input value={form.usuario} placeholder="Ej. mlopez"
+          <FormField label="Usuario para entrar" error={errores.usuario}>
+            <input value={form.usuario} placeholder="Se llena solo con el nombre" autoCapitalize="none" autoComplete="off"
               onChange={e => { setSugerido(!e.target.value); cambiar('usuario')(e.target.value) }}
               className={`input-field ${errores.usuario ? 'input-field-error' : ''}`} />
           </FormField>
-          <FormField label="Contraseña de la caja" required error={errores.contrasena}>
-            <input type="password" autoComplete="new-password" value={form.contrasena} placeholder="Al menos 6 caracteres"
-              onChange={e => cambiar('contrasena')(e.target.value)}
-              className={`input-field ${errores.contrasena ? 'input-field-error' : ''}`} />
-          </FormField>
+          <div>
+            <FormField label="Contraseña" error={errores.contrasena}>
+              <input type={ver ? 'text' : 'password'} autoComplete="new-password" autoCapitalize="none" value={form.contrasena} placeholder="Al menos 6 caracteres"
+                onChange={e => cambiar('contrasena')(e.target.value)}
+                className={`input-field ${errores.contrasena ? 'input-field-error' : ''}`} />
+            </FormField>
+            <label className="flex items-center gap-2 text-xs mt-1 min-h-[32px]" style={{ color: '#59636F' }}>
+              <input type="checkbox" checked={ver} onChange={e => setVer(e.target.checked)} /> Ver la contraseña
+            </label>
+          </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <FormField label="Rol" required>
-            <Selector value={form.rol} onChange={cambiar('rol')} etiqueta="Rol"
-              opciones={ROLES.map(r => ({ valor: r, texto: etiquetaRol(r) }))} />
-          </FormField>
-          {form.rol === 'ADMINISTRADOR'
-            ? <FormField label="Sucursal"><p className="text-sm pt-2" style={{ color: '#59636F' }}>Almacén central (administra todo).</p></FormField>
-            : <FormField label="Sucursal o ruta" required error={errores.sucursalId}>
-                <Selector value={form.sucursalId} onChange={cambiar('sucursalId')} etiqueta="Sucursal o ruta"
-                  opciones={[{ valor: '', texto: 'Elige' }, ...lugares.map(s => ({ valor: String(s.id), texto: s.tipo === 'RUTA' ? `${s.nombre} (ruta)` : s.nombre }))]} />
-              </FormField>}
-        </div>
-        {esRuta && (
-          <p className="text-sm" style={{ color: '#59636F' }}>
-            Es una ruta: esta cuenta es la del <strong>teléfono del camión</strong>. Al guardar te pedimos su correo y contraseña para la app.
-          </p>
-        )}
       </div>
       <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando} confirmLabel={guardando ? 'Creando…' : 'Crear usuario'} />
+    </Modal>
+  )
+}
+
+/* ── Corregir el puesto o la sucursal de alguien que ya existe ── */
+function CambiarLugar({ usuario, sucursales, soyYo, onClose, onListo }) {
+  const [rol, setRol] = useState(usuario.rol)
+  const suya = sucursales.find(s => s.id === usuario.sucursal_id)
+  const enAlmacen = Boolean(suya?.es_almacen) && usuario.rol !== 'ADMINISTRADOR'
+  const [sucursalId, setSucursalId] = useState(() => {
+    return suya && (!suya.es_almacen || enAlmacen) ? String(suya.id) : unicaTienda(sucursales)
+  })
+  const [errores, setErrores] = useState({})
+  const [guardando, setGuardando] = useState(false)
+
+  const guardar = async () => {
+    if (rol !== 'ADMINISTRADOR' && !sucursalId) { setErrores({ sucursalId: 'Toca la sucursal donde va a trabajar.' }); return }
+    if (soyYo && rol !== 'ADMINISTRADOR') { setErrores({ general: 'No puedes quitarte a ti el puesto de administrador.' }); return }
+    const destino = rol === 'ADMINISTRADOR' ? sucursales.find(s => s.es_almacen) : sucursales.find(s => String(s.id) === sucursalId)
+    if (!destino) { setErrores({ general: 'No se encontró el almacén central. Actualiza la página e intenta de nuevo.' }); return }
+    if (rol === usuario.rol && destino.id === usuario.sucursal_id) { onClose(); return }
+    setGuardando(true)
+    try {
+      await cambiarPuesto(usuario.id, { rol, sucursalId: destino.id, cambiaSucursal: destino.id !== usuario.sucursal_id })
+      toast.success('Cambio guardado', `${usuario.nombre}: ${etiquetaRol(rol).toLowerCase()} en ${destino.nombre}`)
+      onListo()
+    } catch (err) {
+      setErrores({ general: err.message })
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <Modal title="Cambiar puesto o sucursal" subtitle={usuario.nombre} maxWidth="lg" onClose={onClose}>
+      <div className="p-6 space-y-5">
+        {errores.general && <p className="text-sm" role="alert" style={{ color: '#B42318' }}>{errores.general}</p>}
+        <PuestoYLugar sucursales={sucursales} rol={rol} sucursalId={sucursalId} conAlmacen={enAlmacen}
+          onRol={v => { setRol(v); setErrores({}) }} onSucursal={v => { setSucursalId(v); setErrores({}) }} error={errores.sucursalId} />
+      </div>
+      <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando} confirmLabel={guardando ? 'Guardando…' : 'Guardar'} />
     </Modal>
   )
 }
@@ -230,6 +306,7 @@ function AccesosBloqueados({ usuarios, nombreSucursal }) {
 
 export default function Usuarios() {
   const { sucursales, nombreCorto, nombreSucursal } = useSucursales()
+  const { perfil } = useAuth()
 
   const [search, setSearch]             = usePersistedState('usuarios-search', '')
   const debouncedSearch = useDebounce(search)
@@ -239,6 +316,7 @@ export default function Usuarios() {
   const [selectedUser, setSelectedUser] = useState(null)
   const [porVincular, setPorVincular]   = useState(null)
   const [creando, setCreando]           = useState(false)
+  const [cambiando, setCambiando]       = useState(null)
 
   const { datos, cargando, error, recargar } = useConsulta(listarUsuarios)
 
@@ -248,7 +326,8 @@ export default function Usuarios() {
     sucursal: nombreCorto(u.sucursal_id),
     activo: u.activo !== false,
     vinculado: Boolean(u.auth_user_id),
-  })), [datos, nombreCorto])
+    esRuta: sucursales.find(s => s.id === u.sucursal_id)?.tipo === 'RUTA',
+  })), [datos, nombreCorto, sucursales])
 
   const filtered = useMemo(() => {
     const q = sinAcentos(debouncedSearch.trim())
@@ -281,7 +360,7 @@ export default function Usuarios() {
   }, [data])
 
   useEffect(() => { setPage(1) }, [debouncedSearch, filterRol, sucursalId])
-  useEscapeKey(() => { setSelectedUser(null); setPorVincular(null); setCreando(false) })
+  useEscapeKey(() => { setSelectedUser(null); setPorVincular(null); setCreando(false); setCambiando(null) })
 
   const abrirVincular = (u) => { setSelectedUser(null); setPorVincular(u) }
   const maxSucursal = Math.max(1, ...stats.porSucursal.map(s => s.total))
@@ -374,7 +453,7 @@ export default function Usuarios() {
             <span style={{ fontSize: '.7rem', color: '#59636F' }}>{filtered.length} usuario{filtered.length !== 1 ? 's' : ''}</span>
             {stats.inactivos > 0 && <span className="badge" style={{ background: 'rgba(180,35,24,.1)', color: '#B42318' }}>{stats.inactivos} inactivo{stats.inactivos !== 1 ? 's' : ''}</span>}
           </div>
-          <span className="hidden md:inline text-xs" style={{ color: '#59636F' }}>Las altas y bajas se hacen desde la caja del almacén</span>
+          <span className="hidden md:inline text-xs" style={{ color: '#59636F' }}>Para dar de baja a alguien, usa la caja del almacén</span>
         </div>
         {/* Móvil: una tarjeta compacta por persona; al tocarla se abre su perfil */}
         <ul className="sm:hidden lista-movil">
@@ -443,7 +522,8 @@ export default function Usuarios() {
                     <td>
                       <div className="flex items-center justify-end gap-1">
                         <button className="action-btn" title="Ver" aria-label={`Ver a ${u.nombre}`} onClick={() => setSelectedUser(u)}><Eye className="w-4 h-4" /></button>
-                        {u.activo && !u.vinculado && (
+                        {u.activo && <button className="action-btn" title="Cambiar puesto o sucursal" aria-label={`Cambiar puesto o sucursal de ${u.nombre}`} onClick={() => setCambiando(u)}><Pencil className="w-4 h-4" /></button>}
+                        {u.activo && !u.vinculado && usaCuenta(u) && (
                           <button className="action-btn" title="Crear cuenta web" aria-label={`Crear cuenta web de ${u.nombre}`} onClick={() => abrirVincular(u)}>
                             <Link2 className="w-4 h-4" />
                           </button>
@@ -506,15 +586,17 @@ export default function Usuarios() {
                 <div className="min-w-0">
                   <p className="text-xs font-semibold" style={{ color: '#59636F' }}>Acceso a la app web</p>
                   <p className="text-sm font-semibold truncate" style={{ color: '#20242A' }}>
-                    {u.vinculado ? 'Cuenta vinculada' : 'Sin cuenta vinculada: solo entra en la caja'}
+                    {u.vinculado ? 'Cuenta vinculada' : 'Solo entra en la caja'}
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="px-6 pb-6 flex gap-2">
-              <button className="btn-secondary flex-1" onClick={() => setSelectedUser(null)}>Cerrar</button>
-              {u.activo && !u.vinculado && (
+            <div className="px-6 pb-6 flex flex-wrap gap-2">
+              {u.activo && <button className="btn-secondary flex-1 flex items-center justify-center gap-2" onClick={() => { setSelectedUser(null); setCambiando(u) }}>
+                <Pencil className="w-4 h-4" /> Cambiar puesto o sucursal
+              </button>}
+              {u.activo && !u.vinculado && usaCuenta(u) && (
                 <button className="btn-primary flex-1 flex items-center justify-center gap-2" onClick={() => abrirVincular(u)}>
                   <Link2 className="w-4 h-4" /> Crear cuenta web
                 </button>
@@ -528,8 +610,14 @@ export default function Usuarios() {
         <NuevoUsuario
           sucursales={sucursales}
           onClose={() => setCreando(false)}
-          onCreado={(u) => { setCreando(false); recargar(); setPorVincular(u) }}
+          usuarios={data}
+          sucursalInicial={sucursalId}
+          onCreado={(u) => { setCreando(false); recargar(); if (usaCuenta(u)) setPorVincular(u) }}
         />
+      )}
+      {cambiando && (
+        <CambiarLugar usuario={cambiando} sucursales={sucursales} soyYo={cambiando.id === perfil?.id}
+          onClose={() => setCambiando(null)} onListo={() => { setCambiando(null); recargar() }} />
       )}
       {porVincular && (
         <DarAcceso

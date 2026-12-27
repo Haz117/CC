@@ -837,6 +837,21 @@ kbd {
 .page-header-titulo { flex: 1 1 auto; min-width: 0 }
 .page-header-ayuda { display: flex; align-items: center; gap: 4px; flex-shrink: 0 }
 .solo-movil { display: none }
+/* Elegir una opción viéndolas todas (ElegirUno) */
+.elegir-uno { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px }
+.elegir-opcion {
+  position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 9px 12px; cursor: pointer;
+  background: #fff; border: 1px solid #CFC5BB; border-radius: 12px; color: #20242A;
+}
+.elegir-opcion input { position: absolute; opacity: 0; width: 1px; height: 1px }
+.elegir-opcion svg { color: #59636F }
+.elegir-opcion strong { display: block; font-size: .875rem; font-weight: 600; line-height: 1.25 }
+.elegir-opcion small { display: block; font-size: .75rem; color: #59636F; line-height: 1.3 }
+.elegir-opcion.con-error { border-color: #B42318 }
+.elegir-opcion.elegida { background: #FFF1E5; border-color: #B45309; box-shadow: inset 0 0 0 1px #B45309 }
+.elegir-opcion.elegida svg, .elegir-opcion.elegida strong { color: #8F4207 }
+.elegir-opcion:focus-within:has(:focus-visible) { outline: 2px solid #B45309; outline-offset: 2px }
+.nota-lugar { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: #F6F2EE; font-size: .8125rem; color: #20242A }
 /* Mes con flechas (Gastos y sueldos) */
 .mes-pasos {
   display: inline-flex; align-items: center; justify-content: space-between; min-height: 44px;
