@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   resumenVentas, metodoDeVenta, pagosPorMetodo, pagosEnElTiempo, ventasPorDia, ventasPorHora, ventasPorSucursal,
-  movimientosDeTurno, signoMovimiento, diferenciasPorCajero, nivelDe, esBajo, armarInventario, NIVEL,
+  movimientosDeTurno, signoMovimiento, diferenciasPorCajero, nivelDe, esBajo, armarInventario, pedidosQueFaltan, NIVEL,
 } from '../src/lib/calculos.js'
 
 // Fechas en hora local, como las ve quien usa la app: así las pruebas no dependen de la zona horaria.
@@ -180,4 +180,21 @@ test('armarInventario: el total puede estar bien aunque una sucursal esté en cr
   assert.equal(nuevo.existencia, 0)
   assert.equal(nuevo.nivel, NIVEL.SIN)
   assert.deepEqual(nuevo.porSucursal, [])
+})
+
+test('pedidosQueFaltan: solo lo que todavía hace falta, igual que en la caja', () => {
+  const orden = (producto_id, existencia, minimo) =>
+    ({ id: producto_id, producto_id, sucursal_id: 's1', existencia, minimo, maximo: 30, cantidad_sugerida: 25 })
+  const limite = (producto_id, minimo, maximo) => ({ producto_id, sucursal_id: 's1', minimo, maximo })
+  const hay = (producto_id, existencia) => ({ producto_id, sucursal_id: 's1', existencia })
+  const quedan = pedidosQueFaltan({
+    ordenes: [orden('bajo', 5, 10), orden('lleno', 5, 10), orden('subio', 5, 10), orden('caducado', 0, 10),
+      orden('resto', 20, 5), orden('restoLleno', 20, 5), orden('sinLimite', 5, 10), orden('nuncaLlego', 0, 10)],
+    limites: [limite('bajo', '10', '30'), limite('lleno', 10, 30), limite('subio', 10, 30), limite('caducado', 10, 30),
+      limite('resto', 5, 30), limite('restoLleno', 5, 30), limite('nuncaLlego', 10, 30)],
+    existencias: [hay('bajo', '3.000'), hay('lleno', 35), hay('subio', 25), hay('caducado', 20), hay('resto', 17), hay('restoLleno', 30)],
+    caducado: [hay('caducado', 12), hay('caducado', 8)],
+  })
+  assert.deepEqual(quedan.map(o => [o.id, o.cantidad_sugerida]),
+    [['bajo', 27], ['caducado', 30], ['resto', 13], ['sinLimite', 25], ['nuncaLlego', 30]])
 })

@@ -1,6 +1,8 @@
 import { supabase } from '../lib/supabase'
 import { esDemo, demo, filas, traerTodo } from './fuente'
 import { listarSucursales } from './organizacion'
+import { pedidosQueFaltan } from '../lib/calculos'
+import { diaLocal } from '../utils/fmt'
 import { juntarMermas, MOTIVOS_DE_PERDIDA } from '../utils/mermas'
 
 // Catálogo con su categoría y sus presentaciones (granel, pieza, caja).
@@ -42,10 +44,43 @@ export async function listarLimites({ sucursalId } = {}) {
   return limites.filter(l => abiertas.has(l.sucursal_id)) // esta tabla no tiene borrado lógico (ni `activo` ni `eliminado_en`)
 }
 
-// Pedidos sugeridos que la base generó cuando un producto bajó del mínimo.
+// De 100 en 100: los identificadores van en la dirección de la consulta y muchos no caben.
+async function porPartes(ids, crear) {
+  const partes = []
+  for (let i = 0; i < ids.length; i += 100) partes.push(ids.slice(i, i + 100))
+  const listas = await Promise.all(partes.map(parte => traerTodo(opciones => crear(parte, opciones))))
+  return listas.flatMap(l => l.filas)
+}
+
+// Lo que ya caducó y sigue en las tiendas, de esos productos.
+async function listarCaducado(productos) {
+  const lotes = await porPartes(productos, (parte, opciones) => supabase.from('caducidades_lote')
+    .select('id, lotes!inner(producto_id, sucursal_id)', opciones)
+    .lt('caduca_el', diaLocal()).in('lotes.producto_id', parte).order('id'))
+  const loteDe = new Map(lotes.map(l => [l.id, l.lotes]))
+  const quedan = await porPartes([...loteDe.keys()], (parte, opciones) => supabase.from('v_existencias_lote')
+    .select('lote_id, existencia', opciones).in('lote_id', parte).neq('existencia', 0).order('lote_id'))
+  return quedan.map(q => ({ ...loteDe.get(q.lote_id), existencia: q.existencia }))
+}
+
+// Pedidos que la caja generó cuando un producto bajó del mínimo y que todavía hacen falta, igual que los enseña la caja.
 export async function listarOrdenesPendientes() {
   if (esDemo()) return (await demo()).listarOrdenesPendientes()
-  return filas(supabase.from('ordenes_reabastecimiento').select('*').eq('estado', 'PENDIENTE'))
+  const { filas: ordenes } = await traerTodo(opciones => supabase.from('ordenes_reabastecimiento')
+    .select('*, productos!inner(activo)', opciones)
+    .eq('estado', 'PENDIENTE').eq('productos.activo', true).order('id'))
+  if (!ordenes.length) return []
+  const productos = [...new Set(ordenes.map(o => o.producto_id))]
+  const [limites, existencias, caducado] = await Promise.all([
+    porPartes(productos, (parte, opciones) => supabase.from('limites_sucursal')
+      .select('producto_id, sucursal_id, minimo, maximo', opciones).in('producto_id', parte)
+      .order('producto_id').order('sucursal_id')),
+    porPartes(productos, (parte, opciones) => supabase.from('v_existencias')
+      .select('producto_id, sucursal_id, existencia', opciones).in('producto_id', parte)
+      .order('producto_id').order('sucursal_id')),
+    listarCaducado(productos),
+  ])
+  return pedidosQueFaltan({ ordenes: ordenes.map(({ productos: _, ...o }) => o), limites, existencias, caducado })
 }
 
 // Producto perdido o dañado, con su costo: las mermas y los ajustes por caducado o dañado, como en la caja.

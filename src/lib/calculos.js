@@ -308,6 +308,28 @@ export const esBajo = (nivel) => nivel === NIVEL.CRITICO || nivel === NIVEL.BAJO
 const PEOR = ['CRITICO', 'BAJO', 'NORMAL', 'LIBRE', 'SIN']
 const razon = (s) => s.existencia / s.minimo
 
+/* Los pedidos que todavía hacen falta, con lo que falta hoy. Misma regla que la caja (OrdenRepository.java), que los
+   esconde sin cerrarlos: la tienda ya tiene su máximo, o volvió a pasar de su mínimo. El que se hizo con la tienda
+   arriba de su mínimo es el resto de un surtido que se dejó pedido: ese espera hasta que se llene.
+   `existencias` ya trae lo que va en camino; `caducado` es lo que de ahí ya no se puede vender. */
+export function pedidosQueFaltan({ ordenes = [], limites = [], existencias = [], caducado = [] }) {
+  const clave = (x) => `${x.producto_id}|${x.sucursal_id}`
+  const limiteDe = new Map(limites.map(l => [clave(l), l]))
+  const tiene = new Map()
+  for (const e of existencias) tiene.set(clave(e), (tiene.get(clave(e)) ?? 0) + (Number(e.existencia) || 0))
+  for (const e of caducado) tiene.set(clave(e), (tiene.get(clave(e)) ?? 0) - (Number(e.existencia) || 0))
+  const redondo = (n) => Math.round(n * 1000) / 1000
+  return ordenes.flatMap(o => {
+    const limite = limiteDe.get(clave(o))
+    if (!limite) return [o]
+    const hay = redondo(tiene.get(clave(o)) ?? 0)
+    const falta = redondo(Number(limite.maximo) - Math.max(hay, 0))
+    const porMinimo = Number(o.existencia) <= Number(o.minimo)
+    if (falta <= 0 || (porMinimo && hay > Number(limite.minimo))) return []
+    return [{ ...o, existencia: hay, maximo: Number(limite.maximo), cantidad_sugerida: falta }]
+  })
+}
+
 /* Une el catálogo con sus existencias (v_existencias) y límites (limites_sucursal).
    Regresa un renglón por producto con el desglose por sucursal. Viendo varias sucursales a la vez:
    - `existencia`, `minimo` y `nivelTotal` son la suma: el almacén puede tapar el faltante de una tienda.

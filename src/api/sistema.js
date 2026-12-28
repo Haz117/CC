@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase'
 import { esDemo, demo, filas, aErrorDatos } from './fuente'
+import { listarOrdenesPendientes } from './inventario'
 import { alertasRuta, esperaPermiso } from '../lib/calculos'
 
 // Clave y valor globales (ej. alerta.dias_sin_venta = 30).
@@ -31,7 +32,8 @@ export async function contarAvisos({ hoy }) {
   if (esDemo()) return (await demo()).contarAvisos({ hoy })
   const cabeza = { count: 'exact', head: true }
   const [ordenesPendientes, canceladasHoy, cortesConDiferencia, cajasAbiertas, enviosConError, chequeosCriticos] = await Promise.all([
-    contar(supabase.from('ordenes_reabastecimiento').select('*', cabeza).eq('estado', 'PENDIENTE')),
+    // La misma lista que Inventario: aquí un conteo directo sumaba pedidos que la caja ya quitó
+    listarOrdenesPendientes().then(lista => lista.length, () => null),
     contar(supabase.from('ventas').select('id', cabeza).eq('estado', 'CANCELADA').gte('fecha', hoy)),
     contar(supabase.from('turnos_caja').select('id', cabeza).eq('estado', 'CERRADO')
       .neq('diferencia_centavos', 0).gte('cerrado_en', hoy)),
