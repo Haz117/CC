@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { AlertTriangle, Info, PackageSearch, XCircle, ClipboardX, CloudOff, SignalZero, Clock } from 'lucide-react'
+import { AlertTriangle, Info, PackageSearch, XCircle, ClipboardX, CloudOff, SignalZero, Clock, Truck } from 'lucide-react'
 import { useConsulta } from './useConsulta'
 import { useAuth } from '../auth/contexto'
 import { contarAvisos } from '../api/sistema'
@@ -27,8 +27,12 @@ export function useAvisos() {
     // Sin señal se ven los conteos de la última vez: si son de otro día, no se puede decir «hoy» ni «ahora».
     const viejo = copiaDe && diaLocal(copiaDe) !== diaLocal() ? `el ${diaCorto(copiaDe)}` : null
     const cuando = viejo ?? 'hoy'
-    const rojosRuta = (c.chequeosCriticos || 0) + (c.enviosConError || 0) + (c.sinSenal || 0)
+    const rojosRuta = (c.chequeosCriticos || 0) + (c.enviosConError || 0) + (c.sinSenal || 0) + (c.porContestar || 0)
     const lista = [
+      c.porContestar > 0 && {
+        id: 'cargas', tipo: 'error', Icon: Truck, path: '/rutas',
+        texto: `${plural(c.porContestar, 'pedido espera', 'pedidos esperan')} tu permiso para salir: no va${c.porContestar === 1 ? '' : 'n'} completo${c.porContestar === 1 ? '' : 's'}`,
+      },
       c.chequeosCriticos > 0 && {
         id: 'chequeos', tipo: 'error', Icon: ClipboardX, path: '/rutas',
         texto: `${plural(c.chequeosCriticos, 'camión salió', 'camiones salieron')} ${cuando} con una falla crítica en el chequeo`,

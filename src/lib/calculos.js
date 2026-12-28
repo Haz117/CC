@@ -365,6 +365,18 @@ export function sinCerrar(jornada, ahora = Date.now()) {
   return ahora - new Date(jornada.salida).getTime() > HORAS_SIN_CERRAR * 3600000
 }
 
+// Pedidos a sucursales. Sin la revisión de la carga en la nube (no viene `carga`) se ven como antes.
+export const esperaPermiso = (p) => !p.recibido_en && Boolean(p.ruta) && p.carga?.estado === 'POR_AUTORIZAR'
+export function estadoPedido(p) {
+  if (p.recibido_en) return p.con_diferencia ? { texto: 'Recibido con diferencias', color: 'red' } : { texto: 'Recibido', color: 'green' }
+  if (!p.ruta) return { texto: 'Espera en el almacén', color: 'amber' }
+  if (p.fallo) return { texto: 'No se entregó', color: 'red' }
+  if (esperaPermiso(p)) return { texto: 'Espera tu permiso', color: 'red' }
+  if (p.carga?.estado === 'RECHAZADA') return { texto: 'La está contando otra vez', color: 'amber' }
+  if ('carga' in p && !p.carga) return { texto: 'Sin revisar la carga', color: 'amber' }
+  return { texto: `En camino · ${p.ruta}`, color: 'orange' }
+}
+
 export function resumenJornadas(jornadas, ahora = Date.now()) {
   const r = { jornadas: jornadas.length, enRuta: 0, sinCerrar: 0, vendido: 0, ventas: 0, aCargo: 0, conCargo: 0, merma: 0 }
   for (const j of jornadas) {

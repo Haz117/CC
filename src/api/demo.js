@@ -457,6 +457,7 @@ export async function contarAvisos({ hoy }) {
     enviosConError:      ENVIOS_CON_ERROR.length,
     chequeosCriticos:    jornadasRuta().filter(j => j._chequeo?.resultado === 'FALLA_CRITICA' && j._chequeo.fecha >= hoy).length,
     ...alertasRuta(jornadasRuta()),
+    porContestar:        PEDIDOS_SUCURSALES.filter(p => p.carga?.estado === 'POR_AUTORIZAR').length,
   }
 }
 
@@ -829,7 +830,15 @@ const PEDIDOS_SUCURSALES = [
   { id: 'ped-2', folio: 'SUR-000132', fecha: hora0(6), notas: 'Entregar antes de las 12', sucursal: 'Sucursal Norte', productos: 2, ruta: 'Ruta Norte', tomado_en: hora0(7), recibido_en: null, con_diferencia: null },
   { id: 'ped-3', folio: 'SUR-000133', fecha: hora0(6), notas: null, sucursal: 'Sucursal Sur', productos: 5, ruta: 'Ruta Sur', tomado_en: hora0(7), recibido_en: hora0(10), con_diferencia: true },
   { id: 'ped-4', folio: 'SUR-000134', fecha: hora0(8), notas: null, sucursal: 'Sucursal Oriente', productos: 4, ruta: null, tomado_en: null, recibido_en: null, con_diferencia: null },
+  { id: 'ped-5', folio: 'SUR-000135', fecha: hora0(8), notas: null, sucursal: 'Sucursal Jardines', productos: 4, ruta: 'Ruta Norte', tomado_en: hora0(8), recibido_en: null, con_diferencia: null, fallo: null,
+    carga: { id: 'carga-5', estado: 'POR_AUTORIZAR', chofer: 'Carlos López', nota: null, diferencias: [{ detalle_id: 'd1', nombre: 'Queso Panela 400 g', unidad: 'PZA', pedida: 12, cargada: 10, motivo: 'Está dañado', caducado: false }] } },
 ]
+export async function decidirCarga(id, autorizar, nota) {
+  await espera()
+  const p = PEDIDOS_SUCURSALES.find(x => x.carga?.id === id)
+  p.carga = { ...p.carga, estado: autorizar ? 'AUTORIZADA' : 'RECHAZADA', nota: nota || null }
+  return p.carga.estado
+}
 export async function listarPedidosSucursales() {
   await espera()
   return PEDIDOS_SUCURSALES.map(p => ({ ...p }))

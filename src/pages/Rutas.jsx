@@ -33,10 +33,10 @@ import {
   listarJornadas, listarVentasDeJornada, listarMermasDeJornada, listarRecorrido, obtenerChequeo,
   listarRutas, guardarRuta, sucursalesConCajas, cambiarTelefono, listarVehiculos, guardarVehiculo,
   listarPuntosChequeo, guardarPuntoChequeo, configurarChequeo, listarEnviosConError, reprocesarEnvio,
-  cancelarVentaRuta, listarPedidosSucursales,
+  cancelarVentaRuta, listarPedidosSucursales, decidirCarga,
   buscarVentaRuta,
 } from '../api/rutas'
-import { resumenJornadas, resumenChequeos, estadoChequeo, enRuta, sinCerrar, sinUbicacionReciente, limitesDe, etiquetaMetodo, textoDesglose, MINUTOS_SIN_UBICACION, explicarEnvio } from '../lib/calculos'
+import { resumenJornadas, resumenChequeos, estadoChequeo, enRuta, sinCerrar, sinUbicacionReciente, limitesDe, etiquetaMetodo, textoDesglose, MINUTOS_SIN_UBICACION, explicarEnvio, estadoPedido, esperaPermiso } from '../lib/calculos'
 import { pesos, hora, horario, diaCorto, fechaHora, haceCuanto, plural, rangoCorto } from '../utils/fmt'
 import toast from '../utils/toast'
 
@@ -51,6 +51,7 @@ const COLOR = { enRuta: '#B45309', cerrada: '#59636F', sinSenal: '#B42318', vent
 const TIPO_ENVIO = {
   CHEQUEO: 'Chequeo', JORNADA_INICIO: 'Salida', VENTA: 'Venta', CANCELACION: 'Cancelación', TICKET: 'Ticket',
   MERMA: 'Merma', UBICACIONES: 'Ubicaciones', JORNADA_CIERRE: 'Cierre',
+  CARGA_PEDIDO: 'Revisión de la carga', PEDIDO_NO_ENTREGADO: 'Pedido no entregado',
 }
 const kilometros = (km) => (km == null ? '—' : `${Number(km).toLocaleString('es-MX')} km`)
 const nombreVehiculo = (v) => (v ? [v.numero_economico, v.placas].filter(Boolean).join(' · ') : '—')
@@ -1124,20 +1125,54 @@ function Chequeo() {
 }
 
 /* ── Pedidos a sucursales: el almacén los prepara, un camión los lleva y la sucursal los recibe ── */
-function estadoPedido(p) {
-  if (p.recibido_en) return p.con_diferencia ? { texto: 'Recibido con diferencias', color: 'red' } : { texto: 'Recibido', color: 'green' }
-  if (p.ruta) return { texto: `En camino · ${p.ruta}`, color: 'orange' }
-  return { texto: 'Espera en el almacén', color: 'amber' }
+// Lo que va distinto de lo autorizado y, si el chofer espera respuesta, los dos botones para contestarle
+function CargaDelPedido({ pedido: p, alCambiar }) {
+  const [nota, setNota] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  const espera = esperaPermiso(p)
+  const distinto = p.carga?.diferencias ?? []
+  async function contestar(si) {
+    setGuardando(true)
+    try {
+      await decidirCarga(p.carga.id, si, nota.trim())
+      toast.success(si ? 'Listo: el chofer ya puede salir con ese pedido.' : 'Listo: el chofer la cuenta otra vez.')
+      alCambiar()
+    } catch (e) { toast.error(e.message) } finally { setGuardando(false) }
+  }
+  if (p.recibido_en || (!distinto.length && !p.fallo)) return null
+  const cuanto = (n, unidad) => (unidad === 'KG' ? `${Number(n)} kg` : `${Number(n)} pz`)
+  return (
+    <div className="mt-2 space-y-2">
+      {p.fallo && <p className="text-sm font-semibold" style={{ color: '#B42318' }}>{p.fallo.motivo}. La mercancía la trae el chofer; cuando regrese, regístralo en la caja: Rutas → Entregas → «Ya regresó».</p>}
+      {distinto.length > 0 && (
+        <ul className="text-sm space-y-1" style={{ color: '#20242A' }}>
+          {distinto.map(d => (
+            <li key={d.detalle_id}><b>{d.nombre}</b>: lleva {cuanto(d.cargada, d.unidad)} de {cuanto(d.pedida, d.unidad)}{d.motivo ? ` · ${d.motivo}` : ''}{d.caducado ? ' · Ya caducó' : ''}</li>
+          ))}
+        </ul>
+      )}
+      {espera && (
+        <>
+          <input className="input-field" value={nota} onChange={e => setNota(e.target.value)} maxLength={200} placeholder="Dile algo al chofer (opcional)" aria-label="Dile algo al chofer" />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-primary" disabled={guardando} onClick={() => contestar(true)}>Que salga así</button>
+            <button type="button" className="btn-secondary" disabled={guardando} onClick={() => contestar(false)}>Que la cuente otra vez</button>
+          </div>
+        </>
+      )}
+    </div>
+  )
 }
 
 function PedidosSucursales() {
   const { datos, cargando, error, recargar } = useConsulta(() => listarPedidosSucursales(7), [], { enVivo: ['ruta_envios'] })
-  const pedidos = datos ?? []
+  // Primero el que tiene a un chofer esperando
+  const pedidos = [...(datos ?? [])].sort((a, b) => esperaPermiso(b) - esperaPermiso(a))
   const cuenta = (f) => pedidos.filter(f).length
   return (
     <div className="space-y-4">
       <p className="text-sm" style={{ color: '#59636F' }}>
-        Surtidos a sucursales de los últimos 7 días. El chofer escanea el QR del pedido en el almacén y queda a su nombre; pasa a «Recibido» cuando la sucursal lo confirma en su caja.
+        Surtidos a sucursales de los últimos 7 días. El chofer escanea el QR del pedido y cuenta su carga: si no va completa, espera tu permiso para salir. Pasa a «Recibido» cuando la sucursal lo confirma en su caja.
       </p>
       <KpiBar items={[
         { label: 'En el almacén', value: cuenta(p => !p.ruta && !p.recibido_en) },
@@ -1162,6 +1197,7 @@ function PedidosSucursales() {
                   <p className="text-xs mt-1" style={{ color: '#59636F' }}>
                     {[p.tomado_en && `Lo tomó ${p.ruta} a las ${hora(p.tomado_en)}`, p.recibido_en && `Recibido a las ${hora(p.recibido_en)}`].filter(Boolean).join(' · ')}
                   </p>
+                  <CargaDelPedido pedido={p} alCambiar={recargar} />
                 </div>
                 <Badge label={est.texto} color={est.color} />
               </li>

@@ -192,6 +192,12 @@ export async function listarPedidosSucursales(dias = 7) {
   return (await rpc('ruta_pedidos_panel', { p_dias: dias })) ?? []
 }
 
+// Al chofer le falta algo de la carga: aquí se le dice si sale así o la cuenta otra vez (migración 20261229090000).
+export async function decidirCarga(id, autorizar, nota) {
+  if (esDemo()) return (await demo()).decidirCarga(id, autorizar, nota)
+  return rpc('ruta_decidir_carga', { p_carga_id: id, p_autorizar: autorizar, p_nota: nota || null })
+}
+
 export async function reprocesarEnvio(id) {
   if (esDemo()) return (await demo()).reprocesarEnvio(id)
   const [resultado] = await rpc('ruta_reprocesar', { p_envio_id: id })

@@ -96,3 +96,16 @@ test('sinSenal y alertasRuta: más de 2 h sin ubicación en ruta; las de más de
   assert.equal(sinSenal(cerrada, ahora), false)
   assert.deepEqual(alertasRuta([reciente, callado, nunca, recien, olvidada, cerrada], ahora), { sinSenal: 2, sinCerrar: 1 })
 })
+
+test('pedidos: el estado dice si el chofer espera permiso, y sin la nube nueva se ve como antes', async () => {
+  const { estadoPedido, esperaPermiso } = await import('../src/lib/calculos.js')
+  const p = { ruta: 'Ruta Norte', recibido_en: null }
+  assert.equal(estadoPedido({ ruta: null }).texto, 'Espera en el almacén')
+  assert.equal(estadoPedido(p).texto, 'En camino · Ruta Norte')
+  assert.equal(estadoPedido({ ...p, carga: null }).texto, 'Sin revisar la carga')
+  const espera = { ...p, carga: { estado: 'POR_AUTORIZAR' } }
+  assert.equal(estadoPedido(espera).texto, 'Espera tu permiso'); assert.equal(esperaPermiso(espera), true)
+  assert.equal(esperaPermiso({ ...espera, recibido_en: '2026-12-27' }), false)
+  assert.equal(estadoPedido({ ...p, carga: { estado: 'AUTORIZADA' } }).texto, 'En camino · Ruta Norte')
+  assert.equal(estadoPedido({ ...p, carga: { estado: 'COMPLETA' }, fallo: { motivo: 'x' } }).texto, 'No se entregó')
+})
