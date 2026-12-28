@@ -972,6 +972,23 @@ export async function listarNomina({ primerDia, ultimoDia, sucursalId } = {}) {
   return { filas, total: filas.length, truncado: false }
 }
 
+// Lo de las semanas que ya terminaron está pagado; la de ahora y la anterior del último de la lista, no
+export async function listarSueldosPagados({ primerDia, ultimoDia, sucursalId } = {}) {
+  const { filas } = await listarNomina({ primerDia, ultimoDia, sucursalId })
+  return filas.filter(n => !n.id.startsWith('nom-0-') && n.id !== 'nom-1-usr-jose')
+    .map(n => ({ id: `pago-${n.id}`, usuario_id: n.usuario_id, sucursal_id: n.sucursal_id, periodo_inicio: n.semana_inicio, importe_centavos: n.salario_centavos + n.comida_centavos }))
+}
+
+export async function listarQuienGana({ desde, hasta } = {}) {
+  await espera()
+  const dias = Math.max(1, Math.round((new Date(Math.min(new Date(hasta), Date.now())) - new Date(desde)) / 86400000))
+  return SUCURSALES.filter(s => s.activo && !s.es_almacen).map(s => {
+    const venta = Math.round(dias * 612000 * (s.peso ?? 0.7))
+    return { sucursal_id: s.id, sucursal: s.nombre, es_ruta: false, venta_centavos: venta, ganancia_centavos: Math.round(venta * 0.24),
+      almacen_centavos: Math.round(venta * 0.08), recibido_centavos: Math.round(venta * 0.09) }
+  })
+}
+
 /* ── Gasolina y promociones ──────────────────────────────── */
 export async function listarCombustible() {
   await espera()

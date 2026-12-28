@@ -207,18 +207,37 @@ export function resumenGastos(gastos = [], nomina = []) {
   }
 }
 
-// Un renglón por persona y sucursal, con sus semanas del mes sumadas.
-export function nominaPorPersona(nomina = []) {
+const semanaDe = (usuario, sucursal, lunes) => `${usuario}|${sucursal}|${lunes}`
+
+// Un renglón por persona y sucursal, con sus semanas del mes sumadas y cuántas ya se le pagaron.
+// pagos = null: la nube todavía no los tiene, y no se dice nada de pagado.
+export function nominaPorPersona(nomina = [], pagos = null) {
   const mapa = new Map()
+  const pagadas = new Set((pagos ?? []).map(p => semanaDe(p.usuario_id, p.sucursal_id, p.periodo_inicio)))
   for (const n of nomina) {
     const id = `${n.usuario_id}|${n.sucursal_id}`
-    const p = mapa.get(id) ?? { id, nombre: n.usuarios?.nombre_completo ?? 'Sin nombre', sucursal_id: n.sucursal_id, semanas: 0, salario: 0, comida: 0 }
+    const p = mapa.get(id) ?? { id, nombre: n.usuarios?.nombre_completo ?? 'Sin nombre', sucursal_id: n.sucursal_id, semanas: 0, salario: 0, comida: 0, porPagar: pagos ? 0 : null, semanasPorPagar: 0 }
     p.semanas++
+    // Una semana en cero no se debe, igual que en la caja
+    if (pagos && n.salario_centavos + n.comida_centavos > 0 && !pagadas.has(semanaDe(n.usuario_id, n.sucursal_id, n.semana_inicio))) {
+      p.porPagar += n.salario_centavos + n.comida_centavos
+      p.semanasPorPagar++
+    }
     p.salario += n.salario_centavos
     p.comida += n.comida_centavos
     mapa.set(id, p)
   }
   return [...mapa.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+}
+
+// Lo que es de la tienda es el resto: así las dos partes siempre suman la ganancia, igual que en la caja.
+export function resumenQuienGana(datos = [], sucursalId) {
+  const filas = datos.filter(d => !sucursalId || d.sucursal_id === sucursalId).map(d => ({
+    id: d.sucursal_id, sucursal: d.sucursal, venta: d.venta_centavos, ganancia: d.ganancia_centavos,
+    almacen: d.almacen_centavos, tienda: d.ganancia_centavos - d.almacen_centavos, recibido: d.recibido_centavos,
+  }))
+  const suma = (campo) => filas.reduce((s, f) => s + f[campo], 0)
+  return { filas, venta: suma('venta'), ganancia: suma('ganancia'), almacen: suma('almacen'), tienda: suma('tienda'), recibido: suma('recibido') }
 }
 
 /* ── Compras a proveedores ───────────────────────────────── */

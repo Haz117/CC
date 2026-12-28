@@ -301,7 +301,7 @@ export const PANTALLAS_GUIA = [
   { path: '/descarga-choferes', texto: 'Publicar la app de los choferes y compartir la página de descarga.' },
   { path: '/usuarios', texto: 'Personas del sistema y su acceso a la web. Se dan de alta en la caja del almacén.' },
   { path: '/gastos', texto: 'Renta, servicios y sueldos de cada mes: cuánto se fue, en qué y en qué sucursal.' },
-  { path: '/reportes', texto: 'Ventas, cortes, inventario, mermas, métodos de pago y crédito, para revisar y exportar.' },
+  { path: '/reportes', texto: 'Ventas, quién gana, cortes, inventario, mermas, métodos de pago y crédito, para revisar y exportar.' },
   { path: '/configuracion', texto: 'Tu cuenta y contraseña, el estado del sistema y la bitácora.' },
 ]
 
@@ -352,6 +352,7 @@ export const AYUDA = {
       'Con las flechas cambias de mes. Arriba está todo lo que se fue: gastos y sueldos juntos.',
       '«En qué sucursal» y «En qué se fue» te dicen dónde se va más dinero.',
       '«Nómina» suma las semanas de cada persona. Cada semana cuenta en el mes en que cae su lunes, igual que en la caja.',
+      'Debajo de cada persona dice «Pagado» o cuánto falta por pagarle. Se marca en la caja, en «Nómina», con «Ya pagué».',
       'Se captura en la caja del almacén; aquí se consulta.',
     ],
   },
@@ -417,7 +418,8 @@ export const AYUDA = {
   },
   '/reportes': {
     puntos: [
-      'Elige el reporte (ventas, cortes, inventario, mermas, métodos de pago o crédito) y el periodo.',
+      'Elige el reporte (ventas, quién gana, cortes, inventario, mermas, métodos de pago o crédito) y el periodo.',
+      '«Quién gana» dice cuánto de la ganancia es del almacén y cuánto de cada tienda y ruta, antes de gastos y sueldos. Para compararlo con la caja elige «Este mes».',
       'Cada reporte se imprime (o se guarda como PDF) y su tabla se exporta a Excel con «Exportar CSV».',
     ],
     seccion: 'tu-dia',

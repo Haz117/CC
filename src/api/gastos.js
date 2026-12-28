@@ -16,6 +16,23 @@ export async function listarGastos({ desde, hasta, sucursalId } = {}) {
   })
 }
 
+// Semanas de sueldo ya pagadas, de las que empiezan entre esos dos días. null si la nube todavía no las guarda.
+export async function listarSueldosPagados({ primerDia, ultimoDia, sucursalId } = {}) {
+  if (esDemo()) return (await demo()).listarSueldosPagados({ primerDia, ultimoDia, sucursalId })
+  try {
+    return (await traerTodo(opciones => {
+      let consulta = supabase.from('pagos_personal')
+        .select('id, usuario_id, sucursal_id, periodo_inicio, importe_centavos', opciones)
+        .eq('tipo', 'SUELDO').is('eliminado_en', null).gte('periodo_inicio', primerDia).lte('periodo_inicio', ultimoDia)
+      if (sucursalId) consulta = consulta.eq('sucursal_id', sucursalId)
+      return consulta.order('id')
+    })).filas
+  } catch (e) {
+    if (e.codigo === 'SIN_TABLAS') return null
+    throw e
+  }
+}
+
 // Nómina de las semanas que empiezan (lunes) entre dos días ('yyyy-mm-dd'), igual que la cuenta la caja.
 export async function listarNomina({ primerDia, ultimoDia, sucursalId } = {}) {
   if (esDemo()) return (await demo()).listarNomina({ primerDia, ultimoDia, sucursalId })

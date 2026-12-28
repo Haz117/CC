@@ -223,7 +223,7 @@ export const RECORRIDOS = {
       {
         objetivo: 'main .segmentado',
         titulo: 'Gastos o nómina',
-        texto: 'Toca aquí para ver la lista de gastos o lo que se le pagó a cada persona.',
+        texto: 'Toca aquí para ver la lista de gastos o lo que gana cada persona y si ya se le pagó.',
         toca: true,
       },
       AYUDA,
@@ -333,7 +333,7 @@ export const RECORRIDOS = {
     pasos: [
       {
         titulo: '¿Para qué sirve esta pantalla?',
-        texto: 'Para sacar reportes listos para imprimir o pasar a Excel: ventas, cortes, inventario, mermas y más.',
+        texto: 'Para sacar reportes listos para imprimir o pasar a Excel: ventas, quién gana, cortes, inventario, mermas y más.',
         escena: 'flujo',
       },
       {

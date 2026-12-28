@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { TrendingUp, Wallet, Scissors, Package, Trash2, HandCoins, X, Printer } from 'lucide-react'
+import { TrendingUp, Coins, Wallet, Scissors, Package, Trash2, HandCoins, X, Printer } from 'lucide-react'
 import PageHeader from '../components/PageHeader'
 import SelectorSucursal from '../components/SelectorSucursal'
 import FiltroPeriodo from '../components/FiltroPeriodo'
@@ -8,6 +8,7 @@ import { usePeriodo } from '../hooks/usePeriodo'
 import { useSucursales } from '../hooks/useSucursales'
 import { rangoCorto, fechaHora } from '../utils/fmt'
 import ReporteVentas from './reportes/ReporteVentas'
+import ReporteQuienGana from './reportes/ReporteQuienGana'
 import ReportePagos from './reportes/ReportePagos'
 import ReporteCortes from './reportes/ReporteCortes'
 import ReporteInventario from './reportes/ReporteInventario'
@@ -19,6 +20,7 @@ const PRESETS = [['hoy', 'Hoy'], ['semana', 'Esta semana'], ['mes', 'Este mes'],
 
 const TIPOS = [
   { id: 'ventas',     label: 'Ventas',          desc: 'Por día y por sucursal',       icon: TrendingUp, Reporte: ReporteVentas,     conFechas: true },
+  { id: 'gana',       label: 'Quién gana',      desc: 'Almacén y tiendas',            icon: Coins,      Reporte: ReporteQuienGana,  conFechas: true },
   { id: 'pagos',      label: 'Métodos de pago', desc: 'Efectivo, tarjeta y transferencia', icon: Wallet,     Reporte: ReportePagos,      conFechas: true },
   { id: 'cortes',     label: 'Cortes de caja',  desc: 'Esperado, contado, diferencia', icon: Scissors,   Reporte: ReporteCortes,     conFechas: true },
   { id: 'inventario', label: 'Inventario',      desc: 'Existencias contra el mínimo', icon: Package,    Reporte: ReporteInventario, conFechas: false },

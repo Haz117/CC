@@ -16,7 +16,7 @@ import { useConsulta } from '../hooks/useConsulta'
 import { useDebounce } from '../hooks/useDebounce'
 import { useSucursales } from '../hooks/useSucursales'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
-import { listarGastos, listarNomina } from '../api/gastos'
+import { listarGastos, listarNomina, listarSueldosPagados } from '../api/gastos'
 import { resumenGastos, nominaPorPersona, CATEGORIA_GASTO } from '../lib/calculos'
 import { pesos, plural, fecha, diaLocal, rangoISO, mesLargo, sinAcentos, contiene } from '../utils/fmt'
 
@@ -40,19 +40,22 @@ export default function Gastos() {
 
   const { datos, cargando, error, actualizando, recargar } = useConsulta(async () => {
     const { desde, hasta } = rangoISO(primerDia, ultimoDia)
-    const [gastos, nomina] = await Promise.all([
+    const [gastos, nomina, pagados] = await Promise.all([
       listarGastos({ desde, hasta, sucursalId: sucursal }),
       listarNomina({ primerDia, ultimoDia, sucursalId: sucursal }),
+      listarSueldosPagados({ primerDia, ultimoDia, sucursalId: sucursal }),
     ])
-    return { mes: primerDia, sucursal, gastos, nomina }
+    return { mes: primerDia, sucursal, gastos, nomina, pagados }
   }, [primerDia, ultimoDia, sucursal])
 
   // Al cambiar de mes o de tienda no se dejan las cifras de antes bajo el título nuevo
   const vigentes = datos?.mes === primerDia && datos.sucursal === sucursal ? datos : undefined
   const esperando = cargando || (!vigentes && !error)
   const resumen = useMemo(() => resumenGastos(vigentes?.gastos.filas, vigentes?.nomina.filas), [vigentes])
+  const personas = useMemo(() => nominaPorPersona(vigentes?.nomina.filas, vigentes?.pagados ?? null), [vigentes])
+  const porPagar = vigentes?.pagados ? personas.reduce((s, p) => s + p.porPagar, 0) : null
   const enGastos = ver === 'gastos'
-  const todos = useMemo(() => (enGastos ? vigentes?.gastos.filas ?? [] : nominaPorPersona(vigentes?.nomina.filas)), [enGastos, vigentes])
+  const todos = useMemo(() => (enGastos ? vigentes?.gastos.filas ?? [] : personas), [enGastos, vigentes, personas])
   const visibles = useMemo(() => {
     const q = sinAcentos(buscado.trim())
     return !q ? todos : todos.filter(x => (enGastos
@@ -79,7 +82,7 @@ export default function Gastos() {
       <KpiBar estado={esperando ? 'cargando' : vigentes ? null : 'error'} items={[
         { icon: Banknote, label: 'Total del mes', value: pesos(resumen.total), sub: 'gastos y sueldos' },
         { icon: ReceiptText, label: 'Gastos', value: pesos(resumen.gastos), sub: resumen.gastos ? `fijos ${pesos(resumen.fijos)}` : 'ninguno este mes' },
-        { icon: Users, label: 'Sueldos', value: pesos(resumen.sueldos), sub: resumen.personas ? plural(resumen.personas, 'persona') : 'nada capturado' },
+        { icon: Users, label: 'Sueldos', value: pesos(resumen.sueldos), sub: !resumen.personas ? 'nada capturado' : porPagar === null ? plural(resumen.personas, 'persona') : porPagar > 0 ? `falta pagar ${pesos(porPagar)}` : 'todo pagado' },
       ]} />
 
       <AvisoError error={error} onReintentar={recargar} />
@@ -125,6 +128,11 @@ export default function Gastos() {
                     ? [fecha(x.fecha), nombreSucursal(x.sucursal_id), CATEGORIA_GASTO[x.categoria] ?? x.categoria, x.nota]
                     : [nombreSucursal(x.sucursal_id), plural(x.semanas, 'semana'), x.comida > 0 && `comida ${pesos(x.comida)}`]).filter(Boolean).join(' · ')}
                 </span>
+                {!enGastos && x.porPagar !== null && (
+                  <span className="block text-sm font-semibold mt-1" style={{ color: x.porPagar > 0 ? '#8A5100' : '#15803D' }}>
+                    {x.porPagar > 0 ? `Por pagar ${pesos(x.porPagar)} · ${plural(x.semanasPorPagar, 'semana')}` : 'Pagado'}
+                  </span>
+                )}
               </li>
             ))}
           </ul>
