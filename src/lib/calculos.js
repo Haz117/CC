@@ -537,6 +537,24 @@ export function estadoCaja(c) {
   return { texto: 'En línea', color: 'green', orden: 5 }
 }
 
+/** Los avisos de respaldo valen estos días: una caja que ya no se usa deja de anotarlos. */
+export const DIAS_AVISO_RESPALDO = 7
+
+/**
+ * Las computadoras que no han podido guardar su respaldo, igual que en el Inicio de la caja: cada una lo anota en la
+ * bitácora y solo cuenta su última nota (si ya volvió a respaldar, no sale).
+ */
+export function cajasSinRespaldo(notas) {
+  const ultima = new Map()
+  for (const n of notas ?? []) {
+    const otra = ultima.get(n.entidad_id)
+    if (!otra || new Date(n.fecha) > new Date(otra.fecha)) ultima.set(n.entidad_id, n)
+  }
+  return [...ultima.values()]
+    .filter(n => n.accion === 'RESPALDO_FALLIDO')
+    .map(n => ({ dispositivo_id: n.entidad_id, detalle: n.descripcion }))
+}
+
 /** De los que quisieron entrar fuera de su horario, los que faltan por decidir. */
 export function sinRechazados(pendientes, rechazados) {
   const ya = new Set((rechazados ?? []).map(r => r.id))
@@ -547,7 +565,7 @@ export function sinRechazados(pendientes, rechazados) {
  * Lo que necesita atención hoy, junto en un solo lugar del panel. Cada fuente puede venir en null
  * (no se pudo consultar o la base aún no la tiene) y entonces simplemente no aparece.
  */
-export function paraRevisar({ bloqueos, cortes, cajas, envios } = {}) {
+export function paraRevisar({ bloqueos, cortes, cajas, envios, sinRespaldo } = {}) {
   const lista = []
   const n = (x, uno, varios) => `${x} ${x === 1 ? uno : varios}`
   if (bloqueos?.length) {
@@ -568,6 +586,11 @@ export function paraRevisar({ bloqueos, cortes, cajas, envios } = {}) {
     lista.push({ clave: 'cajas', path: '/cajas',
       texto: `${n(conProblema.length, 'computadora de caja', 'computadoras de caja')} sin conexión o con errores`,
       accion: 'Ver cajas' })
+  }
+  if (sinRespaldo?.length) {
+    lista.push({ clave: 'respaldos', path: '/cajas',
+      texto: `${n(sinRespaldo.length, 'caja lleva', 'cajas llevan')} días sin guardar su respaldo`,
+      accion: 'Ver qué hacer' })
   }
   if (envios?.length) {
     lista.push({ clave: 'envios', path: '/rutas',

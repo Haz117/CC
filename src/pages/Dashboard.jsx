@@ -13,7 +13,7 @@ import { useSucursales } from '../hooks/useSucursales'
 import { listarVentasResumen, listarUltimasVentas, listarDevoluciones } from '../api/ventas'
 import { listarTurnosAbiertos, listarCortes } from '../api/cajas'
 import { listarOrdenesPendientes } from '../api/inventario'
-import { listarMetas, listarBloqueos, estadoCajas } from '../api/organizacion'
+import { listarMetas, listarBloqueos, estadoCajas, listarSinRespaldo } from '../api/organizacion'
 import { listarJornadas, listarEnviosConError } from '../api/rutas'
 import { resumenVentas, ventasPorDia, ventasPorSucursal, esCancelada, resumenJornadas, paraRevisar } from '../lib/calculos'
 import { pesos, pesosCorto, pesosEje, plural, hora, fmtDec, inicioDelDia, inicioDelMes, sumarDias, diaLargo, diaCorto, mesNombre, diaLocal } from '../utils/fmt'
@@ -82,13 +82,14 @@ export default function Dashboard() {
   // Lo que necesita atención hoy. Cada consulta va por su lado: si una falla, las demás se muestran.
   const revisar = useConsulta(async () => {
     const o = (p) => p.then(x => x, () => null)
-    const [bloqueos, cortes, cajas, envios] = await Promise.all([
+    const [bloqueos, cortes, cajas, envios, sinRespaldo] = await Promise.all([
       o(listarBloqueos()),
       o(listarCortes({ desde: hoyISO, porPagina: 200 }).then(r => r.filas)),
       o(estadoCajas()),
       o(listarEnviosConError()),
+      o(listarSinRespaldo()),
     ])
-    return paraRevisar({ bloqueos, cortes, cajas, envios })
+    return paraRevisar({ bloqueos, cortes, cajas, envios, sinRespaldo })
   }, [hoyISO], { enVivo: ['bloqueos_acceso', 'turnos_caja', 'ruta_envios'] })
   const pendientes = revisar.datos ?? []
 

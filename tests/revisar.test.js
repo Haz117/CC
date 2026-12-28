@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { paraRevisar, estadoCaja, sinRechazados } from '../src/lib/calculos.js'
+import { paraRevisar, estadoCaja, sinRechazados, cajasSinRespaldo } from '../src/lib/calculos.js'
 
 test('sin nada pendiente la lista queda vacía', () => {
   assert.deepEqual(paraRevisar({}), [])
@@ -37,4 +37,20 @@ test('a quien ya se le dijo que no ya no espera respuesta', () => {
   assert.deepEqual(sinRechazados([{ id: 'a' }, { id: 'b' }], [{ id: 'a' }]), [{ id: 'b' }])
   assert.deepEqual(sinRechazados([{ id: 'a' }], null), [{ id: 'a' }])
   assert.deepEqual(sinRechazados(null, []), [])
+})
+
+test('cajas sin respaldo: cuenta la última nota de cada una y se quita sola', () => {
+  const nota = (entidad_id, accion, fecha) => ({ entidad_id, accion, fecha, descripcion: `${entidad_id} ${fecha}` })
+  const sin = cajasSinRespaldo([
+    nota('a', 'RESPALDO_FALLIDO', '2026-12-26T12:00:00+00:00'),
+    nota('a', 'RESPALDO_FALLIDO', '2026-12-27T12:00:00.000Z'),
+    nota('b', 'RESPALDO_HECHO', '2026-12-27T13:00:00+00:00'),
+    nota('b', 'RESPALDO_FALLIDO', '2026-12-26T13:00:00+00:00'),
+  ])
+  assert.deepEqual(sin, [{ dispositivo_id: 'a', detalle: 'a 2026-12-27T12:00:00.000Z' }])
+  assert.deepEqual(cajasSinRespaldo(null), [])
+  const [aviso] = paraRevisar({ sinRespaldo: sin })
+  assert.equal(aviso.path, '/cajas')
+  assert.equal(aviso.texto, '1 caja lleva días sin guardar su respaldo')
+  assert.deepEqual(paraRevisar({ sinRespaldo: [] }), [])
 })

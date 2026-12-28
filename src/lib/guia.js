@@ -335,6 +335,7 @@ export const AYUDA = {
   '/cajas': {
     puntos: [
       '«Computadoras de caja» dice cuál está en línea, cuál está desconectada y cuál tiene ventas por subir. Se actualiza cada minuto.',
+      'Si una caja lleva 3 días sin poder guardar su respaldo, lo dice en rojo ahí mismo, con qué hacer. Se quita solo.',
       'Cada turno muestra el fondo, las entradas, los retiros y el efectivo esperado contra el contado.',
       '«Con faltante» o «Con sobrante» es la diferencia al hacer el corte. Ábrelo para ver el detalle.',
       '«Sin corte» son cajas que se cerraron sin contar el efectivo.',

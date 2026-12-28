@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase'
 import { esDemo, demo, filas, aErrorDatos, conCache } from './fuente'
-import { sinRechazados } from '../lib/calculos'
+import { sinRechazados, cajasSinRespaldo, DIAS_AVISO_RESPALDO } from '../lib/calculos'
 
 const porNombre = (campo) => (a, b) => String(a[campo] ?? '').localeCompare(String(b[campo] ?? ''), 'es')
 
@@ -143,4 +143,14 @@ export async function estadoCajas() {
   const { data, error } = await supabase.rpc('estado_cajas')
   if (error) throw aErrorDatos(error)
   return data ?? []
+}
+
+/** Computadoras que llevan días sin poder guardar su respaldo (lo anota cada una en la bitácora). */
+export async function listarSinRespaldo() {
+  if (esDemo()) return []
+  const desde = new Date(Date.now() - DIAS_AVISO_RESPALDO * 86400_000).toISOString()
+  return cajasSinRespaldo(await filas(supabase.from('bitacora')
+    .select('entidad_id, accion, descripcion, fecha')
+    .eq('entidad', 'respaldos').gte('fecha', desde)
+    .order('fecha', { ascending: false }).limit(500)))
 }

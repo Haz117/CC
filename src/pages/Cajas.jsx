@@ -24,7 +24,7 @@ import { useConsulta } from '../hooks/useConsulta'
 import { usePeriodo } from '../hooks/usePeriodo'
 import { useSucursales } from '../hooks/useSucursales'
 import { listarTurnosAbiertos, listarTodosLosCortes } from '../api/cajas'
-import { estadoCajas } from '../api/organizacion'
+import { estadoCajas, listarSinRespaldo } from '../api/organizacion'
 import { movimientosDeTurno, signoMovimiento, diferenciasPorCajero, estadoCaja as estadoDe, MINUTOS_DESCONECTADA } from '../lib/calculos'
 import { pesos, fecha, hora, fechaHora, diaCorto, rangoCorto, horario, plural, sinAcentos, contiene, deCuando } from '../utils/fmt'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
@@ -153,6 +153,8 @@ function DetalleTurno({ turno, onClose }) {
 
 function ComputadorasCaja() {
   const consulta = useConsulta(estadoCajas, [])
+  // Va aparte: si no se puede leer, el estado de las cajas se ve igual
+  const respaldos = useConsulta(listarSinRespaldo, [])
   // Sin señal se ve lo último que se supo: «En línea» de hace dos días no dice nada de ahora
   const viejo = consulta.copiaDe && !consulta.actualizando
   useEffect(() => {
@@ -160,12 +162,13 @@ function ComputadorasCaja() {
     return () => clearInterval(id)
   }, [consulta.recargar]) // eslint-disable-line react-hooks/exhaustive-deps
   const lista = useMemo(() => (consulta.datos ?? [])
-    .map(c => ({ ...c, estado: viejo ? { orden: 9, texto: 'No se sabe', color: 'gray' } : estadoDe(c) }))
+    .map(c => ({ ...c, sinRespaldo: c.activo ? respaldos.datos?.find(r => r.dispositivo_id === c.dispositivo_id)?.detalle : null,
+      estado: viejo ? { orden: 9, texto: 'No se sabe', color: 'gray' } : estadoDe(c) }))
     .sort((a, b) => a.estado.orden - b.estado.orden || String(a.sucursal).localeCompare(String(b.sucursal), 'es')),
-  [consulta.datos, viejo])
+  [consulta.datos, viejo, respaldos.datos])
   if (consulta.cargando) return <SkeletonTableRows rows={3} />
   if (consulta.error || lista.length === 0) return null
-  const problemas = lista.filter(c => c.estado.orden <= 1).length
+  const problemas = lista.filter(c => c.estado.orden <= 1 || c.sinRespaldo).length
   return (
     <div className="card overflow-hidden">
       <div className="section-head">
@@ -198,6 +201,7 @@ function ComputadorasCaja() {
                 <td>
                   <Badge label={c.estado.texto} color={c.estado.color} />
                   {c.pendientes > 0 && <p className="text-xs mt-1" style={{ color: '#59636F' }}>{plural(c.pendientes, 'cambio')} por subir</p>}
+                  {c.sinRespaldo && <p className="text-xs mt-1" style={{ color: '#B42318', minWidth: 170, maxWidth: 320, whiteSpace: 'normal' }}>{c.sinRespaldo}</p>}
                 </td>
                 <td className="hidden sm:table-cell text-sm" style={{ color: '#59636F' }}>{c.ultimo_contacto ? fechaHora(c.ultimo_contacto) : '—'}</td>
                 <td className="hidden md:table-cell text-sm" style={{ color: '#59636F' }}>{c.turno_de ? `${c.turno_de} · desde ${hora(c.turno_desde)}` : '—'}</td>
