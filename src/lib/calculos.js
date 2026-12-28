@@ -368,6 +368,9 @@ export function sinCerrar(jornada, ahora = Date.now()) {
 // Pedidos a sucursales. Sin la revisión de la carga en la nube (no viene `carga`) se ven como antes.
 export const esperaPermiso = (p) => !p.recibido_en && Boolean(p.ruta) && p.carga?.estado === 'POR_AUTORIZAR'
 export function estadoPedido(p) {
+  // Lo que el camión lleva para vender: lo recibe el chofer al contarlo
+  if (p.para_vender && p.recibido_en) return p.con_diferencia ? { texto: 'Contada con diferencias', color: 'red' } : { texto: 'Ya la contó', color: 'green' }
+  if (p.para_vender && !p.carga) return { texto: 'Falta que la cuente', color: 'amber' }
   if (p.recibido_en) return p.con_diferencia ? { texto: 'Recibido con diferencias', color: 'red' } : { texto: 'Recibido', color: 'green' }
   if (!p.ruta) return { texto: 'Espera en el almacén', color: 'amber' }
   if (p.fallo) return { texto: 'No se entregó', color: 'red' }

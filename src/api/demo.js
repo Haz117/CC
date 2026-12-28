@@ -832,6 +832,7 @@ const PEDIDOS_SUCURSALES = [
   { id: 'ped-4', folio: 'SUR-000134', fecha: hora0(8), notas: null, sucursal: 'Sucursal Oriente', productos: 4, ruta: null, tomado_en: null, recibido_en: null, con_diferencia: null },
   { id: 'ped-5', folio: 'SUR-000135', fecha: hora0(8), notas: null, sucursal: 'Sucursal Jardines', productos: 4, ruta: 'Ruta Norte', tomado_en: hora0(8), recibido_en: null, con_diferencia: null, fallo: null,
     carga: { id: 'carga-5', estado: 'POR_AUTORIZAR', chofer: 'Carlos López', nota: null, diferencias: [{ detalle_id: 'd1', nombre: 'Queso Panela 400 g', unidad: 'PZA', pedida: 12, cargada: 10, motivo: 'Está dañado', caducado: false }] } },
+  { id: 'ped-6', folio: 'SUR-000136', fecha: hora0(7), notas: null, sucursal: 'Ruta Sur', productos: 8, ruta: 'Ruta Sur', para_vender: true, tomado_en: null, recibido_en: null, con_diferencia: null, fallo: null, carga: null },
 ]
 export async function decidirCarga(id, autorizar, nota) {
   await espera()

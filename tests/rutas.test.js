@@ -103,6 +103,10 @@ test('pedidos: el estado dice si el chofer espera permiso, y sin la nube nueva s
   assert.equal(estadoPedido({ ruta: null }).texto, 'Espera en el almacén')
   assert.equal(estadoPedido(p).texto, 'En camino · Ruta Norte')
   assert.equal(estadoPedido({ ...p, carga: null }).texto, 'Sin revisar la carga')
+  const camion = { ...p, para_vender: true, carga: null }
+  assert.equal(estadoPedido(camion).texto, 'Falta que la cuente')
+  assert.equal(estadoPedido({ ...camion, carga: { estado: 'POR_AUTORIZAR' } }).texto, 'Espera tu permiso')
+  assert.equal(estadoPedido({ ...camion, carga: { estado: 'COMPLETA' }, recibido_en: '2026-12-27' }).texto, 'Ya la contó')
   const espera = { ...p, carga: { estado: 'POR_AUTORIZAR' } }
   assert.equal(estadoPedido(espera).texto, 'Espera tu permiso'); assert.equal(esperaPermiso(espera), true)
   assert.equal(esperaPermiso({ ...espera, recibido_en: '2026-12-27' }), false)

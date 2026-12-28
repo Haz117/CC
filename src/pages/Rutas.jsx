@@ -1135,7 +1135,7 @@ function CargaDelPedido({ pedido: p, alCambiar }) {
     setGuardando(true)
     try {
       await decidirCarga(p.carga.id, si, nota.trim())
-      toast.success(si ? 'Listo: el chofer ya puede salir con ese pedido.' : 'Listo: el chofer la cuenta otra vez.')
+      toast.success(si ? 'Listo: el chofer ya puede salir.' : 'Listo: el chofer la cuenta otra vez.')
       alCambiar()
     } catch (e) { toast.error(e.message) } finally { setGuardando(false) }
   }
@@ -1172,7 +1172,7 @@ function PedidosSucursales() {
   return (
     <div className="space-y-4">
       <p className="text-sm" style={{ color: '#59636F' }}>
-        Surtidos a sucursales de los últimos 7 días. El chofer escanea el QR del pedido y cuenta su carga: si no va completa, espera tu permiso para salir. Pasa a «Recibido» cuando la sucursal lo confirma en su caja.
+        Surtidos de los últimos 7 días a sucursales y a camiones. El chofer cuenta lo que lleva para las tiendas y para vender: si no va completo, espera tu permiso para salir. El de una sucursal pasa a «Recibido» cuando la sucursal lo confirma en su caja.
       </p>
       <KpiBar items={[
         { label: 'En el almacén', value: cuenta(p => !p.ruta && !p.recibido_en) },
@@ -1182,7 +1182,7 @@ function PedidosSucursales() {
       ]} />
       <AvisoError error={error} onReintentar={recargar} />
       {cargando && !datos ? <SkeletonTableRows rows={4} /> : pedidos.length === 0 ? (
-        <EmptyState icon={PackageCheck} title="No hay pedidos a sucursales" subtitle="Cuando el almacén surta una sucursal desde la caja, aparecerá aquí." />
+        <EmptyState icon={PackageCheck} title="No hay pedidos" subtitle="Cuando el almacén surta una sucursal o un camión desde la caja, aparecerá aquí." />
       ) : (
         <ul className="space-y-2">
           {pedidos.map(p => {
@@ -1191,11 +1191,11 @@ function PedidosSucursales() {
               <li key={p.id} className="card p-4 flex flex-wrap items-start gap-3">
                 <span className="w-10 h-10 rounded-xl grid place-items-center flex-shrink-0" style={{ background: '#FFF1E5', color: '#9C4708' }} aria-hidden="true"><Store className="w-5 h-5" /></span>
                 <div className="flex-1 min-w-[12rem]">
-                  <p className="font-bold" style={{ color: '#20242A' }}>{p.sucursal}</p>
-                  <p className="text-sm" style={{ color: '#59636F' }}>Pedido {p.folio} · {plural(p.productos, 'producto')} · {fechaHora(p.fecha)}</p>
+                  <p className="font-bold" style={{ color: '#20242A' }}>{p.para_vender ? `Para vender · ${p.ruta}` : p.sucursal}</p>
+                  <p className="text-sm" style={{ color: '#59636F' }}>{p.para_vender ? 'Carga' : 'Pedido'} {p.folio} · {plural(p.productos, 'producto')} · {fechaHora(p.fecha)}</p>
                   {p.notas && <p className="text-sm font-semibold" style={{ color: '#8A5100' }}>{p.notas}</p>}
                   <p className="text-xs mt-1" style={{ color: '#59636F' }}>
-                    {[p.tomado_en && `Lo tomó ${p.ruta} a las ${hora(p.tomado_en)}`, p.recibido_en && `Recibido a las ${hora(p.recibido_en)}`].filter(Boolean).join(' · ')}
+                    {[p.tomado_en && `Lo tomó ${p.ruta} a las ${hora(p.tomado_en)}`, p.recibido_en && `${p.para_vender ? 'Contada' : 'Recibido'} a las ${hora(p.recibido_en)}`].filter(Boolean).join(' · ')}
                   </p>
                   <CargaDelPedido pedido={p} alCambiar={recargar} />
                 </div>
