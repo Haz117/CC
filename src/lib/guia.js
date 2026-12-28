@@ -405,7 +405,8 @@ export const AYUDA = {
   },
   '/usuarios': {
     puntos: [
-      'Si alguien quiso entrar a una caja fuera de su horario, arriba aparece con el botón «Dejarlo entrar»: le sirve una sola vez.',
+      'Si alguien quiso entrar a una caja fuera de su horario, arriba aparece con «Dejarlo entrar» (le sirve una sola vez) y «No dejar entrar» (hoy ya no entra; mañana entra a su hora).',
+      'Los minutos de tolerancia, las vacaciones y los días libres se ponen en la caja, en «Usuarios y horarios».',
       '«Nuevo usuario» da de alta a una persona: su nombre, su usuario y contraseña para la caja, su puesto y su sucursal o ruta.',
       '¿Quedó en la sucursal equivocada? El lápiz («Cambiar puesto o sucursal») lo corrige.',
       'El administrador va siempre en el almacén central: ve todas las sucursales y no hay que elegirle una.',

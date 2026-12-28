@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase'
 import { esDemo, demo, filas, aErrorDatos, conCache } from './fuente'
+import { sinRechazados } from '../lib/calculos'
 
 const porNombre = (campo) => (a, b) => String(a[campo] ?? '').localeCompare(String(b[campo] ?? ''), 'es')
 
@@ -89,18 +90,45 @@ export async function listarSaldosCredito() {
 /* ── Accesos bloqueados: alguien quiso entrar a una caja fuera de su horario ──── */
 export async function listarBloqueos() {
   if (esDemo()) return []
-  return filas(supabase.from('bloqueos_acceso')
+  const pendientes = await filas(supabase.from('bloqueos_acceso')
     .select('id, folio, motivo, detalle, fecha, usuario_id, estado')
     .eq('estado', 'PENDIENTE').order('fecha', { ascending: false }).limit(50))
+  if (!pendientes.length) return pendientes
+  // A los que ya se les dijo que no: siguen pendientes en su caja, pero aquí ya no hay nada que decidir.
+  try {
+    const rechazados = await filas(supabase.from('rechazos_acceso').select('id').in('id', pendientes.map(b => b.id)))
+    return sinRechazados(pendientes, rechazados)
+  } catch (e) {
+    if (e.codigo === 'SIN_TABLAS') return pendientes
+    throw e
+  }
+}
+
+async function quienSoy() {
+  const { data: perfil, error } = await supabase.rpc('mi_perfil')
+  if (error) throw aErrorDatos(error)
+  const yo = Array.isArray(perfil) ? perfil[0] : perfil
+  if (!yo?.id) throw new Error('No se pudo saber quién eres. Vuelve a iniciar sesión.')
+  return yo
+}
+
+/** Hoy no entra; mañana entra a su hora sin pedir permiso. El motivo lo lee en su caja. */
+export async function noDejarEntrar(bloqueo, motivo) {
+  if (esDemo()) return
+  const yo = await quienSoy()
+  if (yo.id === bloqueo.usuario_id) throw new Error('No puedes decidir sobre tu propio acceso.')
+  const actual = await filas(supabase.from('bloqueos_acceso').select('id').eq('id', bloqueo.id).eq('estado', 'PENDIENTE'))
+  if (!actual.length) throw new Error('Ese acceso ya lo había resuelto alguien más.')
+  const ahora = new Date().toISOString()
+  const { error } = await supabase.from('rechazos_acceso')
+    .upsert({ id: bloqueo.id, motivo: motivo.trim(), rechazado_en: ahora, usuario_id: yo.id, actualizado_en: ahora })
+  if (error) throw aErrorDatos(error)
 }
 
 /** Le da acceso una vez: la caja de esa persona lo recibe en su siguiente sincronización. */
 export async function darAcceso(bloqueo) {
   if (esDemo()) return
-  const { data: perfil, error: errorPerfil } = await supabase.rpc('mi_perfil')
-  if (errorPerfil) throw aErrorDatos(errorPerfil)
-  const yo = Array.isArray(perfil) ? perfil[0] : perfil
-  if (!yo?.id) throw new Error('No se pudo saber quién da el acceso. Vuelve a iniciar sesión.')
+  const yo = await quienSoy()
   if (yo.id === bloqueo.usuario_id) throw new Error('No puedes darte acceso a ti mismo.')
   const { data, error } = await supabase.from('bloqueos_acceso')
     .update({ estado: 'AUTORIZADO', autorizado_por: yo.id, autorizado_en: new Date().toISOString() })

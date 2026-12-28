@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Users, UserCheck, Search, Eye, Mail, Building2, Link2, Unlink, UserX, ChevronRight, Plus, LockOpen, Clock, Store, Truck, Warehouse, Calculator, Pencil } from 'lucide-react'
+import { Users, UserCheck, Search, Eye, Mail, Building2, Link2, Unlink, UserX, ChevronRight, Plus, LockOpen, Clock, Store, Truck, Warehouse, Calculator, Pencil, UserMinus } from 'lucide-react'
 import { SkeletonTableRows } from '../components/Skeleton'
 import Badge from '../components/Badge'
 import Estado from '../components/Estado'
@@ -25,7 +25,7 @@ import { usePersistedState } from '../hooks/usePersistedState'
 import { useConsulta } from '../hooks/useConsulta'
 import { useSucursales } from '../hooks/useSucursales'
 import { ROLES, etiquetaRol } from '../lib/navegacion'
-import { listarUsuarios, crearPersona, crearCuenta, cambiarPuesto, listarBloqueos, darAcceso } from '../api/organizacion'
+import { listarUsuarios, crearPersona, crearCuenta, cambiarPuesto, listarBloqueos, darAcceso, noDejarEntrar } from '../api/organizacion'
 import { iniciales, plural, sinAcentos, contiene, fechaHora } from '../utils/fmt'
 import { esCorreo } from '../utils/validar'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
@@ -253,10 +253,43 @@ function CambiarLugar({ usuario, sucursales, soyYo, onClose, onListo }) {
   )
 }
 
+function NoDejarEntrar({ bloqueo, nombre, onClose, onListo }) {
+  const [motivo, setMotivo] = useState('')
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState('')
+  const guardar = async () => {
+    setGuardando(true)
+    try {
+      await noDejarEntrar(bloqueo, motivo)
+      toast.success('Listo', `${nombre} no entra hoy.`)
+      onListo()
+    } catch (e) {
+      setError(e.message)
+      setGuardando(false)
+    }
+  }
+  return (
+    <Modal title="No dejar entrar" subtitle={nombre} maxWidth="md" onClose={onClose}>
+      <div className="p-6 space-y-4">
+        <p className="text-sm" style={{ color: '#59636F' }}>Hoy no podrá entrar. Mañana entra a su hora, sin pedirte permiso.</p>
+        <label className="block text-sm font-semibold" style={{ color: '#20242A' }}>
+          ¿Por qué? (opcional)
+          <input className="input-field mt-1" value={motivo} maxLength={200} onChange={e => setMotivo(e.target.value)}
+            placeholder="Ej. Hoy ya hay quien cubra el turno" />
+        </label>
+        <p className="text-xs" style={{ color: '#59636F' }}>Lo va a leer cuando intente entrar.</p>
+        {error && <p className="text-sm" role="alert" style={{ color: '#B42318' }}>{error}</p>}
+      </div>
+      <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando} confirmLabel={guardando ? 'Guardando…' : 'No dejar entrar'} />
+    </Modal>
+  )
+}
+
 /* ── Alguien quiso entrar a una caja fuera de su horario: el administrador decide ──── */
 function AccesosBloqueados({ usuarios, nombreSucursal }) {
   const bloqueos = useConsulta(listarBloqueos, [], { enVivo: ['bloqueos_acceso'] })
   const [dando, setDando] = useState(null)
+  const [negando, setNegando] = useState(null)
   const lista = bloqueos.datos ?? []
   if (lista.length === 0) return null
   const persona = (id) => usuarios.find(u => u.id === id)
@@ -292,14 +325,22 @@ function AccesosBloqueados({ usuarios, nombreSucursal }) {
                   {fechaHora(b.fecha)}{u?.sucursal_id ? ` · ${nombreSucursal(u.sucursal_id)}` : ''}{b.detalle ? ` · ${b.detalle}` : ''}
                 </p>
               </div>
+              <div className="flex items-center gap-2 flex-wrap">
+              <button type="button" className="btn-secondary" onClick={() => setNegando(b)} disabled={dando === b.id}
+                aria-label={`No dejar entrar hoy a ${u?.nombre_completo ?? 'este empleado'}`}>
+                <UserMinus className="w-4 h-4" /> No dejar entrar
+              </button>
               <button type="button" className="btn-primary" onClick={() => dar(b)} disabled={dando === b.id}
                 aria-label={`Dejar entrar una vez a ${u?.nombre_completo ?? 'este empleado'}`}>
                 <LockOpen className="w-4 h-4" /> {dando === b.id ? 'Dejando entrar…' : 'Dejarlo entrar'}
               </button>
+              </div>
             </li>
           )
         })}
       </ul>
+      {negando && <NoDejarEntrar bloqueo={negando} nombre={persona(negando.usuario_id)?.nombre_completo ?? 'La persona'}
+        onClose={() => setNegando(null)} onListo={() => { setNegando(null); bloqueos.recargar() }} />}
     </div>
   )
 }

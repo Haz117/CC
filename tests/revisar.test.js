@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { paraRevisar, estadoCaja } from '../src/lib/calculos.js'
+import { paraRevisar, estadoCaja, sinRechazados } from '../src/lib/calculos.js'
 
 test('sin nada pendiente la lista queda vacía', () => {
   assert.deepEqual(paraRevisar({}), [])
@@ -31,4 +31,10 @@ test('estado de una caja según su último aviso', () => {
   assert.equal(estadoCaja({ activo: true, ultimo_contacto: '2026-12-24T11:50:00Z', ahora }).texto, 'Desconectada')
   assert.equal(estadoCaja({ activo: true, ultimo_contacto: '2026-12-24T11:59:00Z', ahora, rechazados: 2 }).texto, 'Con errores al subir')
   assert.equal(estadoCaja({ activo: true, ultimo_contacto: '2026-12-24T11:59:00Z', ahora }).texto, 'En línea')
+})
+
+test('a quien ya se le dijo que no ya no espera respuesta', () => {
+  assert.deepEqual(sinRechazados([{ id: 'a' }, { id: 'b' }], [{ id: 'a' }]), [{ id: 'b' }])
+  assert.deepEqual(sinRechazados([{ id: 'a' }], null), [{ id: 'a' }])
+  assert.deepEqual(sinRechazados(null, []), [])
 })

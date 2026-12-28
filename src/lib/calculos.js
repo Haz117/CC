@@ -493,6 +493,12 @@ export function estadoCaja(c) {
   return { texto: 'En línea', color: 'green', orden: 5 }
 }
 
+/** De los que quisieron entrar fuera de su horario, los que faltan por decidir. */
+export function sinRechazados(pendientes, rechazados) {
+  const ya = new Set((rechazados ?? []).map(r => r.id))
+  return (pendientes ?? []).filter(b => !ya.has(b.id))
+}
+
 /**
  * Lo que necesita atención hoy, junto en un solo lugar del panel. Cada fuente puede venir en null
  * (no se pudo consultar o la base aún no la tiene) y entonces simplemente no aparece.
@@ -503,7 +509,7 @@ export function paraRevisar({ bloqueos, cortes, cajas, envios } = {}) {
   if (bloqueos?.length) {
     lista.push({ clave: 'bloqueos', path: '/usuarios',
       texto: `${n(bloqueos.length, 'persona quiere', 'personas quieren')} entrar fuera de su horario`,
-      accion: 'Dejarlo entrar' })
+      accion: 'Decidir' })
   }
   const descuadrados = (cortes ?? []).filter(c => (c.diferencia_centavos ?? 0) !== 0)
   if (descuadrados.length) {
