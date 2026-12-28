@@ -70,7 +70,7 @@ function TarjetaApp({ consulta, Titulo = 'h2' }) {
               </a>
             </>
           ) : !error && (
-            <p className="text-sm" style={{ color: '#59636F' }}>Todavía no hay una versión publicada. Pídesela al administrador.</p>
+            <p className="text-sm" style={{ color: '#59636F' }}>Todavía no hay una versión publicada.</p>
           )}
         </div>
         <div className="flex flex-col items-center gap-1.5 flex-shrink-0">
@@ -133,7 +133,7 @@ function Publicar({ actual, onPublicada }) {
         <h3 className="font-semibold" style={{ color: '#20242A' }}>Publicar una versión nueva</h3>
       </div>
       <p className="text-xs" style={{ color: '#59636F' }}>
-        Sube el APK que compiló Luis. Reemplaza a la versión vigente{actual ? ` (${actual.version})` : ''} en la página de descarga; los teléfonos que ya la tienen se actualizan instalando la nueva encima.
+        Sube el archivo de la versión nueva. Reemplaza a la versión vigente{actual ? ` (${actual.version})` : ''} en la página de descarga; los teléfonos que ya la tienen se actualizan instalando la nueva encima.
       </p>
       <FormField label="Archivo de la app (.apk)" required>
         <input type="file" accept=".apk,application/vnd.android.package-archive" className="input-field"

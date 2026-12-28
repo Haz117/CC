@@ -17,6 +17,10 @@ const perfilGuardado = (id) => {
     return g?.id === id ? g.perfil : null
   } catch { return null }
 }
+// Lo que se buscó y los filtros no se quedan para quien use después este equipo
+const olvidarBusquedas = () => {
+  try { Object.keys(localStorage).filter(k => k.endsWith('-search')).forEach(k => localStorage.removeItem(k)) } catch { /* sin almacenamiento */ }
+}
 const olvidarPerfil = () => { try { localStorage.removeItem(PERFIL_GUARDADO) } catch { /* sin almacenamiento */ } }
 const esFaltaDeRed = (error) => /no se pudo conectar/i.test(error?.message || '') || navigator.onLine === false
 
@@ -79,6 +83,7 @@ export default function AuthProvider({ children }) {
     limpiarCache()
     cerrarCanales()
     olvidarPerfil()
+    olvidarBusquedas()
     borrarCopias().catch(() => {})
   }, [])
 

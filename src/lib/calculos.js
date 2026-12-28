@@ -373,6 +373,9 @@ export function armarInventario({ productos = [], existencias = [], limites = []
   })
 }
 
+// En qué tiendas falta: el total puede verse sobrado y el producto estar en crítico en una sola.
+export const faltaEn = (p, nombre) => p.porSucursal.filter(s => esBajo(s.nivel)).map(s => nombre(s.sucursal_id)).join(', ')
+
 /* ── Ventas en ruta (camiones) ───────────────────────────── */
 // Una jornada es un día de un chofer en un vehículo cubriendo una ruta (v_ruta_jornadas). Sigue EN_RUTA
 // hasta que sube el cierre.

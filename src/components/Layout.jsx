@@ -11,6 +11,7 @@ import { useAuth } from '../auth/contexto'
 import { useAvisos } from '../hooks/useAvisos'
 import { useNotificacionesSistema } from '../hooks/useNotificacionesSistema'
 import { tituloDe } from '../lib/navegacion'
+import { alAtras } from '../lib/atras'
 import { RECORRIDOS, recorridoVisto } from '../lib/recorridos'
 
 // La bienvenida (con sus animaciones) se ve una sola vez: solo se descarga si todavía no se vio.
@@ -50,6 +51,9 @@ export default function Layout({ children }) {
   useEffect(() => {
     document.title = `${tituloDe(location.pathname) || 'Inicio'} · Cremería`
   }, [location.pathname])
+
+  // «Atrás» en el teléfono cierra el menú, no se sale de la pantalla
+  useEffect(() => (menuOpen ? alAtras(() => setMenuOpen(false)) : undefined), [menuOpen])
 
   // Close menu on route change
   useEffect(() => { setMenuOpen(false) }, [location.pathname, location.key])

@@ -19,7 +19,8 @@ export class ErrorDatos extends Error {
   }
 }
 
-export function aErrorDatos(error) {
+// `status`: lo que contestó el servicio. Un 502 sin texto (los conteos no traen cuerpo) es la nube caída, no un permiso.
+export function aErrorDatos(error, status) {
   const texto = error?.message || ''
   if (error?.code === '42501')
     return new ErrorDatos('Tu rol no tiene permiso para hacer esto.', error.code)
@@ -31,17 +32,24 @@ export function aErrorDatos(error) {
   if (/failed to fetch|networkerror|load failed/i.test(texto))
     return new ErrorDatos('No se pudo conectar. Revisa tu conexión a internet.', 'RED')
   // Una página de error del servicio (502, 504) en lugar de datos: es como no tener conexión
-  if (/<html|<!doctype|bad gateway|gateway time-?out|service unavailable/i.test(texto))
+  if ((status >= 502 && status <= 504) || /<html|<!doctype|bad gateway|gateway time-?out|service unavailable/i.test(texto))
     return new ErrorDatos('La nube no respondió. Inténtalo de nuevo en un momento.', 'RED')
   return new ErrorDatos(texto || 'No se pudieron consultar los datos.', error?.code)
 }
 
 // Espera una consulta de supabase-js y regresa sus filas, o lanza un error legible.
 export async function filas(consulta) {
-  const { data, error } = await consulta
-  if (error) throw aErrorDatos(error)
+  const { data, error, status } = await consulta
+  if (error) throw aErrorDatos(error, status)
   return data ?? []
 }
+
+// Solo se perdona que la nube todavía no tenga la tabla o la función. Si no contesta, se dice: antes se tomaba
+// como «no hay nada pendiente» y los avisos desaparecían.
+export const siExiste = (promesa) => Promise.resolve(promesa).catch(error => {
+  if (error?.codigo === 'SIN_TABLAS') return null
+  throw error
+})
 
 /* ── Paginación ──────────────────────────────────────────────
    La API regresa máximo 1,000 filas por petición: las listas largas se paginan siempre. */
@@ -50,8 +58,8 @@ const PAGINA = 1000
 // Trae todas las filas de una consulta. `crear(opciones)` debe regresar una consulta nueva y ordenada.
 // Se detiene en `tope` filas y lo avisa en `truncado`, para no sumar decenas de miles en el navegador.
 export async function traerTodo(crear, { tope = 20000 } = {}) {
-  const { data, error, count } = await crear({ count: 'exact' }).range(0, PAGINA - 1)
-  if (error) throw aErrorDatos(error)
+  const { data, error, count, status } = await crear({ count: 'exact' }).range(0, PAGINA - 1)
+  if (error) throw aErrorDatos(error, status)
 
   const total = count ?? data.length
   const limite = Math.min(total, tope)

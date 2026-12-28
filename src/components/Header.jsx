@@ -127,7 +127,7 @@ export default function Header({ onMenuClick, onOpenPalette, avisos = [], notifi
             aria-expanded={notifOpen}
             aria-haspopup="true"
             data-recorrido="campana"
-            className="relative p-2 rounded-xl transition-all duration-200"
+            className="boton-toque relative p-2 rounded-xl transition-all duration-200 inline-flex items-center justify-center"
             style={hasErrors
               ? { color: '#B42318', background: 'rgba(180,35,24,.08)' }
               : { color: '#59636F' }

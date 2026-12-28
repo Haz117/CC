@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import { esDemo, demo, filas, aErrorDatos } from './fuente'
+import { esDemo, demo, filas, aErrorDatos, siExiste } from './fuente'
 import { listarOrdenesPendientes } from './inventario'
 import { alertasRuta, esperaPermiso } from '../lib/calculos'
 
@@ -22,10 +22,11 @@ export async function listarBitacora({ pagina = 0, porPagina = 25 } = {}) {
 }
 
 // Cuenta filas sin traerlas. Si el rol no puede ver la tabla la base regresa 0, no un error.
-async function contar(consulta) {
-  const { count, error } = await consulta
-  return error ? null : count ?? 0
-}
+const contar = (consulta) => siExiste((async () => {
+  const { count, error, status } = await consulta
+  if (error || status >= 400) throw aErrorDatos(error, status)
+  return count ?? 0
+})())
 
 // Avisos del encabezado y del menú: conteos baratos sobre tablas que cambian en vivo.
 export async function contarAvisos({ hoy }) {
@@ -33,7 +34,7 @@ export async function contarAvisos({ hoy }) {
   const cabeza = { count: 'exact', head: true }
   const [ordenesPendientes, canceladasHoy, cortesConDiferencia, cajasAbiertas, enviosConError, chequeosCriticos] = await Promise.all([
     // La misma lista que Inventario: aquí un conteo directo sumaba pedidos que la caja ya quitó
-    listarOrdenesPendientes().then(lista => lista.length, () => null),
+    listarOrdenesPendientes().then(lista => lista.length),
     contar(supabase.from('ventas').select('id', cabeza).eq('estado', 'CANCELADA').gte('fecha', hoy)),
     contar(supabase.from('turnos_caja').select('id', cabeza).eq('estado', 'CERRADO')
       .neq('diferencia_centavos', 0).gte('cerrado_en', hoy)),
@@ -43,11 +44,11 @@ export async function contarAvisos({ hoy }) {
     contar(supabase.from('chequeos').select('id', cabeza).eq('resultado', 'FALLA_CRITICA').gte('fecha', hoy)),
   ])
   // Choferes que esperan permiso para salir (si la nube aún no tiene la revisión, ninguno)
-  const { data: pedidos } = await supabase.rpc('ruta_pedidos_panel', { p_dias: 7 })
+  const pedidos = await siExiste(filas(supabase.rpc('ruta_pedidos_panel', { p_dias: 7 })))
   const porContestar = (pedidos ?? []).filter(esperaPermiso).length
   // Camiones en ruta sin señal o sin cerrar: pocas filas (solo las abiertas); si no hay tablas, sin aviso
-  const { data: abiertas } = await supabase.from('v_ruta_jornadas')
-    .select('estado, salida, ultima_ubicacion_en').eq('estado', 'EN_RUTA')
+  const abiertas = await siExiste(filas(supabase.from('v_ruta_jornadas')
+    .select('estado, salida, ultima_ubicacion_en').eq('estado', 'EN_RUTA')))
   const { sinSenal, sinCerrar } = alertasRuta(abiertas ?? [])
   return { ordenesPendientes, canceladasHoy, cortesConDiferencia, cajasAbiertas, enviosConError, chequeosCriticos, sinSenal, sinCerrar, porContestar }
 }

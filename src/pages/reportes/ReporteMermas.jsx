@@ -11,6 +11,7 @@ import { useConsulta } from '../../hooks/useConsulta'
 import { useImprimiendo } from '../../hooks/useImprimiendo'
 import { listarMermas } from '../../api/inventario'
 import { pesos, cantidad, fecha, plural } from '../../utils/fmt'
+import { motivoDeMerma } from '../../utils/mermas'
 import { PAGE_SIZE, celdaTotal } from './constantes'
 import { Kpis, SinDatos } from './piezas'
 
@@ -27,7 +28,7 @@ export default function ReporteMermas({ filtro, nombreCorto }) {
     const filas = mermas ?? []
     const porMotivo = new Map()
     for (const m of filas) {
-      const motivo = m.motivo || 'Sin motivo'
+      const motivo = motivoDeMerma(m.motivo)
       const g = porMotivo.get(motivo) ?? { motivo, centavos: 0, casos: 0 }
       g.centavos += m.costo_centavos ?? 0
       g.casos++

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { escucharTabla } from '../lib/tiempoReal'
 import { esDemo } from '../api/fuente'
-import { marcarSincronizado, marcarCopia, marcarSinRespuesta } from '../lib/sincronizacion'
+import { marcarSincronizado, marcarCopia, marcarSinRespuesta, marcarQueContesta } from '../lib/sincronizacion'
 import { llaveCopia, leerCopia, guardarCopia } from '../lib/copiaLocal'
 
 const ESPERA_EN_VIVO = 1500          // junta varios cambios seguidos en una sola recarga
+const AL_VOLVER = 60000              // al regresar a la app se vuelve a consultar lo que tenga más de un minuto
+const REINTENTO = 30000              // con la nube caída se insiste solo
 const MINIMO_ENTRE_RECARGAS = 10000  // con muchas ventas seguidas no se recarga más de una vez cada 10 s
 
 /**
@@ -14,15 +16,17 @@ const MINIMO_ENTRE_RECARGAS = 10000  // con muchas ventas seguidas no se recarga
  *
  * Sin señal no se queda en error: muestra la última copia guardada en el equipo y `copiaDe` dice de
  * qué hora es. Al abrir la pantalla también enseña esa copia mientras llega lo nuevo, y al volver
- * la conexión recarga sola.
+ * la conexión recarga sola. También al regresar a la app y a medianoche, para que «hoy» no se quede en ayer.
+ * `porDetras`: consulta que no es la de la pantalla (la campana); no cambia la hora de «Actualizado».
  */
 const esFaltaDeRed = (error) => error?.codigo === 'RED' || (typeof navigator !== 'undefined' && navigator.onLine === false)
 
-export function useConsulta(consultar, deps = [], { enVivo = [], activo = true } = {}) {
+export function useConsulta(consultar, deps = [], { enVivo = [], activo = true, porDetras = false } = {}) {
   const [estado, setEstado] = useState({ datos: undefined, error: null, cargando: activo, actualizando: false, copiaDe: null, de: null })
   const consultaRef = useRef(consultar)
   const pedido = useRef(0)
   const ultimaCarga = useRef(0)
+  const reintento = useRef(null)
 
   useLayoutEffect(() => { consultaRef.current = consultar })
 
@@ -42,6 +46,7 @@ export function useConsulta(consultar, deps = [], { enVivo = [], activo = true }
     const miLlave = llave.current
     const de = filtro.current
     ultimaCarga.current = Date.now()
+    clearTimeout(reintento.current)
     setEstado(e => ({ ...e, cargando: e.datos === undefined, actualizando: e.datos !== undefined }))
     // Mientras llega la respuesta, lo de la vez pasada (solo si la pantalla sigue vacía)
     const copia = leerCopia(miLlave).catch(() => null)
@@ -58,12 +63,16 @@ export function useConsulta(consultar, deps = [], { enVivo = [], activo = true }
     const tarda = setTimeout(quitarLosDeOtro, navigator.onLine ? 1200 : 150)
     try {
       const datos = await consultaRef.current()
-      marcarSincronizado()
+      if (porDetras) marcarQueContesta()
+      else marcarSincronizado()
       guardarCopia(miLlave, datos).catch(() => {})
       if (id === pedido.current) setEstado({ datos, error: null, cargando: false, actualizando: false, copiaDe: null, de })
     } catch (error) {
       if (id !== pedido.current) return
-      if (esFaltaDeRed(error)) marcarSinRespuesta()
+      if (esFaltaDeRed(error)) {
+        marcarSinRespuesta()
+        if (navigator.onLine) reintento.current = setTimeout(() => recargarRef.current?.(), REINTENTO)
+      }
       const guardada = esFaltaDeRed(error) ? await copia : null
       if (id !== pedido.current) return
       setEstado(e => {
@@ -76,7 +85,10 @@ export function useConsulta(consultar, deps = [], { enVivo = [], activo = true }
         return vacio
       })
     } finally { clearTimeout(tarda) }
-  }, [])
+  }, [porDetras])
+  const recargarRef = useRef(null)
+  useLayoutEffect(() => { recargarRef.current = recargar })
+  useEffect(() => () => clearTimeout(reintento.current), [])
 
 
   useEffect(() => {
@@ -95,6 +107,22 @@ export function useConsulta(consultar, deps = [], { enVivo = [], activo = true }
       window.removeEventListener('app:refrescar', recargar)
       window.removeEventListener('online', recargar)
     }
+  }, [activo, recargar])
+
+  // La app se queda abierta de un día para otro: al regresar a ella y al pasar la medianoche se consulta otra vez
+  useEffect(() => {
+    if (!activo) return
+    let medianoche
+    const programar = () => {
+      const manana = new Date()
+      manana.setHours(24, 0, 5, 0)
+      medianoche = setTimeout(() => { recargar(); programar() }, manana - Date.now())
+    }
+    const alVolver = () => { if (document.visibilityState === 'visible' && Date.now() - ultimaCarga.current > AL_VOLVER) recargar() }
+    programar()
+    document.addEventListener('visibilitychange', alVolver)
+    window.addEventListener('focus', alVolver)
+    return () => { clearTimeout(medianoche); document.removeEventListener('visibilitychange', alVolver); window.removeEventListener('focus', alVolver) }
   }, [activo, recargar])
 
   const tablas = enVivo.join(',')

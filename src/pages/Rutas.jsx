@@ -287,7 +287,7 @@ function DetalleJornada({ jornada, onClose, alCambiar, resaltar = null }) {
           <InfoCell label="Ventas" value={`${jornada.ventas}${jornada.canceladas ? ` · ${jornada.canceladas} canc.` : ''}`} center />
           <InfoCell label="Km al salir" value={kilometros(jornada.km_salida)} center />
           <InfoCell label="Km al cerrar" value={kilometros(jornada.km_cierre)} center />
-          <InfoCell label="Recorrió" value={recorridoKm != null ? kilometros(recorridoKm) : '—'} center />
+          <InfoCell label="Recorrió" value={recorridoKm == null ? '—' : recorridoKm < 0 ? 'Revisa los km' : kilometros(recorridoKm)} center />
         </div>
 
         <ChequeoJornada jornada={jornada} />

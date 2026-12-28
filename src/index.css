@@ -602,7 +602,8 @@ button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(
   .recharts-surface { width: 100% !important; height: auto !important; }
   .card:has(.table-modern) { break-inside: auto; }
   .table-modern { white-space: normal; }
-  .table-modern tfoot { display: table-row-group; } /* el total, solo al final */
+  .table-modern tfoot { display: table-row-group; break-before: avoid; } /* el total, solo al final y nunca solo en otra hoja */
+  .table-modern tbody:not(:only-of-type) tr:last-child { break-after: avoid; }
   #reporte-activo .grid:not(.kpi-bar) { display: block; }
   #reporte-activo .grid:not(.kpi-bar) > * + * { margin-top: 1.25rem; }
   .table-modern thead { display: table-header-group; } /* los títulos, en cada hoja */
@@ -1044,6 +1045,14 @@ input[type="checkbox"], input[type="radio"] {
   transition: background .15s;
 }
 .lista-movil-fila:active { background: #FFF1E5 }
+/* Un renglón que solo informa no se ve como botón */
+li.lista-movil-fila { cursor: default }
+li.lista-movil-fila:active { background: #fff }
+
+/* Con el dedo, los botones chicos crecen a 44 px */
+@media (pointer: coarse) {
+  .boton-toque, .header-icon-btn { min-width: 44px; min-height: 44px }
+}
 
 /* ── Renglones nombre + dato a la derecha (diferencia por cajero) ── */
 .lista-cajeros { list-style: none }

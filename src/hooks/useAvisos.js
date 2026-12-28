@@ -14,7 +14,7 @@ export function useAvisos() {
   const { datos, copiaDe, recargar } = useConsulta(
     () => contarAvisos({ hoy: inicioDelDia().toISOString() }),
     [perfil.id],
-    { enVivo: ['ventas', 'turnos_caja', 'ordenes_reabastecimiento', 'ruta_envios'] },
+    { enVivo: ['ventas', 'turnos_caja', 'ordenes_reabastecimiento', 'ruta_envios'], porDetras: true },
   )
   // "Sin señal" es justo que NO llega nada: no lo dispara el tiempo real, así que se revisa cada 5 min.
   useEffect(() => {

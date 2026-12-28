@@ -11,7 +11,7 @@ import { descargarExcel } from '../../utils/excel'
 import { useConsulta } from '../../hooks/useConsulta'
 import { useImprimiendo } from '../../hooks/useImprimiendo'
 import { listarProductos, listarExistencias, listarLimites } from '../../api/inventario'
-import { armarInventario, NIVEL, esBajo } from '../../lib/calculos'
+import { armarInventario, NIVEL, esBajo, faltaEn } from '../../lib/calculos'
 import { cantidad, plural } from '../../utils/fmt'
 import { PAGE_SIZE, tooltipStyle, tick } from './constantes'
 import { Kpis, SinDatos } from './piezas'
@@ -89,7 +89,7 @@ export default function ReporteInventario({ filtro, nombreCorto }) {
         )}
       </ChartCard>
       <TableCard title="Detalle de inventario" exportLabel="Exportar a Excel"
-        onExport={() => descargarExcel(productos.map(p => ({ clave: p.clave, producto: p.nombre, categoria: p.categoria, unidad: p.unidad, existencia: p.existencia, minimo: p.minimo ?? '', maximo: p.maximo ?? '', estado: p.nivel.label })), 'reporte_inventario', 'Inventario', filtro.detalle)}>
+        onExport={() => descargarExcel(productos.map(p => ({ clave: p.clave, producto: p.nombre, categoria: p.categoria, unidad: p.unidad, existencia: p.existencia, minimo: p.minimo ?? '', maximo: p.maximo ?? '', estado: p.nivel.label, ...(filtro.sucursalId ? {} : { falta_en: faltaEn(p, nombreCorto) }) })), 'reporte_inventario', 'Inventario', filtro.detalle)}>
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla del reporte">
           <table className="table-modern">
             <thead><tr>{['Producto', 'Categoría', 'Existencia', 'Mínimo', 'Máximo', 'Estado'].map(t => <th key={t}>{t}</th>)}</tr></thead>

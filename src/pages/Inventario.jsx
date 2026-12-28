@@ -27,7 +27,7 @@ import { usePersistedState } from '../hooks/usePersistedState'
 import { useConsulta } from '../hooks/useConsulta'
 import { useSucursales } from '../hooks/useSucursales'
 import { listarProductos, listarExistencias, listarLimites, listarOrdenesPendientes } from '../api/inventario'
-import { armarInventario, NIVEL, esBajo, etiquetaCodigo } from '../lib/calculos'
+import { armarInventario, NIVEL, esBajo, faltaEn, etiquetaCodigo } from '../lib/calculos'
 import { cantidad, plural, sinAcentos, contiene } from '../utils/fmt'
 import Promociones from '../components/Promociones'
 import Grafica from '../components/Grafica'
@@ -201,6 +201,7 @@ export default function Inventario() {
     minimo: p.minimo ?? '',
     maximo: p.maximo ?? '',
     estado: p.nivel.label,
+    ...(sucursalId ? {} : { falta_en: faltaEn(p, nombreSucursal) }),
   })), 'inventario', 'Inventario', sucursalId ? nombreSucursal(sucursalId) : 'Todas las sucursales')
 
   const alcance = sucursalId ? nombreSucursal(sucursalId) : 'todas las sucursales'

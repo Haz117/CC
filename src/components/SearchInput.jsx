@@ -25,6 +25,7 @@ export default function SearchInput({ value, onChange, placeholder = 'Buscar…'
         ref={inputRef}
         type="text"
         placeholder={placeholder}
+        aria-label={placeholder.replace('…', '')}
         value={value}
         onChange={e => onChange(e.target.value)}
         className="filter-input w-full"
@@ -41,6 +42,8 @@ export default function SearchInput({ value, onChange, placeholder = 'Buscar…'
         )}
         {value && (
           <button
+            type="button"
+            aria-label="Borrar lo buscado"
             onClick={() => onChange('')}
             className="w-5 h-5 flex items-center justify-center rounded-md transition-all"
             style={{ color: '#59636F' }}

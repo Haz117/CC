@@ -68,7 +68,7 @@ export default function ReporteVentas({ filtro, groupBy, nombreCorto }) {
         { icon: Wallet,       label: 'Ticket promedio',    value: pesos(resumen.ticketPromedio), nota: r.maximo ? `el más alto, ${pesos(r.maximo)}` : 'sin ventas' },
         { icon: XCircle,      label: 'Canceladas',        value: resumen.canceladas,            nota: resumen.canceladas ? pesos(resumen.cancelado) : 'sin cancelaciones', mal: resumen.canceladas > 0 },
       ]} />
-      <ChartCard title={`Ventas por ${groupBy.toLowerCase()}`} subtitle={`Total: ${pesos(resumen.vendido)}${resumen.devuelto ? ` · ya sin ${pesos(resumen.devuelto)} de devoluciones` : ''}`}>
+      <ChartCard title={`Ventas por ${groupBy.toLowerCase()}`} subtitle={`Total: ${pesos(resumen.vendido)}${resumen.devuelto ? ` · ya sin ${pesos(resumen.devuelto)} de devoluciones` : ''} · sin lo vendido en camiones`}>
         {serie.every(s => !s.total) ? <SinDatos>Sin ventas en este periodo</SinDatos> : (
           <Grafica titulo="Ventas del periodo" datos={serie} etiqueta="etiqueta" valor="total">
           <ResponsiveContainer width="100%" height={280}>

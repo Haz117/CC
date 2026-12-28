@@ -41,6 +41,7 @@ export default function Pagination({ total, page, perPage, onChange }) {
           disabled={page === 1}
           onClick={() => onChange(page - 1)}
           aria-label="Página anterior"
+          className="boton-toque"
           style={{ ...btnBase, opacity: page === 1 ? .35 : 1, color: '#59636F' }}
           onMouseEnter={e => { if (page > 1) { e.currentTarget.style.background = '#F6F2EE'; e.currentTarget.style.color = '#20242A'; e.currentTarget.style.borderColor = '#CFC5BB' } }}
           onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#59636F'; e.currentTarget.style.borderColor = '#E6DED6' }}
@@ -56,6 +57,7 @@ export default function Pagination({ total, page, perPage, onChange }) {
                 key={p}
                 onClick={() => onChange(p)}
                 aria-label={`Página ${p}`}
+                className="boton-toque"
                 aria-current={p === page ? 'page' : undefined}
                 style={{
                   ...btnBase,
@@ -77,6 +79,7 @@ export default function Pagination({ total, page, perPage, onChange }) {
           disabled={page === totalPages}
           onClick={() => onChange(page + 1)}
           aria-label="Página siguiente"
+          className="boton-toque"
           style={{ ...btnBase, opacity: page === totalPages ? .35 : 1, color: '#59636F' }}
           onMouseEnter={e => { if (page < totalPages) { e.currentTarget.style.background = '#F6F2EE'; e.currentTarget.style.color = '#20242A'; e.currentTarget.style.borderColor = '#CFC5BB' } }}
           onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#59636F'; e.currentTarget.style.borderColor = '#E6DED6' }}

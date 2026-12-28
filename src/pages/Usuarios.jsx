@@ -27,7 +27,7 @@ import { useSucursales } from '../hooks/useSucursales'
 import { ROLES, etiquetaRol } from '../lib/navegacion'
 import { listarUsuarios, crearPersona, crearCuenta, cambiarPuesto, listarBloqueos, darAcceso, noDejarEntrar } from '../api/organizacion'
 import { iniciales, plural, sinAcentos, contiene, fechaHora } from '../utils/fmt'
-import { esCorreo } from '../utils/validar'
+import { esCorreo, problemaDeContrasena } from '../utils/validar'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
 
 const PER_PAGE = 8
@@ -157,13 +157,15 @@ function NuevoUsuario({ sucursales, usuarios, sucursalInicial, onClose, onCreado
   const [ver,       setVer]       = useState(false)
   const cambiar = (campo) => (valor) => { setForm(f => ({ ...f, [campo]: valor })); setErrores({}) }
   const esAdmin = form.rol === 'ADMINISTRADOR'
+  const minimo = esAdmin ? 8 : 6
   const lugar = sucursales.find(s => String(s.id) === form.sucursalId)
 
   const guardar = async () => {
     const e = {}
     if (!form.nombre.trim()) e.nombre = 'Escribe el nombre completo.'
     if (!/^[A-Za-z0-9._-]{3,30}$/.test(form.usuario.trim())) e.usuario = 'De 3 a 30 letras o números, sin espacios.'
-    if (form.contrasena.trim().length < 6) e.contrasena = 'Al menos 6 caracteres.'
+    const problema = problemaDeContrasena(form.contrasena.trim(), form.usuario.trim(), minimo)
+    if (problema) e.contrasena = problema
     if (!esAdmin && !form.sucursalId) e.sucursalId = 'Toca la sucursal donde va a trabajar.'
     setErrores(e)
     if (Object.keys(e).length) return
@@ -198,7 +200,7 @@ function NuevoUsuario({ sucursales, usuarios, sucursalInicial, onClose, onCreado
           </FormField>
           <div>
             <FormField label="Contraseña" error={errores.contrasena}>
-              <input type={ver ? 'text' : 'password'} autoComplete="new-password" autoCapitalize="none" value={form.contrasena} placeholder="Al menos 6 caracteres"
+              <input type={ver ? 'text' : 'password'} autoComplete="new-password" autoCapitalize="none" value={form.contrasena} placeholder={`Al menos ${minimo} letras o números`}
                 onChange={e => cambiar('contrasena')(e.target.value)}
                 className={`input-field ${errores.contrasena ? 'input-field-error' : ''}`} />
             </FormField>

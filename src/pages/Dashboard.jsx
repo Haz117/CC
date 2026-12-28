@@ -15,6 +15,7 @@ import { listarTurnosAbiertos, listarCortes } from '../api/cajas'
 import { listarOrdenesPendientes } from '../api/inventario'
 import { listarMetas, listarBloqueos, estadoCajas, listarSinRespaldo } from '../api/organizacion'
 import { listarJornadas, listarEnviosConError } from '../api/rutas'
+import { siExiste } from '../api/fuente'
 import { resumenVentas, ventasPorDia, ventasPorSucursal, esCancelada, resumenJornadas, paraRevisar } from '../lib/calculos'
 import { pesos, pesosCorto, pesosEje, plural, hora, fmtDec, inicioDelDia, inicioDelMes, sumarDias, diaLargo, diaCorto, mesNombre, diaLocal } from '../utils/fmt'
 import Grafica from '../components/Grafica'
@@ -79,15 +80,14 @@ export default function Dashboard() {
     [hoyISO],
     { enVivo: ['ruta_envios'] },
   )
-  // Lo que necesita atención hoy. Cada consulta va por su lado: si una falla, las demás se muestran.
+  // Lo que necesita atención hoy. Si la nube no contesta se queda lo de antes: vacío se leería como «todo bien».
   const revisar = useConsulta(async () => {
-    const o = (p) => p.then(x => x, () => null)
     const [bloqueos, cortes, cajas, envios, sinRespaldo] = await Promise.all([
-      o(listarBloqueos()),
-      o(listarCortes({ desde: hoyISO, porPagina: 200 }).then(r => r.filas)),
-      o(estadoCajas()),
-      o(listarEnviosConError()),
-      o(listarSinRespaldo()),
+      siExiste(listarBloqueos()),
+      siExiste(listarCortes({ desde: hoyISO, porPagina: 200 }).then(r => r.filas)),
+      siExiste(estadoCajas()),
+      siExiste(listarEnviosConError()),
+      siExiste(listarSinRespaldo()),
     ])
     return paraRevisar({ bloqueos, cortes, cajas, envios, sinRespaldo })
   }, [hoyISO], { enVivo: ['bloqueos_acceso', 'turnos_caja', 'ruta_envios'] })
@@ -99,10 +99,11 @@ export default function Dashboard() {
   }, [ruta.datos, hoyISO])
 
   const r = useMemo(() => {
-    const filas = datos?.ventas.filas ?? []
+    // La base escribe la medianoche sin milésimas y aquí las lleva: se igualan para que la venta de las 00:00:00 cuente hoy
+    const filas = (datos?.ventas.filas ?? []).map(v => ({ ...v, fecha: new Date(v.fecha).toISOString() }))
     // Si no cupieron todas las ventas, tampoco se restan las devoluciones de los días que faltan
     const primera = datos?.ventas.truncado ? filas.reduce((min, v) => (!min || v.fecha < min ? v.fecha : min), null) : null
-    const devs = (datos?.devoluciones ?? []).filter(d => !primera || d.fecha >= primera)
+    const devs = (datos?.devoluciones ?? []).map(d => ({ ...d, fecha: new Date(d.fecha).toISOString() })).filter(d => !primera || d.fecha >= primera)
     const inicioHoy = new Date(hoyISO)
     // Para comparar parejo: lo vendido ayer hasta esta misma hora
     const ayerISO  = sumarDias(inicioHoy, -1).toISOString()

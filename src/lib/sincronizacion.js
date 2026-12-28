@@ -13,6 +13,14 @@ export function marcarSincronizado() {
   oyentes.forEach(avisar => avisar())
 }
 
+// Los avisos de la campana se piden cada rato por detrás: dicen que la nube ya contesta, pero no que lo que se ve
+// en pantalla sea de ahora.
+export function marcarQueContesta() {
+  if (!sinRespuesta) return
+  sinRespuesta = false
+  oyentes.forEach(avisar => avisar())
+}
+
 export function marcarSinRespuesta() {
   sinRespuesta = true
   oyentes.forEach(avisar => avisar())

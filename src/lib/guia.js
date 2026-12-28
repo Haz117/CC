@@ -75,7 +75,7 @@ export const PASOS = [
     titulo: 'Publica la app de los choferes',
     porque: 'Los choferes la descargan de una página sin contraseña.',
     como: [
-      'Pide a Luis el archivo de la app (.apk) y su número de versión.',
+      'Ten a la mano el archivo de la app (.apk) y su número de versión.',
       'Entra a App del teléfono → «Publicar una versión nueva» y súbelo.',
       'Copia el enlace de la página o enseña el código QR a los choferes.',
     ],

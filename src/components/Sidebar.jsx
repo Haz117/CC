@@ -32,13 +32,15 @@ function agrupar() {
 
 const GRUPOS = agrupar()
 
-function NavItem({ path, icon: Icon, label, globo, onClose }) {
+function NavItem({ path, icon: Icon, label, globo, abierto, onClose }) {
   const resolved = useResolvedPath(path)
   const isActive = !!useMatch({ path: resolved.pathname, end: true })
 
   return (
     <NavLink
       to={path}
+      // Con el menú abierto hay una entrada de más en el historial (lib/atras.js): la pantalla nueva toma su lugar
+      replace={abierto && Boolean(window.history.state?.ventana)}
       onClick={onClose}
       aria-current={isActive ? 'page' : undefined}
       style={{
@@ -124,7 +126,7 @@ export default function Sidebar({ open, onClose, globos = {} }) {
           <button
             onClick={onClose}
             aria-label="Cerrar menú"
-            className="xl:hidden!"
+            className="xl:hidden! boton-toque"
             style={{
               width: 32, height: 32, borderRadius: 8, flexShrink: 0,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -151,7 +153,7 @@ export default function Sidebar({ open, onClose, globos = {} }) {
                 </p>
               )}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                {group.items.map(item => <NavItem key={item.path} {...item} globo={globos[item.path]} onClose={onClose} />)}
+                {group.items.map(item => <NavItem key={item.path} {...item} globo={globos[item.path]} abierto={open} onClose={onClose} />)}
               </div>
             </div>
           ))}
