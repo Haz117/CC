@@ -3,7 +3,7 @@ import { Coins, Warehouse, Store } from 'lucide-react'
 import { SkeletonReport } from '../../components/Skeleton'
 import TableCard from '../../components/TableCard'
 import AvisoError from '../../components/AvisoError'
-import { downloadCSV } from '../../utils/csv'
+import { descargarExcel } from '../../utils/excel'
 import { useConsulta } from '../../hooks/useConsulta'
 import { listarQuienGana } from '../../api/ganancia'
 import { resumenQuienGana } from '../../lib/calculos'
@@ -32,7 +32,7 @@ export default function ReporteQuienGana({ filtro }) {
         Antes de gastos y sueldos. Lo que se perdió ya está descontado.
       </p>
       <TableCard title="Por sucursal" exportLabel="Exportar a Excel"
-        onExport={() => downloadCSV(r.filas.map(f => ({ sucursal: f.sucursal, vendio: (f.venta / 100).toFixed(2), gano_la_sucursal: (f.tienda / 100).toFixed(2), gano_el_almacen: (f.almacen / 100).toFixed(2), total: (f.ganancia / 100).toFixed(2) })), 'quien_gana')}>
+        onExport={() => descargarExcel(r.filas.map(f => ({ sucursal: f.sucursal, vendio: (f.venta / 100).toFixed(2), gano_la_sucursal: (f.tienda / 100).toFixed(2), gano_el_almacen: (f.almacen / 100).toFixed(2), total: (f.ganancia / 100).toFixed(2) })), 'quien_gana', 'Quién gana', filtro.detalle)}>
         {/* En el teléfono, una tarjeta por sucursal: cinco columnas de dinero no caben */}
         <ul className="lista-movil sm:hidden">
           {r.filas.map(f => (

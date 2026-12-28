@@ -7,8 +7,9 @@ import Pagination from '../../components/Pagination'
 import ChartCard from '../../components/ChartCard'
 import TableCard from '../../components/TableCard'
 import AvisoError from '../../components/AvisoError'
-import { downloadCSV } from '../../utils/csv'
+import { descargarExcel } from '../../utils/excel'
 import { useConsulta } from '../../hooks/useConsulta'
+import { useImprimiendo } from '../../hooks/useImprimiendo'
 import { listarProductos, listarExistencias, listarLimites } from '../../api/inventario'
 import { armarInventario, NIVEL, esBajo } from '../../lib/calculos'
 import { cantidad, plural } from '../../utils/fmt'
@@ -19,6 +20,7 @@ import Grafica from '../../components/Grafica'
 /* ── INVENTARIO ──────────────────────────────────────────── */
 export default function ReporteInventario({ filtro, nombreCorto }) {
   const [page, setPage] = useState(1)
+  const imprimiendo = useImprimiendo()
   const q = useConsulta(async () => {
     const alcance = { sucursalId: filtro.sucursalId }
     const [productos, existencias, limites] = await Promise.all([listarProductos(), listarExistencias(alcance), listarLimites(alcance)])
@@ -87,12 +89,12 @@ export default function ReporteInventario({ filtro, nombreCorto }) {
         )}
       </ChartCard>
       <TableCard title="Detalle de inventario" exportLabel="Exportar a Excel"
-        onExport={() => downloadCSV(productos.map(p => ({ clave: p.clave, producto: p.nombre, categoria: p.categoria, unidad: p.unidad, existencia: p.existencia, minimo: p.minimo ?? '', maximo: p.maximo ?? '', estado: p.nivel.label })), 'reporte_inventario')}>
+        onExport={() => descargarExcel(productos.map(p => ({ clave: p.clave, producto: p.nombre, categoria: p.categoria, unidad: p.unidad, existencia: p.existencia, minimo: p.minimo ?? '', maximo: p.maximo ?? '', estado: p.nivel.label })), 'reporte_inventario', 'Inventario', filtro.detalle)}>
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla del reporte">
           <table className="table-modern">
             <thead><tr>{['Producto', 'Categoría', 'Existencia', 'Mínimo', 'Máximo', 'Estado'].map(t => <th key={t}>{t}</th>)}</tr></thead>
             <tbody>
-              {productos.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(p => (
+              {(imprimiendo ? productos : productos.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)).map(p => (
                 <tr key={p.id}>
                   <td>
                     <p className="font-semibold" style={{ color: '#20242A' }}>{p.nombre}</p>

@@ -6,16 +6,18 @@ import Pagination from '../../components/Pagination'
 import ChartCard from '../../components/ChartCard'
 import TableCard from '../../components/TableCard'
 import AvisoError from '../../components/AvisoError'
-import { downloadCSV } from '../../utils/csv'
+import { descargarExcel } from '../../utils/excel'
 import { useConsulta } from '../../hooks/useConsulta'
+import { useImprimiendo } from '../../hooks/useImprimiendo'
 import { listarMermas } from '../../api/inventario'
-import { pesos, cantidad, fecha, hora, plural } from '../../utils/fmt'
+import { pesos, cantidad, fecha, plural } from '../../utils/fmt'
 import { PAGE_SIZE, celdaTotal } from './constantes'
 import { Kpis, SinDatos } from './piezas'
 
 /* ── MERMAS ──────────────────────────────────────────────── */
 export default function ReporteMermas({ filtro, nombreCorto }) {
   const [page, setPage] = useState(1)
+  const imprimiendo = useImprimiendo()
   const q = useConsulta(
     () => listarMermas(filtro),
     [filtro.desde, filtro.hasta, filtro.sucursalId],
@@ -71,12 +73,12 @@ export default function ReporteMermas({ filtro, nombreCorto }) {
         )}
       </ChartCard>
       <TableCard title="Historial de mermas" exportLabel="Exportar a Excel"
-        onExport={() => downloadCSV(filas.map(m => ({ folio: m.folio, fecha: `${fecha(m.fecha)} ${hora(m.fecha)}`, producto: m.productos?.nombre ?? '', cantidad: m.cantidad, unidad: m.productos?.unidad ?? '', motivo: m.motivo ?? '', sucursal: nombreCorto(m.sucursal_id), costo: ((m.costo_centavos ?? 0) / 100).toFixed(2) })), 'reporte_mermas')}>
+        onExport={() => descargarExcel(filas.map(m => ({ folio: m.folio, fecha: new Date(m.fecha), producto: m.productos?.nombre ?? '', cantidad: m.cantidad, unidad: m.productos?.unidad ?? '', motivo: m.motivo ?? '', sucursal: nombreCorto(m.sucursal_id), costo: ((m.costo_centavos ?? 0) / 100).toFixed(2) })), 'reporte_mermas', 'Mermas', filtro.detalle)}>
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla del reporte">
           <table className="table-modern">
             <thead><tr>{['Folio', 'Fecha', 'Producto', 'Cantidad', 'Motivo', 'Sucursal', 'Costo'].map(t => <th key={t}>{t}</th>)}</tr></thead>
             <tbody>
-              {filas.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(m => (
+              {(imprimiendo ? filas : filas.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)).map(m => (
                 <tr key={m.folio}>
                   <td><span className="folio">{m.folio}</span></td>
                   <td className="text-xs" style={{ color: '#59636F' }}>{fecha(m.fecha)}</td>

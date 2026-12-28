@@ -1,6 +1,6 @@
 import { Download } from 'lucide-react'
 
-// Botón «Exportar a Excel» de los encabezados de tabla (descarga un CSV que Excel abre con acentos).
+// Botón «Exportar a Excel» de los encabezados de tabla.
 export default function BotonExportar({ onClick, disabled = false, etiqueta = 'Exportar a Excel' }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled}

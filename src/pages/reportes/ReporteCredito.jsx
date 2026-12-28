@@ -6,7 +6,7 @@ import { SkeletonReport } from '../../components/Skeleton'
 import ChartCard from '../../components/ChartCard'
 import TableCard from '../../components/TableCard'
 import AvisoError from '../../components/AvisoError'
-import { downloadCSV } from '../../utils/csv'
+import { descargarExcel } from '../../utils/excel'
 import { useConsulta } from '../../hooks/useConsulta'
 import { listarSaldosCredito } from '../../api/organizacion'
 import { pesos, fmtDec } from '../../utils/fmt'
@@ -52,7 +52,7 @@ export default function ReporteCredito({ filtro, nombreSucursal, nombreCorto }) 
         )}
       </ChartCard>
       <TableCard title="Saldo por sucursal" exportLabel="Exportar a Excel"
-        onExport={() => downloadCSV(saldos.map(s => ({ sucursal: nombreSucursal(s.sucursal_id), saldo: (s.saldo_centavos / 100).toFixed(2) })), 'reporte_credito')}>
+        onExport={() => descargarExcel(saldos.map(s => ({ sucursal: nombreSucursal(s.sucursal_id), saldo: (s.saldo_centavos / 100).toFixed(2) })), 'reporte_credito', 'Lo que deben las sucursales', filtro.detalle)}>
         <table className="table-modern">
           <thead><tr>{['Sucursal', 'Saldo con el almacén', 'Estado'].map(t => <th key={t}>{t}</th>)}</tr></thead>
           <tbody>

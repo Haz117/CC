@@ -17,7 +17,7 @@ import FormField from '../components/FormField'
 import ConfirmDialog from '../components/ConfirmDialog'
 import EmptyState from '../components/EmptyState'
 import BotonExportar from '../components/BotonExportar'
-import { downloadCSV } from '../utils/csv'
+import { descargarExcel } from '../utils/excel'
 import { SkeletonTableRows } from '../components/Skeleton'
 import { useConsulta } from '../hooks/useConsulta'
 import { usePeriodo } from '../hooks/usePeriodo'
@@ -225,7 +225,7 @@ export default function Distribuidores() {
   const estadoKpi = personal.cargando || jornadas.cargando ? 'cargando' : personal.datos === undefined || jornadas.datos === undefined ? 'error' : null
 
   // Lo que se ve (con filtro y búsqueda) a Excel, con lo de cada quien en el periodo elegido
-  const exportar = () => downloadCSV(filas.map(p => {
+  const exportar = () => descargarExcel(filas.map(p => {
     const st = porChofer.get(p.usuario_id)
     return {
       nombre: p.usuario?.nombre_completo ?? '', usuario: p.usuario?.usuario ?? '', papel: etiquetaRolRuta(p.rol_ruta),
@@ -233,7 +233,7 @@ export default function Distribuidores() {
       jornadas: st?.jornadas ?? 0, vendido: ((st?.vendido ?? 0) / 100).toFixed(2),
       merma: ((st?.merma ?? 0) / 100).toFixed(2), a_cargo: ((st?.aCargo ?? 0) / 100).toFixed(2),
     }
-  }), `personal_ruta_${dateFrom}_${dateTo}`)
+  }), `personal_ruta_${dateFrom}_${dateTo}`, 'Personal de rutas', rangoCorto(dateFrom, dateTo))
 
   const quitar = async () => {
     const p = quitando

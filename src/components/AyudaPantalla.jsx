@@ -23,7 +23,7 @@ export default function AyudaPantalla() {
 
   return (
     <>
-      <button type="button" className="btn-secondary" data-recorrido="ayuda" onClick={() => setAbierta(true)} aria-haspopup="dialog">
+      <button type="button" className="btn-secondary no-imprimir" data-recorrido="ayuda" onClick={() => setAbierta(true)} aria-haspopup="dialog">
         <HelpCircle className="w-4 h-4" aria-hidden="true" />
         <span className="solo-ancho">¿Cómo se usa?</span><span className="solo-movil">Ayuda</span>
       </button>

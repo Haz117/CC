@@ -1,7 +1,7 @@
 import { Fragment, useState, useEffect, useMemo } from 'react'
 import { ShoppingCart, Search, Eye, XCircle, Download, DollarSign, CreditCard, Smartphone, AlertTriangle, CheckCircle2, Banknote, Clock, CalendarDays, Wallet, Info, ChevronRight, ReceiptText, Printer } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
-import { downloadCSV } from '../utils/csv'
+import { descargarExcel } from '../utils/excel'
 import Modal from '../components/Modal'
 import SortTh from '../components/SortTh'
 import { SkeletonTableRows, SkeletonLine } from '../components/Skeleton'
@@ -33,7 +33,7 @@ import {
   resumenVentas, devueltoPorVenta, ventasPorDia, ventasPorHora, pagosPorMetodo, metodoDeVenta,
   etiquetaEstado, colorEstado, etiquetaMetodo, colorMetodo, esCancelada, esCompletada,
 } from '../lib/calculos'
-import { pesos, pesosEje, plural, cantidad, fecha, hora, fechaHora, diaCorto, fmtDec, sinAcentos, contiene } from '../utils/fmt'
+import { pesos, pesosEje, plural, cantidad, fecha, hora, fechaHora, diaCorto, rangoCorto, fmtDec, sinAcentos, contiene } from '../utils/fmt'
 import Grafica from '../components/Grafica'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
 import Logo from '../components/Logo'
@@ -221,16 +221,16 @@ export default function Ventas() {
   useEffect(() => { if (!estados.includes(filterEstado)) setFilterEstado('Todas') }, [estados, filterEstado])
   useEscapeKey(() => { setTicket(null); setExpandedId(null) })
 
-  const handleExportCSV = () => downloadCSV(sorted.map(v => ({
+  const exportar = () => descargarExcel(sorted.map(v => ({
     folio: v.folio,
-    fecha: `${fecha(v.fecha)} ${hora(v.fecha)}`,
+    fecha: new Date(v.fecha),
     sucursal: v.sucursal,
     cajero: v.cajeroNombre,
     pago: v.metodo,
     total: (v.total_centavos / 100).toFixed(2),
     devuelto: (v.devuelto / 100).toFixed(2),
     estado: etiquetaEstado(v.estado),
-  })), `ventas_${dateFrom}_${dateTo}`)
+  })), `ventas_${dateFrom}_${dateTo}`, 'Ventas', rangoCorto(dateFrom, dateTo))
 
   // Mientras llega la primera respuesta, o si falló, no hay cifras que mostrar: un cero se leería como dato real.
   const sinDatos = datos === undefined
@@ -241,7 +241,7 @@ export default function Ventas() {
 
       <PageHeader breadcrumb="Ventas" title="Ventas"
         estado={<EnVivo actualizando={actualizando} error={error} />}>
-        <button onClick={handleExportCSV} className="btn-secondary" disabled={sorted.length === 0}>
+        <button onClick={exportar} className="btn-secondary" disabled={sorted.length === 0}>
           <Download className="w-4 h-4" aria-hidden="true" /> Exportar a Excel
         </button>
       </PageHeader>

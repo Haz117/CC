@@ -1,6 +1,6 @@
 ﻿import { Download } from 'lucide-react'
 
-export default function TableCard({ title, onExport, exportLabel = 'Exportar PDF', className = '', children }) {
+export default function TableCard({ title, onExport, exportLabel = 'Exportar a Excel', className = '', children }) {
   return (
     <div className={`card overflow-hidden tabla-fija ${className}`}>
       <div className="px-5 py-4 flex items-center justify-between" style={{ borderBottom: '1px solid #E6DED6' }}>

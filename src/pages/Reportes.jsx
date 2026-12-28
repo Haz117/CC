@@ -39,8 +39,10 @@ export default function Reportes() {
 
   const tipo = TIPOS.find(t => t.id === active)
   const filtro = useMemo(
-    () => ({ desde, hasta, sucursalId: sucursalId || undefined, primerDia: dateFrom, ultimoDia: dateTo }),
-    [desde, hasta, sucursalId, dateFrom, dateTo],
+    () => ({ desde, hasta, sucursalId: sucursalId || undefined, primerDia: dateFrom, ultimoDia: dateTo,
+      // Lo que dice arriba el Excel: de qué fechas y de qué sucursal es
+      detalle: [tipo.conFechas ? rangoCorto(dateFrom, dateTo) : 'Al día de hoy', sucursalId ? nombreSucursal(sucursalId) : 'Todas las sucursales'].join('  ·  ') }),
+    [desde, hasta, sucursalId, dateFrom, dateTo, tipo.conFechas, nombreSucursal],
   )
   const conFiltros = periodo.preset !== 'semana' || sucursalId !== ''
 
@@ -88,6 +90,7 @@ export default function Reportes() {
 
       {/* En papel no van los controles: el subtítulo dice el periodo y esta línea, la sucursal y cuándo se imprimió */}
       <p className="solo-impresion text-xs" style={{ color: '#475263' }}>
+        <strong className="impresion-marca">Cremería · {tipo.label}</strong>
         {sucursalId ? nombreSucursal(sucursalId) : 'Todas las sucursales'} · impreso el {fechaHora(new Date().toISOString())}
       </p>
 

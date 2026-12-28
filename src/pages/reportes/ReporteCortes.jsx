@@ -7,8 +7,9 @@ import Pagination from '../../components/Pagination'
 import ChartCard from '../../components/ChartCard'
 import TableCard from '../../components/TableCard'
 import AvisoError from '../../components/AvisoError'
-import { downloadCSV } from '../../utils/csv'
+import { descargarExcel } from '../../utils/excel'
 import { useConsulta } from '../../hooks/useConsulta'
+import { useImprimiendo } from '../../hooks/useImprimiendo'
 import { listarTodosLosCortes } from '../../api/cajas'
 import { pesos, fecha, hora, diaCorto, fmtDec, diaLocal, plural } from '../../utils/fmt'
 import { PAGE_SIZE, tooltipStyle, ejeMiles, tick } from './constantes'
@@ -18,6 +19,7 @@ import Grafica from '../../components/Grafica'
 /* ── CORTES DE CAJA ──────────────────────────────────────── */
 export default function ReporteCortes({ filtro, nombreCorto }) {
   const [page, setPage] = useState(1)
+  const imprimiendo = useImprimiendo()
   const q = useConsulta(
     () => listarTodosLosCortes(filtro),
     [filtro.desde, filtro.hasta, filtro.sucursalId],
@@ -47,12 +49,12 @@ export default function ReporteCortes({ filtro, nombreCorto }) {
   // Sin respuesta no hay nada que resumir: solo el aviso, en vez de un reporte en ceros.
   if (q.datos === undefined) return <AvisoError error={q.error} onReintentar={q.recargar} />
   const { filas, faltante, sobrante, cuadrados, dias } = r
-  const exportar = () => downloadCSV(filas.map(c => ({
+  const exportar = () => descargarExcel(filas.map(c => ({
     caja: c.caja?.nombre ?? '', sucursal: nombreCorto(c.sucursal_id), cajero: c.cajero?.nombre_completo ?? '',
-    apertura: `${fecha(c.abierto_en)} ${hora(c.abierto_en)}`, cierre: `${fecha(c.cerrado_en)} ${hora(c.cerrado_en)}`,
+    apertura: new Date(c.abierto_en), cierre: new Date(c.cerrado_en),
     esperado: (c.efectivo_esperado_centavos / 100).toFixed(2), contado: (c.efectivo_contado_centavos / 100).toFixed(2),
     diferencia: ((c.diferencia_centavos ?? 0) / 100).toFixed(2), notas: c.notas_cierre ?? '',
-  })), 'reporte_cortes')
+  })), 'reporte_cortes', 'Cortes de caja', filtro.detalle)
 
   return (
     <>
@@ -87,7 +89,7 @@ export default function ReporteCortes({ filtro, nombreCorto }) {
           <table className="table-modern">
             <thead><tr>{['Caja', 'Sucursal', 'Cajero', 'Cierre', 'Esperado', 'Contado', 'Diferencia'].map(t => <th key={t}>{t}</th>)}</tr></thead>
             <tbody>
-              {filas.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(c => {
+              {(imprimiendo ? filas : filas.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)).map(c => {
                 const d = c.diferencia_centavos ?? 0
                 return (
                   <tr key={c.id}>

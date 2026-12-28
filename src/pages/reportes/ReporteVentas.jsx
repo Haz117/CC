@@ -4,7 +4,7 @@ import { SkeletonReport } from '../../components/Skeleton'
 import ChartCard from '../../components/ChartCard'
 import TableCard from '../../components/TableCard'
 import AvisoError from '../../components/AvisoError'
-import { downloadCSV } from '../../utils/csv'
+import { descargarExcel } from '../../utils/excel'
 import { useConsulta } from '../../hooks/useConsulta'
 import { listarVentasResumen, listarDevoluciones } from '../../api/ventas'
 import { Banknote, ShoppingCart, Wallet, XCircle } from 'lucide-react'
@@ -86,7 +86,7 @@ export default function ReporteVentas({ filtro, groupBy, nombreCorto }) {
         )}
       </ChartCard>
       <TableCard title="Detalle por sucursal" exportLabel="Exportar a Excel"
-        onExport={() => downloadCSV(porSucursal.map(s => ({ sucursal: s.nombre, ventas: (s.centavos / 100).toFixed(2), tickets: s.tickets, ticket_promedio: s.tickets ? (s.centavos / s.tickets / 100).toFixed(2) : '0.00', canceladas: s.canceladas, devoluciones: (s.devuelto / 100).toFixed(2) })), 'reporte_ventas')}>
+        onExport={() => descargarExcel(porSucursal.map(s => ({ sucursal: s.nombre, ventas: (s.centavos / 100).toFixed(2), tickets: s.tickets, ticket_promedio: s.tickets ? (s.centavos / s.tickets / 100).toFixed(2) : '0.00', canceladas: s.canceladas, devoluciones: (s.devuelto / 100).toFixed(2) })), 'reporte_ventas', 'Ventas por sucursal', filtro.detalle)}>
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla del reporte">
           <table className="table-modern">
             <thead><tr>{['Sucursal', 'Ventas', 'Tickets', 'Ticket prom.', 'Canceladas', 'Participación'].map(t => <th key={t}>{t}</th>)}</tr></thead>

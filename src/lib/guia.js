@@ -420,7 +420,7 @@ export const AYUDA = {
     puntos: [
       'Elige el reporte (ventas, quién gana, cortes, inventario, mermas, métodos de pago o crédito) y el periodo.',
       '«Quién gana» dice cuánto de la ganancia es del almacén y cuánto de cada tienda y ruta, antes de gastos y sueldos. Para compararlo con la caja elige «Este mes».',
-      'Cada reporte se imprime (o se guarda como PDF) y su tabla se exporta a Excel con «Exportar CSV».',
+      'Cada reporte se imprime (o se guarda como PDF) y su tabla se pasa a Excel con «Exportar a Excel».',
     ],
     seccion: 'tu-dia',
   },

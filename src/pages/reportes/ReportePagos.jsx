@@ -4,7 +4,7 @@ import { Wallet, Banknote, CreditCard, Smartphone } from 'lucide-react'
 import { SkeletonReport } from '../../components/Skeleton'
 import TableCard from '../../components/TableCard'
 import AvisoError from '../../components/AvisoError'
-import { downloadCSV } from '../../utils/csv'
+import { descargarExcel } from '../../utils/excel'
 import { useConsulta } from '../../hooks/useConsulta'
 import { listarVentas } from '../../api/ventas'
 import { pagosPorMetodo, pagosEnElTiempo, etiquetaMetodo, colorMetodo } from '../../lib/calculos'
@@ -64,7 +64,7 @@ export default function ReportePagos({ filtro }) {
           )}
         </div>
         <TableCard title="Detalle por método" exportLabel="Exportar a Excel" className="lg:col-span-2"
-          onExport={() => downloadCSV(metodos.map(m => ({ metodo: etiquetaMetodo(m.metodo), pagos: m.pagos, monto: (m.centavos / 100).toFixed(2), porcentaje: pct(m.centavos) })), 'reporte_pagos')}>
+          onExport={() => descargarExcel(metodos.map(m => ({ metodo: etiquetaMetodo(m.metodo), pagos: m.pagos, monto: (m.centavos / 100).toFixed(2), porcentaje: `${pct(m.centavos)}%` })), 'reporte_pagos', 'Métodos de pago', filtro.detalle)}>
           <table className="table-modern">
             <thead><tr>{['Método', 'Pagos', 'Monto', '%'].map(t => <th key={t}>{t}</th>)}</tr></thead>
             <tbody>

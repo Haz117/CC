@@ -350,7 +350,7 @@ export const RECORRIDOS = {
       },
       {
         titulo: '3. Imprímelo o pásalo a Excel',
-        texto: 'Cada reporte tiene su botón para imprimir (o guardar como PDF) y «Exportar CSV» para abrirlo en Excel.',
+        texto: 'Cada reporte tiene su botón para imprimir (o guardar como PDF) y «Exportar a Excel» para hacer cuentas.',
       },
       AYUDA,
     ],

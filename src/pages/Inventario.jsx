@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Package, Search, AlertTriangle, AlertCircle, LayoutGrid, List, Gauge, Download, Eye, Truck, Barcode, Tags } from 'lucide-react'
-import { downloadCSV } from '../utils/csv'
+import { descargarExcel } from '../utils/excel'
 import { BarChart, Bar, XAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, ReferenceLine } from 'recharts'
 import { SkeletonCardGrid } from '../components/Skeleton'
 import Badge from '../components/Badge'
@@ -192,7 +192,7 @@ export default function Inventario() {
   useEffect(() => { if (cat !== 'Todos' && !categorias.some(c => c.nombre === cat)) setCat('Todos') }, [categorias, cat])
   useEscapeKey(() => setDetalle(null))
 
-  const handleExportCSV = () => downloadCSV(filtered.map(p => ({
+  const exportar = () => descargarExcel(filtered.map(p => ({
     clave: p.clave,
     nombre: p.nombre,
     categoria: p.categoria,
@@ -201,7 +201,7 @@ export default function Inventario() {
     minimo: p.minimo ?? '',
     maximo: p.maximo ?? '',
     estado: p.nivel.label,
-  })), 'inventario')
+  })), 'inventario', 'Inventario', sucursalId ? nombreSucursal(sucursalId) : 'Todas las sucursales')
 
   const alcance = sucursalId ? nombreSucursal(sucursalId) : 'todas las sucursales'
 
@@ -247,7 +247,7 @@ export default function Inventario() {
     <div className="space-y-6">
 
       <PageHeader breadcrumb="Inventario" title="Inventario">
-        <button onClick={handleExportCSV} className="btn-secondary" disabled={filtered.length === 0}>
+        <button onClick={exportar} className="btn-secondary" disabled={filtered.length === 0}>
           <Download className="w-4 h-4" aria-hidden="true" /> Exportar a Excel
         </button>
         <Segmentado

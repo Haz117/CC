@@ -593,6 +593,23 @@ button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(
   .card { box-shadow: none !important; border: 1px solid #CFC5BB !important; break-inside: avoid; }
   .data-toolbar { background: #fff !important; }
   .solo-impresion { display: block !important; }
+  /* Los fondos de color salen aunque el navegador no los imprima por su cuenta */
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .impresion-marca { display: block; font-size: 1.1rem; color: #B45309; margin-bottom: 2px; }
+  /* La gráfica se ajusta al ancho de la hoja: con el de la pantalla salía cortada */
+  .recharts-responsive-container, .recharts-responsive-container > div, .recharts-wrapper { width: 100% !important; height: auto !important; }
+  .kpi-cell-value { font-size: 1.05rem !important; }
+  .recharts-surface { width: 100% !important; height: auto !important; }
+  .card:has(.table-modern) { break-inside: auto; }
+  .table-modern { white-space: normal; }
+  .table-modern tfoot { display: table-row-group; } /* el total, solo al final */
+  #reporte-activo .grid:not(.kpi-bar) { display: block; }
+  #reporte-activo .grid:not(.kpi-bar) > * + * { margin-top: 1.25rem; }
+  .table-modern thead { display: table-header-group; } /* los títulos, en cada hoja */
+  .table-modern thead th { position: static; background: #B45309; color: #fff; border-bottom: none; padding: 7px 10px; }
+  .table-modern tbody td { padding: 6px 10px; border-bottom: 1px solid #DDD5CC; }
+  .table-modern tbody tr { break-inside: avoid; }
+  .table-modern tbody tr:nth-child(even) td { background: #FBF5EF; }
   * { animation: none !important; transition: none !important; }
 }
 .solo-impresion { display: none }

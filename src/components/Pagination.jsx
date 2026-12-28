@@ -26,7 +26,7 @@ export default function Pagination({ total, page, perPage, onChange }) {
 
   return (
     <div
-      className="flex items-center justify-between px-5 py-3"
+      className="flex items-center justify-between px-5 py-3 no-imprimir"
       style={{ borderTop: '1px solid #E6DED6', background: '#fff' }}
     >
       <p className="text-xs font-medium" style={{ color: '#59636F' }}>
