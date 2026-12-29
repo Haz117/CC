@@ -1,7 +1,7 @@
 ﻿export function SkeletonLine({ w = 'w-full', h = 'h-4' }) {
   return (
     <div className={`${w} ${h} rounded-lg`}
-      style={{ background: 'linear-gradient(90deg,#FFF1E5 0%,#F2C7A1 50%,#FFF1E5 100%)', backgroundSize: '200% 100%', animation: 'shimmer 1.4s ease-in-out infinite' }} />
+      style={{ background: 'linear-gradient(90deg,#F1EBE5 0%,#E6DED6 50%,#F1EBE5 100%)', backgroundSize: '200% 100%', animation: 'shimmer 1.4s ease-in-out infinite' }} />
   )
 }
 
@@ -58,7 +58,7 @@ export function SkeletonReport() {
       </div>
       <div className="card p-5 space-y-4">
         <SkeletonLine w="w-1/3" h="h-4" />
-        <div style={{ height: 240, borderRadius: 12, background: 'linear-gradient(90deg,#FFF1E5 0%,#F2C7A1 50%,#FFF1E5 100%)', backgroundSize: '200% 100%', animation: 'shimmer 1.4s ease-in-out infinite' }} />
+        <div style={{ height: 240, borderRadius: 12, background: 'linear-gradient(90deg,#F1EBE5 0%,#E6DED6 50%,#F1EBE5 100%)', backgroundSize: '200% 100%', animation: 'shimmer 1.4s ease-in-out infinite' }} />
       </div>
       <SkeletonTableRows rows={4} />
     </div>

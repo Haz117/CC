@@ -39,6 +39,7 @@ body {
 ═══════════════════════════════════════════════════════ */
 @keyframes fadeIn      { from { opacity:0 }                              to { opacity:1 } }
 @keyframes scaleIn     { from { opacity:0; transform:scale(.94) }        to { opacity:1; transform:scale(1) } }
+@keyframes llega       { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:none } }
 @keyframes shimmer     { 0%,100%{background-position:200% 0} 50%{background-position:0% 0} }
 @keyframes spin        { to { transform:rotate(360deg) } }
 @keyframes toast-progress { from{width:100%} to{width:0%} }
@@ -52,18 +53,14 @@ body {
 /* ── New: red dot pulse ── */
 /* ── New: red badge ring ── */
 /* ── New: badge pop-in ── */
-@keyframes badgePop {
-  0%   { transform:scale(0) rotate(-12deg) }
-  65%  { transform:scale(1.18) rotate(3deg) }
-  100% { transform:scale(1) rotate(0deg) }
-}
+@keyframes badgePop { from { opacity:0; transform:scale(.7) } to { opacity:1; transform:scale(1) } }
 /* ── New: hero number entrance ── */
-/* Las tarjetas aparecen con un fundido corto, todas a la vez (sin entrar escalonadas) */
-.animate-fade-in-up   { animation: fadeIn .2s ease-out both; animation-delay: 0s !important }
-.animate-fade-in      { animation: fadeIn .3s ease-out both }
-.animate-scale-in     { animation: scaleIn .25s ease-out both }
+/* Todo lo que llega se aclara y sube unos píxeles, a la vez (sin entrar escalonado) */
+.animate-fade-in-up   { animation: llega .2s ease-out both; animation-delay: 0s !important }
+.animate-fade-in      { animation: llega .2s ease-out both }
+.animate-scale-in     { animation: scaleIn .16s ease-out both }
 .animate-spin         { animation: spin 1s linear infinite }
-.animate-badge-pop    { animation: badgePop .35s cubic-bezier(.34,1.56,.64,1) both }
+.animate-badge-pop    { animation: badgePop .2s ease-out both }
 .red-dot              { width:8px; height:8px; border-radius:50%; background:#B42318; display:inline-block; flex-shrink:0 }
 
 /* Skip-nav link — visually hidden, appears on keyboard focus */
@@ -251,7 +248,7 @@ button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(
 .chip.active {
   background:#B45309;
   border-color:transparent; color:#fff;
-  box-shadow:0 4px 14px rgba(180,83,9,.32);
+  box-shadow:none;
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -629,13 +626,9 @@ button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(
   height: 7px !important;
   box-shadow: inset 0 1px 3px rgba(0,0,0,.07);
 }
-.progress-fill { position: relative; overflow: hidden }
-.progress-fill::after {
-  content: '';
-  position: absolute; top: 0; left: -60%; bottom: 0; width: 40%;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent);
-  animation: shimmer 2.2s infinite;
-}
+/* La barra crece una vez y se queda quieta: un brillo que no para distrae del número */
+@keyframes barraCrece { from { transform: scaleX(0) } to { transform: none } }
+.progress-fill { transform-origin: left; animation: barraCrece .5s cubic-bezier(.3,.7,.4,1) both }
 
 /* ── Datos cortos de una tarjeta (Sucursales): etiqueta arriba, cifra abajo, en una sola línea ── */
 .datos-fila { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px 0; border-top: 1px solid #E6DED6; border-bottom: 1px solid #E6DED6 }
@@ -657,11 +650,11 @@ button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(
 
 /* ── input pre-focus hover state ── */
 .input-field:hover:not(:focus) {
-  border-color: #FFE0C7;
+  border-color: #8F8377;
   background: #FFFFFF;
 }
 .filter-input:hover:not(:focus) {
-  border-color: #FFE0C7;
+  border-color: #8F8377;
   background: #FFFFFF;
 }
 
@@ -700,7 +693,7 @@ kbd {
   background: #fff; border-radius: 18px; padding: 22px 26px;
   display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
   box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
-  animation: fadeIn .4s ease-out both;
+  animation: llega .2s ease-out both;
 }
 .panel-hero-title { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 700; letter-spacing: -.02em; line-height: 1; color: #20242A; }
 .panel-hero-sub { font-size: 0.875rem; color: #59636F; margin-top: 8px; }
