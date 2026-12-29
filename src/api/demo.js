@@ -405,15 +405,6 @@ export async function listarSaldosCredito() {
 }
 
 /* ── Sistema ─────────────────────────────────────────────── */
-export async function listarConfiguracion() {
-  await espera()
-  return [
-    { clave: 'alerta.dias_sin_venta', valor: '30' },
-    { clave: 'empresa.nombre',        valor: 'Cremerías El Rancho' },
-    { clave: 'ticket.mensaje_pie',    valor: '¡Gracias por su compra!' },
-  ]
-}
-
 const BITACORA = [
   ['VENTA_CANCELADA',  'Canceló una venta de $185.00',               'usr-ana',     'suc-centro',  0.4],
   ['CORTE_CAJA',       'Cerró el turno de Caja 1 sin diferencia',     'usr-ana',     'suc-centro',  13],

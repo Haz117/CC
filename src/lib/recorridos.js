@@ -361,7 +361,7 @@ export const RECORRIDOS = {
     pasos: [
       {
         titulo: '¿Para qué sirve esta pantalla?',
-        texto: 'Aquí cambias tu contraseña, ves si el sistema está conectado y revisas quién hizo qué.',
+        texto: 'Aquí cambias tu contraseña y revisas quién hizo qué.',
         escena: 'flujo',
       },
       {

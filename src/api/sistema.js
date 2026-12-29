@@ -4,12 +4,6 @@ import { listarOrdenesPendientes } from './inventario'
 import { listarBloqueos } from './organizacion'
 import { alertasRuta, esperaPermiso } from '../lib/calculos'
 
-// Clave y valor globales (ej. alerta.dias_sin_venta = 30).
-export async function listarConfiguracion() {
-  if (esDemo()) return (await demo()).listarConfiguracion()
-  return filas(supabase.from('configuracion_general').select('*'))
-}
-
 // Auditoría de cada acción, con folio único. Regresa { filas, total }.
 export async function listarBitacora({ pagina = 0, porPagina = 25 } = {}) {
   if (esDemo()) return (await demo()).listarBitacora({ pagina, porPagina })

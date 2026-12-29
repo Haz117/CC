@@ -25,9 +25,9 @@ const olvidarPerfil = () => { try { localStorage.removeItem(PERFIL_GUARDADO) } c
 const esFaltaDeRed = (error) => /no se pudo conectar/i.test(error?.message || '') || navigator.onLine === false
 
 const RECUPERANDO = 'recuperando-contrasena'
-const SIN_USUARIO = 'Sin acceso: tu cuenta no está ligada a un usuario activo. Pide a un administrador que la vincule.'
-const ES_CAJA     = 'Sin acceso: esta es la cuenta de una caja de escritorio y no puede entrar a la app web.'
-const NO_ES_ADMIN = 'Sin acceso: la app web es solo para el administrador.'
+const SIN_USUARIO = 'Sin acceso: tu cuenta no está ligada a un usuario activo. Pide a un administrador que te haga tu cuenta en «Usuarios».'
+const ES_CAJA     = 'Sin acceso: esta es la cuenta de una caja de escritorio y no sirve en esta página.'
+const NO_ES_ADMIN = 'Sin acceso: esta página es solo para el administrador.'
 
 // El modo demostración solo se ofrece si no hay conexión configurada, o si se pide a propósito.
 const demoDisponible = !supabaseConfigurado || import.meta.env.VITE_MODO_DEMO === 'true'

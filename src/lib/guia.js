@@ -298,10 +298,10 @@ export const PANTALLAS_GUIA = [
   { path: '/rutas', texto: 'Jornadas de los camiones (mapa, ventas, chequeo, efectivo), rutas, vehículos, puntos del chequeo y gasolina.' },
   { path: '/distribuidores', texto: 'Quién entra a la app del camión, con qué papel y PIN, y cuánto tiene a cargo cada chofer.' },
   { path: '/descarga-choferes', texto: 'Publicar la app de los choferes y compartir la página de descarga.' },
-  { path: '/usuarios', texto: 'Personas del sistema y su acceso a la web. Se dan de alta en la caja del almacén.' },
+  { path: '/usuarios', texto: 'Personas del sistema y su cuenta para esta página. Se dan de alta en la caja del almacén.' },
   { path: '/gastos', texto: 'Renta, servicios y sueldos de cada mes: cuánto se fue, en qué y en qué sucursal.' },
   { path: '/reportes', texto: 'Ventas, quién gana, cortes, inventario, mermas, métodos de pago y crédito, para revisar y exportar.' },
-  { path: '/configuracion', texto: 'Tu cuenta y contraseña, el estado del sistema y la bitácora.' },
+  { path: '/configuracion', texto: 'Tu cuenta y contraseña, y la bitácora de quién hizo qué.' },
 ]
 
 /* ── Palabras que se usan en el sistema ── */
@@ -426,7 +426,7 @@ export const AYUDA = {
   },
   '/configuracion': {
     puntos: [
-      '«Mi cuenta» para cambiar tu contraseña y «Sistema» para ver si todo está conectado.',
+      '«Mi cuenta» para cambiar tu contraseña.',
       '«Bitácora» para ver quién hizo qué. Los tickets y los datos de la empresa se cambian en la caja del almacén.',
     ],
   },

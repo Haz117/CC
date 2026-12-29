@@ -35,7 +35,7 @@ export default function ReporteCredito({ filtro, nombreSucursal, nombreCorto }) 
         { icon: HandCoins, label: 'Saldo total',           value: pesos(total),                                      nota: 'lo que se debe al almacén', mal: total > 0 },
         { icon: Store, label: 'Sucursales que deben', value: conAdeudo.length,                                  nota: `de ${saldos.length} con crédito`, mal: conAdeudo.length > 0 },
         { icon: AlertTriangle, label: 'La que más debe',       value: conAdeudo[0] ? pesos(conAdeudo[0].saldo_centavos) : '—', nota: conAdeudo[0] ? nombreCorto(conAdeudo[0].sucursal_id) : 'nadie debe' },
-        { icon: CheckCircle2, label: 'No debe nada',          value: saldos.length - conAdeudo.length,                  nota: 'sin saldo pendiente' },
+        { icon: CheckCircle2, label: 'No deben nada',         value: saldos.length - conAdeudo.length,                  nota: 'sin saldo pendiente' },
       ]} />
       <ChartCard title="Saldo de crédito por sucursal" subtitle={`Cargos menos abonos de los surtidos a crédito${saldos.length > EN_GRAFICA ? `. Las ${EN_GRAFICA} que más deben; todas están abajo` : ''}`}>
         {saldos.length === 0 ? <SinDatos>Sin movimientos de crédito</SinDatos> : (

@@ -27,7 +27,7 @@ export const PAGINAS = [
   { path: '/reportes',       label: 'Reportes',                           icon: BarChart3,    grupo: 'Ventas y dinero' },
   { path: '/sucursales',     label: 'Sucursales',                         icon: Store,        grupo: 'Configuración' },
   { path: '/usuarios',       label: 'Usuarios',                           icon: Users,        grupo: 'Configuración' },
-  { path: '/configuracion',  label: 'Mi cuenta y sistema', corto: 'Cuenta', icon: Settings,   grupo: 'Configuración' },
+  { path: '/configuracion',  label: 'Mi cuenta y bitácora', corto: 'Cuenta', icon: Settings,   grupo: 'Configuración' },
   { path: '/guia',           label: 'Guía',                               icon: BookOpen,     grupo: 'Configuración' },
 ]
 
