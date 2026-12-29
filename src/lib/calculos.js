@@ -141,6 +141,30 @@ export function ventasPorSucursal(ventas, devoluciones = []) {
   return mapa
 }
 
+// Lo que la nube ya sumó por sucursal y día, junto por sucursal (desde `primerDia`, si se dice).
+export function sumarPorSucursal(porDia, primerDia = '') {
+  const mapa = new Map()
+  for (const d of porDia) {
+    if (d.dia < primerDia) continue
+    const s = mapa.get(d.sucursal_id) ?? { sucursal_id: d.sucursal_id, centavos: 0, tickets: 0 }
+    s.centavos += d.centavos
+    s.tickets += d.tickets
+    mapa.set(d.sucursal_id, s)
+  }
+  return mapa
+}
+
+// Lo mismo, junto por día, con los días sin venta en cero (como `ventasPorDia`).
+export function sumarPorDia(porDia, primerDia, ultimoDia) {
+  const dias = ventasPorDia([], primerDia, ultimoDia)
+  const de = new Map(dias.map(d => [d.dia, d]))
+  for (const d of porDia) {
+    const dia = de.get(d.dia)
+    if (dia) { dia.centavos += d.centavos; dia.tickets += d.tickets; dia.total = dia.centavos / 100 }
+  }
+  return dias
+}
+
 // Cobrado por método de pago en las ventas completadas, de mayor a menor.
 export function pagosPorMetodo(ventas) {
   const mapa = new Map()

@@ -161,7 +161,7 @@ function NuevoUsuario({ sucursales, usuarios, sucursalInicial, onClose, onCreado
   const [ver,       setVer]       = useState(false)
   const cambiar = (campo) => (valor) => { setForm(f => ({ ...f, [campo]: valor })); setErrores({}) }
   const esAdmin = form.rol === 'ADMINISTRADOR'
-  const minimo = esAdmin ? 8 : 6
+  const minimo = 8 // la nube pide lo mismo para todos
   const lugar = sucursales.find(s => String(s.id) === form.sucursalId)
 
   const guardar = async () => {

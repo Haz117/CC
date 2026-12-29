@@ -18,7 +18,7 @@ import { listarTurnosAbiertos } from '../api/cajas'
 import { listarOrdenesPendientes } from '../api/inventario'
 import { listarMetas } from '../api/organizacion'
 import { listarJornadas } from '../api/rutas'
-import { resumenVentas, ventasPorDia, ventasPorSucursal, esCancelada, resumenJornadas } from '../lib/calculos'
+import { resumenVentas, ventasPorDia, ventasPorSucursal, sumarPorDia, sumarPorSucursal, esCancelada, resumenJornadas } from '../lib/calculos'
 import { pesos, pesosCorto, pesosEje, plural, hora, fmtDec, inicioDelDia, inicioDelMes, sumarDias, diaLargo, diaCorto, mesNombre, diaLocal } from '../utils/fmt'
 import Grafica from '../components/Grafica'
 
@@ -103,7 +103,8 @@ export default function Dashboard() {
     const ayer = resumenVentas(filas.filter(v => v.fecha >= ayerISO && v.fecha < corteISO), devs.filter(d => d.fecha >= ayerISO && d.fecha < corteISO))
     const hoyR = resumenVentas(filas.filter(v => v.fecha >= hoyISO), devs.filter(d => d.fecha >= hoyISO))
 
-    const delMes = ventasPorSucursal(filas.filter(v => v.fecha >= mesISO), devs.filter(d => d.fecha >= mesISO))
+    const porDia = datos?.ventas.porDia
+    const delMes = porDia ? sumarPorSucursal(porDia, diaLocal(mesISO)) : ventasPorSucursal(filas.filter(v => v.fecha >= mesISO), devs.filter(d => d.fecha >= mesISO))
     const mesVendido = [...delMes.values()].reduce((s, x) => s + x.centavos, 0)
     const mesMeta = (datos?.metas ?? []).reduce((s, m) => s + (m.meta_centavos ?? 0), 0)
     const metas = (datos?.metas ?? [])
@@ -114,10 +115,10 @@ export default function Dashboard() {
       .sort((a, b) => a.avance - b.avance) // primero la que va más atrasada
 
     return {
-      desdeDia: primera,
+      desdeDia: porDia ? null : primera,
       hoy: hoyR,
       delta: ayer.vendido && !(primera > ayerISO) ? Math.round((hoyR.vendido - ayer.vendido) / ayer.vendido * 100) : null,
-      semana: ventasPorDia(filas, sumarDias(inicioHoy, -6), inicioHoy, devs),
+      semana: porDia ? sumarPorDia(porDia, sumarDias(inicioHoy, -6), inicioHoy) : ventasPorDia(filas, sumarDias(inicioHoy, -6), inicioHoy, devs),
       mesVendido, mesMeta, metas,
     }
   }, [datos, hoyISO, mesISO])

@@ -23,7 +23,7 @@ import { useSucursales } from '../hooks/useSucursales'
 import { listarVentasDelMes, listarDevoluciones } from '../api/ventas'
 import { listarTurnosAbiertos } from '../api/cajas'
 import { listarMetas, listarSaldosCredito, listarUsuariosSlim } from '../api/organizacion'
-import { ventasPorSucursal, soloLoCargado, hojaValida } from '../lib/calculos'
+import { ventasPorSucursal, sumarPorSucursal, soloLoCargado, hojaValida } from '../lib/calculos'
 import { pesos, pesosCorto, pesosEje, inicioDelMes, mesLargo, sinAcentos, contiene } from '../utils/fmt'
 import Grafica from '../components/Grafica'
 
@@ -73,8 +73,11 @@ export default function Sucursales() {
     return { ventas, devoluciones, metas, saldos, usuarios, abiertas }
   }, [desdeMes])
 
+  // Si no cupieron todas las ventas del mes, el avance saldría bajo sin serlo: no se calcula
+  const parcial = Boolean(datos?.ventas.truncado && !datos.ventas.porDia)
+
   const data = useMemo(() => {
-    const ventas = ventasPorSucursal(datos?.ventas.filas ?? [], soloLoCargado(datos?.ventas, datos?.devoluciones).devoluciones)
+    const ventas = datos?.ventas.porDia ? sumarPorSucursal(datos.ventas.porDia) : ventasPorSucursal(datos?.ventas.filas ?? [], soloLoCargado(datos?.ventas, datos?.devoluciones).devoluciones)
     const metas  = new Map((datos?.metas ?? []).map(m => [m.sucursal_id, m.meta_centavos]))
     const saldos = new Map((datos?.saldos ?? []).map(s => [s.sucursal_id, s.saldo_centavos]))
     const contar = (lista) => {
@@ -85,8 +88,6 @@ export default function Sucursales() {
     const usuarios = contar(datos?.usuarios?.filter(u => u.activo !== false))
     const cajas    = contar(datos?.abiertas)
 
-    // Si no cupieron todas las ventas del mes, el avance saldría bajo sin serlo: no se calcula
-    const parcial = Boolean(datos?.ventas.truncado)
     return sucursales.map(s => {
       const vendido = ventas.get(s.id)?.centavos ?? 0
       const meta = metas.get(s.id) ?? null
@@ -102,7 +103,7 @@ export default function Sucursales() {
         cajas: cajas.get(s.id) ?? 0,
       }
     })
-  }, [sucursales, datos])
+  }, [sucursales, datos, parcial])
 
   const filtered = useMemo(() => {
     const q = sinAcentos(debouncedSearch.trim())
@@ -121,8 +122,8 @@ export default function Sucursales() {
       saldo   += Math.max(0, s.saldo ?? 0)
       cajas   += s.cajas
     }
-    return { activas, inactivas: data.length - activas, vendido, meta, saldo, cajas, avance: meta && !datos?.ventas.truncado ? Math.round(vendido / meta * 100) : null }
-  }, [data, datos])
+    return { activas, inactivas: data.length - activas, vendido, meta, saldo, cajas, avance: meta && !parcial ? Math.round(vendido / meta * 100) : null }
+  }, [data, parcial])
 
   // Solo las tiendas entran al comparativo de ventas (el almacén no vende al público y las rutas venden
   // desde el camión: sus ventas están en Rutas).
@@ -196,7 +197,7 @@ export default function Sucursales() {
 
       <AvisoError error={error || errorSucursales} onReintentar={recargar} />
 
-      {datos?.ventas.truncado && (
+      {parcial && (
         <p className="text-xs font-semibold rounded-2xl px-4 py-3" style={{ color: '#B45309', background: '#FFF1E5', border: '1px solid #F2C7A1' }}>
           El mes tiene {datos.ventas.total.toLocaleString('es-MX')} ventas y solo se sumaron las más recientes: las ventas del mes son parciales y no se puede sacar el avance de la meta.
         </p>
@@ -246,7 +247,7 @@ export default function Sucursales() {
               )
             })}
             <VerMas {...metasVistas.pieza} />
-            {datos?.ventas.truncado && <p className="text-xs" style={{ color: '#59636F' }}>Son demasiadas ventas para sumar el mes aquí.</p>}
+            {parcial && <p className="text-xs" style={{ color: '#59636F' }}>Son demasiadas ventas para sumar el mes aquí.</p>}
             {tiendas.every(s => !s.meta) && (
               <p className="text-xs" style={{ color: '#59636F' }}>No hay metas capturadas para {mes}.</p>
             )}

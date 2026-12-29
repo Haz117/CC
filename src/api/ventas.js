@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import { esDemo, demo, filas, traerTodo, aErrorDatos, conCache } from './fuente'
+import { esDemo, demo, filas, traerTodo, aErrorDatos, conCache, siExiste } from './fuente'
 import { inicioDelDia, sumarDias } from '../utils/fmt'
 
 /* Ninguna consulta filtra por sucursal: la base ya lo hace según el usuario.
@@ -36,16 +36,22 @@ export async function listarVentasResumen(filtro = {}, tope) {
   ), { tope })
 }
 
-// Las del mes para las pantallas que se actualizan solas. Cada venta que subía volvía a traer el mes entero: lo de
-// antes de ayer casi no cambia, así que se guarda unos minutos y solo se piden ayer y hoy. «Actualizar» trae todo.
+// La suma ya hecha por la nube: un renglón por sucursal y día, quepan o no las ventas. `null` si la nube no la tiene todavía.
+const sumadasPorDia = (desde) => siExiste(filas(supabase.rpc('ventas_por_dia', {
+  p_desde: desde,
+  p_hasta: sumarDias(new Date(desde), 365).toISOString(),
+  p_zona: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Mexico_City',
+})))
+
+// Las del mes para las pantallas que se actualizan solas: `porDia` trae el mes sumado y `filas` solo ayer y hoy.
+// Si la nube no sabe sumarlas, se traen todas: lo de antes de ayer casi no cambia y se guarda unos minutos.
 export async function listarVentasDelMes({ desde }) {
   if (esDemo()) return listarVentasResumen({ desde })
   const ayer = sumarDias(inicioDelDia(), -1).toISOString()
+  const [porDia, nuevas] = await Promise.all([sumadasPorDia(desde), listarVentasResumen({ desde: ayer })])
+  if (porDia) return { ...nuevas, porDia }
   if (desde >= ayer) return listarVentasResumen({ desde })
-  const [nuevas, anteriores] = await Promise.all([
-    listarVentasResumen({ desde: ayer }),
-    conCache(`ventas:${desde}:${ayer}`, 10 * 60_000, () => listarVentasResumen({ desde, hasta: ayer })),
-  ])
+  const anteriores = await conCache(`ventas:${desde}:${ayer}`, 10 * 60_000, () => listarVentasResumen({ desde, hasta: ayer }))
   return {
     filas: [...nuevas.filas, ...anteriores.filas],
     total: nuevas.total + anteriores.total,
