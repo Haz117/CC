@@ -6,7 +6,7 @@ import { useAuth } from './auth/contexto'
 import { PAGINAS } from './lib/navegacion'
 import Layout from './components/Layout'
 import ToastContainer from './components/ToastContainer'
-import SplashScreen from './components/SplashScreen'
+import { quitarEntrada } from './lib/entrada'
 import PwaInstallPrompt from './components/PwaInstallPrompt'
 import OfflineIndicator from './components/OfflineIndicator'
 import Login from './pages/Login'
@@ -61,10 +61,15 @@ function Contenido() {
     return () => cancelIdleCallback(turno)
   }, [])
 
-  if (window.location.pathname === '/descargas') {
+  // La pantalla de entrada (index.html) se queda encima hasta saber si hay sesión
+  const publica = window.location.pathname === '/descargas'
+  const listo = publica || estado !== 'cargando'
+  useEffect(() => (listo ? quitarEntrada() : undefined), [listo])
+
+  if (publica) {
     return <Suspense fallback={<PageLoader pantallaCompleta />}><DescargaPublica /></Suspense>
   }
-  if (estado === 'cargando') return <SplashScreen />
+  if (estado === 'cargando') return <PageLoader pantallaCompleta />
   if (estado !== 'dentro') return <Login />
   if (recuperando) return <NuevaContrasena />
 

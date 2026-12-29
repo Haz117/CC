@@ -45,8 +45,6 @@ body {
 @keyframes toast-progress { from{width:100%} to{width:0%} }
 @keyframes shake       { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-5px)} 40%{transform:translateX(5px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
 
-/* ── Splash screen ── */
-
 /* ── New: dramatic page reveal ── */
 /* Termina en `transform: none`: un transform que se queda puesto hace que los elementos
    position:fixed de la página (modales) se midan contra ella y no contra la ventana. */
@@ -473,29 +471,6 @@ button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(
   .acceso-marca { display: none; }
   .acceso-barra-movil { display: block; }
   .acceso-logo-movil { display: flex; }
-}
-
-/* ═══════════════════════════════════════════════════════
-   SPLASH SCREEN
-═══════════════════════════════════════════════════════ */
-.splash-screen {
-  position: fixed; inset: 0; z-index: 200;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-  background: #B45309; color: #fff;
-}
-.splash-logo { border-radius: 22%; box-shadow: 0 10px 30px rgba(67,30,3,.28); }
-.splash-nombre { font-size: 1.375rem; font-weight: 700; letter-spacing: -.01em; margin: 0 }
-/* Arranque: la marca flota y unos puntos avisan que sigue cargando */
-.splash-logo { animation: splash-flota 2.6s ease-in-out infinite; }
-.splash-estado { margin: 0; font-size: .9375rem; opacity: .9; display: flex; align-items: baseline; gap: 2px }
-.splash-puntos { display: inline-flex; gap: 3px; margin-left: 2px }
-.splash-puntos i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; display: inline-block; animation: splash-punto 1.2s ease-in-out infinite }
-.splash-puntos i:nth-child(2) { animation-delay: .15s }
-.splash-puntos i:nth-child(3) { animation-delay: .3s }
-@keyframes splash-flota { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
-@keyframes splash-punto { 0%, 80%, 100% { opacity: .25; transform: translateY(0) } 40% { opacity: 1; transform: translateY(-4px) } }
-@media (prefers-reduced-motion: reduce) {
-  .splash-logo, .splash-puntos i { animation: none }
 }
 
 /* ── Header interactive elements ── */

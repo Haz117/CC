@@ -33,6 +33,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // Las imágenes de arranque las guarda el iPhone por su cuenta, y solo la de su tamaño: no se bajan todas
+        globIgnores: ['arranque/**'],
         // Al tocar una notificación del sistema, abre la pantalla del aviso (public/sw-notificaciones.js)
         importScripts: ['sw-notificaciones.js'],
       },

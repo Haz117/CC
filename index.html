@@ -11,25 +11,54 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Cremería" />
     <title>Cremería</title>
+    <!-- iPhone y iPad: la imagen que se ve al tocar el ícono, antes de que cargue nada (sin ella abre en blanco) -->
+    <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/arranque/640x1136.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/arranque/750x1334.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/1242x2208.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/1125x2436.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/arranque/828x1792.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/1242x2688.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/1170x2532.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/1179x2556.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/1206x2622.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/1260x2736.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/1284x2778.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/1290x2796.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/arranque/1320x2868.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 744px) and (device-height: 1133px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/arranque/1488x2266.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/arranque/1536x2048.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 810px) and (device-height: 1080px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/arranque/1620x2160.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/arranque/1640x2360.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 834px) and (device-height: 1112px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/arranque/1668x2224.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/arranque/1668x2388.png" />
+    <link rel="apple-touch-startup-image" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/arranque/2048x2732.png" />
     <style>
-      /* Arranque: se ve mientras se descarga la app; React lo reemplaza al pintar */
-      .splash-inicial { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #B45309; color: #fff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif }
-      .splash-inicial-logo { width: 88px; height: 88px; border-radius: 22%; overflow: hidden; box-shadow: 0 10px 30px rgba(67,30,3,.28) }
-      .splash-inicial p { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em }
-      .splash-inicial .splash-inicial-estado { font-size: 15px; font-weight: 400; opacity: .9; display: flex; align-items: baseline; gap: 2px }
-      .splash-inicial-logo { animation: splash-entra .5s ease-out both, splash-flota 2.6s ease-in-out .5s infinite }
-      .splash-puntos { display: inline-flex; gap: 3px; margin-left: 2px }
-      .splash-puntos i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; display: inline-block; animation: splash-punto 1.2s ease-in-out infinite }
-      .splash-puntos i:nth-child(2) { animation-delay: .15s }
-      .splash-puntos i:nth-child(3) { animation-delay: .3s }
-      @keyframes splash-entra { from { opacity: 0; transform: scale(.85) } to { opacity: 1; transform: scale(1) } }
-      @keyframes splash-flota { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
-      @keyframes splash-punto { 0%, 80%, 100% { opacity: .25; transform: translateY(0) } 40% { opacity: 1; transform: translateY(-4px) } }
-      @media (prefers-reduced-motion: reduce) { .splash-inicial-logo, .splash-puntos i { animation: none } }
+      /* Pantalla de entrada: el logo queda en el mismo lugar que en la imagen de arranque del teléfono, para que no
+         brinque. Está fuera de #root: src/lib/entrada.js la quita, con un fundido, cuando la app ya está lista. */
+      #entrada { position: fixed; inset: 0; z-index: 9999; background: #B45309; color: #fff; text-align: center; font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; transition: opacity .3s ease }
+      #entrada.fuera { opacity: 0; pointer-events: none }
+      .entrada-marca { position: absolute; top: 50%; left: 50%; width: 112px; height: 128px; margin: -64px 0 0 -56px }
+      .entrada-texto { position: absolute; top: calc(50% + 88px); left: 24px; right: 24px }
+      #entrada p { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.01em; animation: entrada-sube .4s ease-out .15s both }
+      #entrada small { display: block; margin-top: 6px; font-size: 16px; animation: entrada-sube .4s ease-out .3s both }
+      /* Solo si tarda: que se sepa que sigue trabajando y, si de plano no abre, qué revisar */
+      .entrada-espera { position: absolute; left: 24px; right: 24px; bottom: calc(40px + env(safe-area-inset-bottom)); display: grid; font-size: 15px; line-height: 1.4 }
+      .entrada-espera span { grid-area: 1 / 1; opacity: 0; animation: entrada-ver .3s 2s forwards }
+      .entrada-espera span:first-child { animation: entrada-ver .3s 2s forwards, entrada-ver .3s 12s reverse forwards }
+      .entrada-espera span:last-child { animation-delay: 12.3s }
+      @keyframes entrada-sube { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+      @keyframes entrada-ver { from { opacity: 0 } to { opacity: 1 } }
+      @media (prefers-reduced-motion: reduce) { #entrada { transition: none } #entrada p, #entrada small { animation: none } }
+      @media print { #entrada { display: none } }
     </style>
   </head>
   <body>
-    <div id="root"><div class="splash-inicial" role="status" aria-label="Cargando Cremería"><div class="splash-inicial-logo"><svg width="88" height="88" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C4610F"/><stop offset="1" stop-color="#843C06"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#fondo)"/><g transform="translate(256 256) scale(0.5273 -0.5273) translate(-256 -192)"><path d="M235 75Q235 88 244 98Q253 107 267 107Q275 107 284 102L443 193Q431 215 414 237Q410 235 405 235Q397 235 390 241Q384 247 384 256Q384 261 388 268Q332 327 256 357Q254 341 242 330Q229 320 212 320Q196 320 184 332Q171 345 171 363Q171 371 174 380Q144 384 117 384Q110 384 107 383V255Q125 251 137 236Q149 222 149 202Q149 183 137 168Q125 154 107 150V0L235 74ZM299 256Q316 256 328 244Q341 231 341 214Q341 196 328 184Q316 171 298 171Q281 171 268 184Q256 196 256 214Q256 231 268 244Q281 256 299 256ZM192 107Q183 107 177 113Q171 119 171 128Q171 137 177 143Q183 149 192 149Q201 149 207 143Q213 137 213 128Q213 119 207 113Q201 107 192 107ZM192 235Q183 235 177 241Q171 247 171 256Q171 265 177 271Q183 277 192 277Q201 277 207 271Q213 265 213 256Q213 247 207 241Q201 235 192 235Z" fill="#FFFFFF"/></g></svg></div><p>Cremería</p><p class="splash-inicial-estado">Preparando tu panel<span class="splash-puntos" aria-hidden="true"><i></i><i></i><i></i></span></p></div></div>
+    <div id="entrada" role="status" aria-label="Cargando Cremería">
+      <svg class="entrada-marca" viewBox="107 0 336 384" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path transform="matrix(1 0 0 -1 0 384)" d="M235 75Q235 88 244 98Q253 107 267 107Q275 107 284 102L443 193Q431 215 414 237Q410 235 405 235Q397 235 390 241Q384 247 384 256Q384 261 388 268Q332 327 256 357Q254 341 242 330Q229 320 212 320Q196 320 184 332Q171 345 171 363Q171 371 174 380Q144 384 117 384Q110 384 107 383V255Q125 251 137 236Q149 222 149 202Q149 183 137 168Q125 154 107 150V0L235 74ZM299 256Q316 256 328 244Q341 231 341 214Q341 196 328 184Q316 171 298 171Q281 171 268 184Q256 196 256 214Q256 231 268 244Q281 256 299 256ZM192 107Q183 107 177 113Q171 119 171 128Q171 137 177 143Q183 149 192 149Q201 149 207 143Q213 137 213 128Q213 119 207 113Q201 107 192 107ZM192 235Q183 235 177 241Q171 247 171 256Q171 265 177 271Q183 277 192 277Q201 277 207 271Q213 265 213 256Q213 247 207 241Q201 235 192 235Z" fill="#fff"/></svg>
+      <div class="entrada-texto"><p>Cremería</p><small>Administración</small></div>
+      <div class="entrada-espera" aria-hidden="true"><span>Preparando tu panel…</span><span>Está tardando más de lo normal. Revisa tu internet.</span></div>
+    </div>
+    <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
