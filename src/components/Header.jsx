@@ -10,6 +10,7 @@ import { tituloDe, etiquetaRol } from '../lib/navegacion'
 import { useTituloVisible } from '../lib/tituloEnPantalla'
 import { iniciales, plural } from '../utils/fmt'
 import { useMenuDesplegable } from '../hooks/useMenuDesplegable'
+import { destinoDe } from '../lib/calculos'
 
 const EquiposAvisos = lazy(() => import('./EquiposAvisos'))
 
@@ -81,7 +82,7 @@ export default function Header({ onMenuClick, onOpenPalette, avisos = [], notifi
 
       {/* Page title (desktop) */}
       {pageTitle && (
-        <div className="hidden lg:flex items-center gap-2 flex-shrink-0" style={tituloArriba} aria-hidden={tituloVisible || undefined}>
+        <div className="hidden lg:flex items-center gap-2 flex-shrink-0" style={{ ...tituloArriba, minWidth: 176 }} aria-hidden={tituloVisible || undefined}>
           <div className="w-px h-4" style={{ background: '#CFC5BB' }} />
           <span className="text-sm font-bold" style={{ color: '#20242A' }}>{pageTitle}</span>
         </div>
@@ -190,7 +191,7 @@ export default function Header({ onMenuClick, onOpenPalette, avisos = [], notifi
                         style={{ borderColor: '#F6F2EE', background: 'transparent', fontFamily: 'inherit' }}
                         onMouseEnter={e => e.currentTarget.style.background = '#FFF1E5'}
                         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                        onClick={() => { closeAll(); navigate(n.path) }}
+                        onClick={() => { closeAll(); navigate(destinoDe(n)) }}
                       >
                         <n.Icon className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: ns.icon }} aria-hidden="true" />
                         <div className="flex-1 min-w-0">

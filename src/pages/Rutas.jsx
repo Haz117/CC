@@ -12,7 +12,7 @@ import AvisoError from '../components/AvisoError'
 import FiltroPeriodo from '../components/FiltroPeriodo'
 import Selector from '../components/Selector'
 import Segmentado from '../components/Segmentado'
-import AvisoPrimerosPasos from '../components/AvisoPrimerosPasos'
+import { useVer } from '../hooks/useVer'
 import BotonExportar from '../components/BotonExportar'
 import { descargarExcel } from '../utils/excel'
 import Badge from '../components/Badge'
@@ -119,6 +119,9 @@ function MapaRutas({ jornadas, elegida, onElegir, ahora }) {
   const limites = limitesDe(linea.length ? [...linea, ...conVentas.map(v => [v.lat, v.lng])] : posiciones.map(j => [j.lat, j.lng]))
   const clave = `${jornadaId}|${puntos ? 'listo' : 'cargando'}|${linea.length > 0}|${posiciones.length}`
 
+  // Sin un solo punto el mapa sería un cuadro grande que no dice nada
+  const sinPuntos = !limites && (!jornadaId || !!puntos)
+
   return (
     <div className="card overflow-hidden">
       <div className="section-head">
@@ -132,6 +135,9 @@ function MapaRutas({ jornadas, elegida, onElegir, ahora }) {
           )}
         </div>
       </div>
+      {sinPuntos ? (
+        <p className="px-5 py-4 text-sm" style={{ color: '#59636F' }}>El mapa sale cuando el teléfono del chofer manda su ubicación. Si no sale, revisa que la tenga encendida.</p>
+      ) : <>
       <div style={{ height: tactil ? 300 : 380, position: 'relative' }} role="region" aria-label="Mapa de los camiones">
         <MapContainer center={CENTRO_QRO} zoom={12} style={{ height: '100%', width: '100%' }} scrollWheelZoom={false}>
           <TileLayer attribution="&copy; OpenStreetMap" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
@@ -168,6 +174,7 @@ function MapaRutas({ jornadas, elegida, onElegir, ahora }) {
           <span key={t} className="flex items-center gap-1.5"><span style={{ width: 10, height: 10, borderRadius: '50%', background: c, display: 'inline-block' }} />{t}</span>
         ))}
       </div>
+      </>}
     </div>
   )
 }
@@ -530,7 +537,7 @@ function Jornadas({ rutas, cargandoRutas }) {
       ]} />
 
       <AvisoError error={error} onReintentar={recargar} />
-      <EnviosConError />
+      <div id="ver-envios" className="empty:hidden"><EnviosConError /></div>
 
       {!cargando && !error && jornadas.length === 0 ? (
         <div className="card">
@@ -544,10 +551,10 @@ function Jornadas({ rutas, cargandoRutas }) {
         </div>
       ) : (
         <div className="space-y-5">
-          {jornadas.length > 0 && <MapaRutas jornadas={jornadas} elegida={elegida} onElegir={setElegidaId} ahora={ahora} />}
+          {jornadas.length > 0 && <div id="ver-mapa"><MapaRutas jornadas={jornadas} elegida={elegida} onElegir={setElegidaId} ahora={ahora} /></div>}
 
           {cargando ? <SkeletonTableRows /> : jornadas.length > 0 && (
-            <div className="card overflow-hidden" data-recorrido="jornadas">
+            <div className="card overflow-hidden" data-recorrido="jornadas" id="ver-jornadas">
               <div className="section-head">
                 <div className="flex items-center gap-2 flex-wrap">
                   <Truck className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
@@ -1231,6 +1238,8 @@ function PedidosSucursales() {
 
 export default function Rutas() {
   const [vista, setVista] = useEstadoSesion('rutas:vista', 'jornadas')
+  const { ver, key } = useVer()
+  useEffect(() => { if (ver) setVista(ver === 'pedidos' ? 'pedidos' : 'jornadas') }, [ver, key]) // eslint-disable-line react-hooks/exhaustive-deps
   const rutas = useConsulta(listarRutas, [], { enVivo: ['ruta_envios'] })
   const vehiculos = useConsulta(listarVehiculos, [], { enVivo: ['ruta_envios'] })
 
@@ -1251,7 +1260,6 @@ export default function Rutas() {
           etiqueta="Vista"
         />
       </PageHeader>
-      <AvisoPrimerosPasos />
       {vista === 'rutas' ? <ListaRutas consulta={rutas} vehiculos={vehiculos.datos ?? []} onIrA={setVista} />
         : vista === 'vehiculos' ? <Vehiculos consulta={vehiculos} />
         : vista === 'chequeo' ? <Chequeo />

@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from 'react'
+import { useState, useEffect, useLayoutEffect, lazy, Suspense } from 'react'
 import { useLocation } from 'react-router-dom'
 import { FlaskConical } from 'lucide-react'
 import Sidebar from './Sidebar'
@@ -34,11 +34,15 @@ export default function Layout({ children }) {
   const [bienvenida, setBienvenida] = useState(bienvenidaPendiente)
   const [recorrido, setRecorrido] = useState(null)
 
-  // Recorrido guiado: solo la primera vez en cada pantalla, cuando ya cargó, y nunca encima de la bienvenida.
+  // Cada pantalla abre arriba: si no, se quedaba a la mitad, donde iba la anterior
+  useLayoutEffect(() => { const m = document.getElementById('main-content'); if (m) m.scrollTop = 0 }, [location.pathname])
+
+  // Recorrido guiado: solo el del Inicio se abre, una vez. Los demás están en el botón «Ayuda» de cada pantalla:
+  // abrirse solos en cada una eran más de 60 avisos antes de poder trabajar.
   useEffect(() => {
     setRecorrido(null)
     const def = RECORRIDOS[location.pathname]
-    if (!def || bienvenida || recorridoVisto(def.id)) return
+    if (!def || location.pathname !== '/dashboard' || bienvenida || recorridoVisto(def.id)) return
     const t = setTimeout(() => setRecorrido({ ...def, vez: Date.now() }), 1200)
     return () => clearTimeout(t)
   }, [location.pathname, bienvenida])

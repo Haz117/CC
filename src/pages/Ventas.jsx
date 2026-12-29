@@ -320,7 +320,6 @@ export default function Ventas() {
         <AlertBanner
           icon={AlertTriangle}
           title={`${canceladas.length} venta${canceladas.length > 1 ? 's' : ''} cancelada${canceladas.length > 1 ? 's' : ''} en el periodo`}
-          subtitle={canceladas.slice(0, 4).map(v => `${v.folio} · ${pesos(v.total_centavos)}`).join('  ·  ') + (canceladas.length > 4 ? `  ·  y ${canceladas.length - 4} más` : '')}
           accion={{ texto: 'Ver canceladas', onClick: verCanceladas }}
         />
       )}
@@ -352,7 +351,7 @@ export default function Ventas() {
           <div className="data-toolbar-footer">
             {!sinDatos && <div className="toolbar-summary">
               <span><b>{filtered.length}</b> venta{filtered.length !== 1 ? 's' : ''}</span>
-              <span className="sep">·</span>
+              {(filtrado.completadas > 0 || filtrado.canceladas > 0) && <span className="sep">·</span>}
               {filtrado.completadas > 0 && <span>Suma de tickets: <b>{pesos(filtrado.bruto)}</b></span>}
               {filtrado.completadas > 0 && filtrado.canceladas > 0 && <span className="sep">·</span>}
               {filtrado.canceladas > 0 && <span style={{ color: '#B42318' }}>Cancelado: <b>{pesos(filtrado.cancelado)}</b></span>}

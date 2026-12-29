@@ -33,7 +33,9 @@ export default function TablaGenerica({ filas, resolver = {}, primero = [], titu
   const resto = presentes.filter(c =>
     !primero.includes(c) && !TECNICAS.has(c) && !ocultar.includes(c) && (!/_id$/.test(c) || resolver[c]),
   )
-  const columnas = [...primero.filter(c => presentes.includes(c)), ...resto]
+  // Una columna sin un solo dato no dice nada: no se pinta
+  const conDato = (c) => filas.some(f => f[c] != null && f[c] !== '')
+  const columnas = [...primero.filter(c => presentes.includes(c)), ...resto].filter(conDato)
   const encabezado = (c) => titulos[c] ?? titulo(c)
 
   return (

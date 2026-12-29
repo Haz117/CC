@@ -1,5 +1,5 @@
 /* Recorridos guiados (onboarding) sobre la pantalla real: un foco animado señala cada cosa y una tarjeta la
-   explica. Arrancan solos la primera vez que se entra a la pantalla; «¿Cómo se usa?» los repite.
+   explica. El del Inicio arranca solo la primera vez; los demás, con «¿Cómo se usa?».
    Cada paso:
    - objetivo: selector CSS (o lista: el primero que se vea), o { sel, texto } para un botón por su texto.
      Sin objetivo, la tarjeta va al centro. Si el objetivo no está en pantalla (p. ej. aún no hay datos),

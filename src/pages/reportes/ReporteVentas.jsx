@@ -90,7 +90,18 @@ export default function ReporteVentas({ filtro, groupBy, nombreCorto }) {
       </ChartCard>
       <TableCard title="Detalle por sucursal" exportLabel="Exportar a Excel"
         onExport={() => descargarExcel(porSucursal.map(s => ({ sucursal: s.nombre, ventas: (s.centavos / 100).toFixed(2), tickets: s.tickets, ticket_promedio: s.tickets ? (s.centavos / s.tickets / 100).toFixed(2) : '0.00', canceladas: s.canceladas, devoluciones: (s.devuelto / 100).toFixed(2) })), 'reporte_ventas', 'Ventas por sucursal', filtro.detalle + notaIncompleto(q.datos))}>
-        <div className="overflow-x-auto table-card sin-acciones" tabIndex={0} role="region" aria-label="Tabla del reporte">
+        <ul className="sm:hidden lista-movil">
+          {porSucursal.map(s => (
+            <li key={s.sucursal_id} className="flex items-center justify-between gap-3" style={{ padding: '12px 14px' }}>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold" style={{ color: '#20242A' }}>{s.nombre}</span>
+                <span className="block text-xs" style={{ color: '#59636F' }}>{plural(s.tickets, 'ticket')}{s.canceladas > 0 && <span style={{ color: '#B42318' }}> · {plural(s.canceladas, 'cancelada')}</span>}</span>
+              </span>
+              <span className="text-sm font-bold flex-shrink-0" style={{ color: '#20242A', fontVariantNumeric: 'tabular-nums' }}>{pesos(s.centavos)}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="hidden sm:block overflow-x-auto table-card sin-acciones" tabIndex={0} role="region" aria-label="Tabla del reporte">
           <table className="table-modern">
             <thead><tr>{['Sucursal', 'Ventas', 'Tickets', 'Ticket prom.', 'Canceladas', 'Participación'].map(t => <th key={t}>{t}</th>)}</tr></thead>
             <tbody>

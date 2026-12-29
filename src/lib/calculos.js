@@ -638,6 +638,9 @@ export function sinRechazados(pendientes, rechazados) {
 /** Cuántas computadoras de caja están sin conexión o con errores al subir. */
 export const cajasConProblema = (cajas) => (cajas ?? []).filter(c => estadoCaja(c).orden <= 1).length
 
+/** A dónde lleva un aviso: a la pantalla y, si tiene `ver`, justo a lo que hay que atender. */
+export const destinoDe = (aviso) => (aviso.ver ? `${aviso.path}?ver=${aviso.ver}` : aviso.path)
+
 /**
  * La única lista de avisos: la usan la campana y «Para revisar hoy» del Inicio. Recibe los conteos de contarAvisos;
  * uno que falte (la base aún no lo tiene) simplemente no aparece. `viejo`: los conteos son de otro día («el 28 dic»).
@@ -648,28 +651,28 @@ export function avisosDe(c = {}, viejo = null) {
   const cuando = viejo ?? 'hoy'
   const falta = c.faltanteCortes < 0 ? ` (faltan ${(-c.faltanteCortes / 100).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })})` : ''
   return [
-    c.porContestar > 0 && { id: 'cargas', tipo: 'error', path: '/rutas', accion: 'Decidir',
+    c.porContestar > 0 && { id: 'cargas', tipo: 'error', path: '/rutas', ver: 'pedidos', accion: 'Decidir',
       texto: `${n(c.porContestar, 'pedido espera', 'pedidos esperan')} tu permiso para salir: no va${c.porContestar === 1 ? '' : 'n'} completo${c.porContestar === 1 ? '' : 's'}` },
     c.fueraDeHorario > 0 && { id: 'accesos', tipo: 'error', path: '/usuarios', accion: 'Decidir',
       texto: `${n(c.fueraDeHorario, 'persona quiere', 'personas quieren')} entrar fuera de su horario: decide si entra${c.fueraDeHorario === 1 ? '' : 'n'}` },
-    c.chequeosCriticos > 0 && { id: 'chequeos', tipo: 'error', path: '/rutas', accion: 'Ver camión',
+    c.chequeosCriticos > 0 && { id: 'chequeos', tipo: 'error', path: '/rutas', ver: 'jornadas', accion: 'Ver camión',
       texto: `${n(c.chequeosCriticos, 'camión salió', 'camiones salieron')} ${cuando} con una falla crítica en el chequeo` },
-    c.sinSenal > 0 && { id: 'sin-senal', tipo: 'error', path: '/rutas', accion: 'Ver camión',
+    c.sinSenal > 0 && { id: 'sin-senal', tipo: 'error', path: '/rutas', ver: 'mapa', accion: 'Ver camión',
       texto: `${n(c.sinSenal, 'camión lleva', 'camiones llevan')} más de 2 horas sin mandar su ubicación: llama al chofer` },
-    c.sinCerrar > 0 && { id: 'sin-cerrar', tipo: 'aviso', path: '/rutas', accion: 'Ver cuál',
+    c.sinCerrar > 0 && { id: 'sin-cerrar', tipo: 'aviso', path: '/rutas', ver: 'jornadas', accion: 'Ver cuál',
       texto: `${n(c.sinCerrar, 'jornada sigue abierta', 'jornadas siguen abiertas')} desde ayer: alguien tiene que cerrarla` },
-    c.enviosConError > 0 && { id: 'envios', tipo: 'error', path: '/rutas', accion: 'Revisar',
+    c.enviosConError > 0 && { id: 'envios', tipo: 'error', path: '/rutas', ver: 'envios', accion: 'Revisar',
       texto: `${n(c.enviosConError, 'envío de los teléfonos no se pudo', 'envíos de los teléfonos no se pudieron')} registrar: revísalos en Rutas` },
-    c.ordenesPendientes > 0 && { id: 'ordenes', tipo: 'error', path: '/inventario', accion: 'Ver pedidos',
+    c.ordenesPendientes > 0 && { id: 'ordenes', tipo: 'error', path: '/inventario', ver: 'por-surtir', accion: 'Ver pedidos',
       texto: `${n(c.ordenesPendientes, 'pedido de sucursal', 'pedidos de sucursales')} por surtir: hay productos bajo el mínimo` },
-    c.cortesConDiferencia > 0 && { id: 'cortes', tipo: 'error', path: '/cajas', accion: 'Ver cortes',
+    c.cortesConDiferencia > 0 && { id: 'cortes', tipo: 'error', path: '/cajas', ver: 'diferencias', accion: 'Ver cortes',
       texto: `${n(c.cortesConDiferencia, 'corte de caja cerró', 'cortes de caja cerraron')} ${cuando} con diferencia${falta}` },
-    c.cortesTarde > 0 && { id: 'cortes-tarde', tipo: 'error', path: '/cajas', accion: 'Ver cortes',
-      texto: `${n(c.cortesTarde, 'corte de un día anterior llegó', 'cortes de días anteriores llegaron')} hoy con diferencia: búscalo${c.cortesTarde === 1 ? '' : 's'} en Cortes con «Mes»` },
+    c.cortesTarde > 0 && { id: 'cortes-tarde', tipo: 'error', path: '/cajas', ver: 'tarde', accion: 'Ver cortes',
+      texto: `${n(c.cortesTarde, 'corte de un día anterior llegó', 'cortes de días anteriores llegaron')} hoy con diferencia` },
     // Tipo «aviso»: en la noche se apagan todas, y no es para sonar en el teléfono
-    c.cajasConProblema > 0 && { id: 'computadoras', tipo: 'aviso', path: '/cajas', accion: 'Ver cajas',
+    c.cajasConProblema > 0 && { id: 'computadoras', tipo: 'aviso', path: '/cajas', ver: 'computadoras', accion: 'Ver cajas',
       texto: `${n(c.cajasConProblema, 'computadora de caja', 'computadoras de caja')} sin conexión o con errores` },
-    c.sinRespaldo > 0 && { id: 'respaldos', tipo: 'aviso', path: '/cajas', accion: 'Ver qué hacer',
+    c.sinRespaldo > 0 && { id: 'respaldos', tipo: 'aviso', path: '/cajas', ver: 'computadoras', accion: 'Ver qué hacer',
       texto: `${n(c.sinRespaldo, 'caja lleva', 'cajas llevan')} días sin guardar su respaldo` },
     c.canceladasHoy > 0 && { id: 'canceladas', tipo: 'aviso', dato: true, path: '/ventas',
       texto: `${n(c.canceladasHoy, 'venta cancelada', 'ventas canceladas')} ${cuando}` },

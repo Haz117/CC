@@ -20,7 +20,7 @@ export default function AvisoPrimerosPasos() {
         </p>
         <p className="text-xs" style={{ color: '#59636F' }}>Sigue: {siguiente?.titulo}</p>
       </div>
-      <button type="button" className="btn-primary" onClick={() => navigate('/guia#primeros-pasos')}>
+      <button type="button" className="btn-secondary" onClick={() => navigate('/guia#primeros-pasos')}>
         Ver la guía <ArrowRight className="w-4 h-4" />
       </button>
       <button type="button" className="action-btn" onClick={() => setCerrado(true)}

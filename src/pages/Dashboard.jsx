@@ -18,7 +18,7 @@ import { listarTurnosAbiertos } from '../api/cajas'
 import { listarOrdenesPendientes } from '../api/inventario'
 import { listarMetas } from '../api/organizacion'
 import { listarJornadas } from '../api/rutas'
-import { resumenVentas, ventasPorDia, ventasPorSucursal, sumarPorDia, sumarPorSucursal, esCancelada, resumenJornadas } from '../lib/calculos'
+import { destinoDe, resumenVentas, ventasPorDia, ventasPorSucursal, sumarPorDia, sumarPorSucursal, esCancelada, resumenJornadas } from '../lib/calculos'
 import { pesos, pesosCorto, pesosEje, plural, hora, fmtDec, inicioDelDia, inicioDelMes, sumarDias, diaLargo, diaCorto, mesNombre, diaLocal } from '../utils/fmt'
 import Grafica from '../components/Grafica'
 
@@ -149,7 +149,7 @@ export default function Dashboard() {
       sub: ruta.error ? 'no disponible' : ruta.datos ? `${plural(rRuta.ahora.enRuta, 'camión', 'camiones')} en ruta` : ' ',
       iconColor: '#B45309', path: '/rutas' },
     // Son pedidos, no productos: en Inventario "Bajo mínimo" cuenta productos y daría otra cifra
-    { Icon: Truck,    label: 'Por reabastecer', value: ordenes.length,           sub: ordenes.length ? `pedidos en ${plural(sucursalesPorSurtir, 'sucursal', 'sucursales')}` : 'inventario en orden', alert: ordenes.length > 0, iconColor: ordenes.length ? '#B42318' : '#59636F', path: '/inventario' },
+    { Icon: Truck,    label: 'Por reabastecer', value: ordenes.length,           sub: ordenes.length ? `pedidos en ${plural(sucursalesPorSurtir, 'sucursal', 'sucursales')}` : 'inventario en orden', alert: ordenes.length > 0, iconColor: ordenes.length ? '#B42318' : '#59636F', path: '/inventario?ver=por-surtir' },
   ]
 
   return (
@@ -159,8 +159,8 @@ export default function Dashboard() {
       <div className="panel-hero">
         <div className="min-w-0">
           <h1 ref={titulo} className="panel-hero-title">{diaLargo(hoy)}</h1>
-          <p className="panel-hero-sub">Todas las sucursales</p>
           <div className="panel-hero-tags">
+            <p className="panel-hero-sub">Todas las sucursales</p>
             <EnVivo error={error} />
             {r.hoy.canceladas > 0 && !sinDatos && (
               <button onClick={ir('/ventas')} className="cancel-chip-light">
@@ -173,15 +173,13 @@ export default function Dashboard() {
         <div className="panel-hero-metric">
           <p className="panel-hero-metric-label">Ventas de hoy</p>
           <p className="panel-hero-metric-value">{sinDatos ? '—' : pesosCorto(r.hoy.vendido)}</p>
-          <p className="panel-hero-metric-sub" style={{ color: sinDatos || r.delta == null ? undefined : r.delta >= 0 ? '#146C34' : '#B42318' }}>
-            {sinDatos ? ' ' : r.delta == null ? 'sin canceladas ni devoluciones' : `${r.delta >= 0 ? '+' : '−'}${Math.abs(r.delta)}% vs ayer a esta hora`}
+          <p className="panel-hero-metric-sub" style={{ color: sinDatos || r.delta == null || !r.hoy.completadas ? undefined : r.delta >= 0 ? '#146C34' : '#B42318' }}>
+            {sinDatos ? ' ' : !r.hoy.completadas ? 'aún sin ventas' : r.delta == null ? 'sin canceladas ni devoluciones' : `${r.delta >= 0 ? '+' : '−'}${Math.abs(r.delta)}% vs ayer a esta hora`}
           </p>
         </div>
       </div>
 
       <AvisoError error={error} onReintentar={recargar} />
-
-      <AvisoPrimerosPasos />
 
       {pendientes.length > 0 && (
         <section className="card" aria-labelledby="para-revisar" style={{ padding: '14px 16px', borderLeft: '4px solid #B45309' }}>
@@ -191,7 +189,7 @@ export default function Dashboard() {
           <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
             {pendientes.map(p => (
               <li key={p.id}>
-                <button onClick={ir(p.path)} className="accion-tactil"
+                <button onClick={ir(destinoDe(p))} className="accion-tactil"
                   style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '8px 6px', borderRadius: 8, background: 'none', border: 0, cursor: 'pointer', textAlign: 'left', color: '#20242A', fontSize: '0.875rem' }}>
                   <span>{p.texto}</span>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2, color: '#B45309', fontWeight: 600, whiteSpace: 'nowrap', fontSize: '0.8125rem' }}>
@@ -219,6 +217,8 @@ export default function Dashboard() {
           </button>
         ))}
       </div>
+
+      <AvisoPrimerosPasos />
 
       {/* ══ GRID 60/40: cada renglón empareja el alto de sus dos tarjetas ══ */}
       <div className="dashboard-grid">

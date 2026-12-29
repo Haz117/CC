@@ -26,8 +26,9 @@ import { usePeriodo } from '../hooks/usePeriodo'
 import { useSucursales } from '../hooks/useSucursales'
 import { listarTurnosAbiertos, listarTodosLosCortes } from '../api/cajas'
 import { estadoCajas, listarSinRespaldo } from '../api/organizacion'
+import { useVer } from '../hooks/useVer'
 import { movimientosDeTurno, signoMovimiento, diferenciasPorCajero, estadoCaja as estadoDe, hojaValida } from '../lib/calculos'
-import { pesos, fecha, hora, fechaHora, diaCorto, rangoCorto, horario, plural, sinAcentos, contiene, deCuando } from '../utils/fmt'
+import { pesos, fecha, hora, fechaHora, diaCorto, rangoCorto, horario, plural, sinAcentos, contiene, deCuando, diaLocal, sumarDias } from '../utils/fmt'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
 
 const PER_PAGE = 8
@@ -172,7 +173,7 @@ function ComputadorasCaja() {
   if (consulta.error || lista.length === 0) return null
   const problemas = lista.filter(c => c.estado.orden <= 1 || c.sinRespaldo).length
   return (
-    <div className="card overflow-hidden">
+    <div className="card overflow-hidden" id="ver-computadoras">
       <div className="section-head">
         <div className="flex items-center gap-2 flex-wrap">
           <Monitor className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
@@ -235,8 +236,16 @@ export default function Cajas() {
   const [soloDiferencia, setSoloDiferencia] = useState(false)
   const verDiferencias = () => {
     setSoloDiferencia(true)
-    requestAnimationFrame(() => document.getElementById('cajas-cortes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    requestAnimationFrame(() => (document.getElementById('ver-diferencias') ?? document.getElementById('ver-tarde'))?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
+
+  // Del aviso «cerró con diferencia» se llega directo a esos cortes
+  const { ver, key } = useVer()
+  useEffect(() => {
+    if (ver === 'diferencias' || ver === 'tarde') setSoloDiferencia(true)
+    // Los que llegaron tarde pueden ser de la semana o del mes pasado: se abren los últimos 30 días
+    if (ver === 'tarde') periodo.cambiarFecha(diaLocal(sumarDias(new Date(), -30)), diaLocal())
+  }, [ver, key]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const filtroSucursal = sucursalId || undefined
 
@@ -323,7 +332,95 @@ export default function Cajas() {
 
       <AvisoError error={abiertas.error || cortes.error} onReintentar={() => { abiertas.recargar(); cortes.recargar() }} />
 
-      <ComputadorasCaja />
+      {/* ══ Cortes de caja ════════════════════════════════════════ */}
+      {cortes.cargando ? <SkeletonTableRows /> : (
+        <div className="card overflow-hidden" id={ver === 'tarde' ? 'ver-tarde' : 'ver-diferencias'}>
+          <div className="section-head flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Scissors className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
+              <span className="section-head-text"><strong>Cortes de caja</strong></span>
+              <span style={{ fontSize: '.75rem', color: '#59636F' }}>{rangoCorto(dateFrom, dateTo)}</span>
+              {conDiferencia > 0 && <span className="badge" style={{ background: 'rgba(180,35,24,.1)', color: '#B42318' }}>{conDiferencia} con diferencia</span>}
+            </div>
+            {conDiferencia > 0 && (
+              <Interruptor activo={soloDiferencia} onChange={setSoloDiferencia}>
+                Solo con diferencia <span className="interruptor-cuenta">{conDiferencia}</span>
+              </Interruptor>
+            )}
+          </div>
+          {cortes.datos?.truncado && (
+            <p className="px-5 py-2 text-xs font-semibold" style={{ color: '#B45309', background: '#FFF1E5', borderBottom: '1px solid #E6DED6' }}>
+              El periodo tiene {totalCortes} cortes y no caben todos: los totales son parciales. Acorta el rango.
+            </p>
+          )}
+          {/* Móvil: un renglón por corte, igual que las cajas abiertas */}
+          <ul className="sm:hidden lista-movil">
+            {paginados.map(c => {
+              const dif = diferenciaDe(c.diferencia_centavos)
+              return (
+                <li key={c.id}>
+                  <button type="button" onClick={() => setDetalle(c)} className="lista-movil-fila" aria-label={`Ver corte de ${c.cajaNombre}, ${c.sucursal}`}
+                    style={c.diferencia_centavos < 0 ? { background: 'rgba(180,35,24,.04)' } : undefined}>
+                    <span className="flex items-center justify-between gap-3">
+                      <span className="text-sm font-semibold truncate" style={{ color: '#20242A' }}>{c.cajaNombre} · {c.sucursal}</span>
+                      <Estado label={dif.label} color={dif.color} normal={c.diferencia_centavos === 0} />
+                    </span>
+                    <span className="flex items-center justify-between gap-3 mt-1">
+                      <span className="text-xs truncate" style={{ color: '#59636F' }}>{c.cajeroNombre} · {horario(c.abierto_en, c.cerrado_en)}, {diaCorto(c.cerrado_en)}</span>
+                      <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#CFC5BB' }} aria-hidden="true" />
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          <div className="hidden sm:block overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla de cortes de caja">
+            <table className="table-modern">
+              <thead>
+                <tr>
+                  <th>Caja</th>
+                  <th className="hidden lg:table-cell">Cajero</th>
+                  <th>Turno</th>
+                  <th className="hidden md:table-cell">Esperado</th>
+                  <th className="hidden md:table-cell">Contado</th>
+                  <th>Diferencia</th>
+                  <th>Detalle</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginados.map(c => {
+                  const dif = diferenciaDe(c.diferencia_centavos)
+                  return (
+                    <tr key={c.id} style={c.diferencia_centavos < 0 ? { background: 'rgba(180,35,24,.04)', borderLeft: '3px solid rgba(180,35,24,.4)' } : {}}>
+                      <td>
+                        <p className="text-sm font-semibold" style={{ color: '#20242A' }}>{c.cajaNombre}</p>
+                        <p className="text-xs" style={{ color: '#59636F' }}>{c.sucursal}</p>
+                      </td>
+                      <td className="hidden lg:table-cell"><span className="text-sm" style={{ color: '#59636F' }}>{c.cajeroNombre}</span></td>
+                      <td className="whitespace-nowrap">
+                        <p className="text-xs font-medium" style={{ color: '#20242A', fontVariantNumeric: 'tabular-nums' }}>{horario(c.abierto_en, c.cerrado_en)}</p>
+                        <p className="text-xs" style={{ color: '#59636F' }}>{fecha(c.cerrado_en)}</p>
+                      </td>
+                      <td className="hidden md:table-cell"><span className="text-sm" style={{ color: '#59636F' }}>{pesos(c.efectivo_esperado_centavos)}</span></td>
+                      <td className="hidden md:table-cell"><span className="text-sm font-semibold" style={{ color: '#20242A' }}>{pesos(c.efectivo_contado_centavos)}</span></td>
+                      <td><Estado label={dif.label} color={dif.color} normal={c.diferencia_centavos === 0} /></td>
+                      <td>
+                        <button onClick={() => setDetalle(c)} className="action-btn" title="Ver corte" aria-label={`Ver corte de ${c.cajaNombre}`}>
+                          <Eye className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          {modelo.cortes.length === 0 && cortes.datos !== undefined && (
+            <EmptyState icon={Scissors} title="Sin cortes en este periodo" subtitle="Prueba con un rango de fechas más amplio." />
+          )}
+          <Pagination total={cortesVisibles.length} page={page} perPage={PER_PAGE} onChange={setPage} />
+        </div>
+      )}
 
       {/* ══ Cajas abiertas: son de este momento, el periodo no las cambia.
            Tabla compacta como la de cortes; antes era una tarjeta grande por caja que repetía el mismo fondo ══ */}
@@ -452,95 +549,7 @@ export default function Cajas() {
         </div>
       )}
 
-      {/* ══ Cortes de caja ════════════════════════════════════════ */}
-      {cortes.cargando ? <SkeletonTableRows /> : (
-        <div className="card overflow-hidden" id="cajas-cortes">
-          <div className="section-head flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-2 flex-wrap">
-              <Scissors className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
-              <span className="section-head-text"><strong>Cortes de caja</strong></span>
-              <span style={{ fontSize: '.75rem', color: '#59636F' }}>{rangoCorto(dateFrom, dateTo)}</span>
-              {conDiferencia > 0 && <span className="badge" style={{ background: 'rgba(180,35,24,.1)', color: '#B42318' }}>{conDiferencia} con diferencia</span>}
-            </div>
-            {conDiferencia > 0 && (
-              <Interruptor activo={soloDiferencia} onChange={setSoloDiferencia}>
-                Solo con diferencia <span className="interruptor-cuenta">{conDiferencia}</span>
-              </Interruptor>
-            )}
-          </div>
-          {cortes.datos?.truncado && (
-            <p className="px-5 py-2 text-xs font-semibold" style={{ color: '#B45309', background: '#FFF1E5', borderBottom: '1px solid #E6DED6' }}>
-              El periodo tiene {totalCortes} cortes y no caben todos: los totales son parciales. Acorta el rango.
-            </p>
-          )}
-          {/* Móvil: un renglón por corte, igual que las cajas abiertas */}
-          <ul className="sm:hidden lista-movil">
-            {paginados.map(c => {
-              const dif = diferenciaDe(c.diferencia_centavos)
-              return (
-                <li key={c.id}>
-                  <button type="button" onClick={() => setDetalle(c)} className="lista-movil-fila" aria-label={`Ver corte de ${c.cajaNombre}, ${c.sucursal}`}
-                    style={c.diferencia_centavos < 0 ? { background: 'rgba(180,35,24,.04)' } : undefined}>
-                    <span className="flex items-center justify-between gap-3">
-                      <span className="text-sm font-semibold truncate" style={{ color: '#20242A' }}>{c.cajaNombre} · {c.sucursal}</span>
-                      <Estado label={dif.label} color={dif.color} normal={c.diferencia_centavos === 0} />
-                    </span>
-                    <span className="flex items-center justify-between gap-3 mt-1">
-                      <span className="text-xs truncate" style={{ color: '#59636F' }}>{c.cajeroNombre} · {horario(c.abierto_en, c.cerrado_en)}, {diaCorto(c.cerrado_en)}</span>
-                      <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#CFC5BB' }} aria-hidden="true" />
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-          <div className="hidden sm:block overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla de cortes de caja">
-            <table className="table-modern">
-              <thead>
-                <tr>
-                  <th>Caja</th>
-                  <th className="hidden lg:table-cell">Cajero</th>
-                  <th>Turno</th>
-                  <th className="hidden md:table-cell">Esperado</th>
-                  <th className="hidden md:table-cell">Contado</th>
-                  <th>Diferencia</th>
-                  <th>Detalle</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paginados.map(c => {
-                  const dif = diferenciaDe(c.diferencia_centavos)
-                  return (
-                    <tr key={c.id} style={c.diferencia_centavos < 0 ? { background: 'rgba(180,35,24,.04)', borderLeft: '3px solid rgba(180,35,24,.4)' } : {}}>
-                      <td>
-                        <p className="text-sm font-semibold" style={{ color: '#20242A' }}>{c.cajaNombre}</p>
-                        <p className="text-xs" style={{ color: '#59636F' }}>{c.sucursal}</p>
-                      </td>
-                      <td className="hidden lg:table-cell"><span className="text-sm" style={{ color: '#59636F' }}>{c.cajeroNombre}</span></td>
-                      <td className="whitespace-nowrap">
-                        <p className="text-xs font-medium" style={{ color: '#20242A', fontVariantNumeric: 'tabular-nums' }}>{horario(c.abierto_en, c.cerrado_en)}</p>
-                        <p className="text-xs" style={{ color: '#59636F' }}>{fecha(c.cerrado_en)}</p>
-                      </td>
-                      <td className="hidden md:table-cell"><span className="text-sm" style={{ color: '#59636F' }}>{pesos(c.efectivo_esperado_centavos)}</span></td>
-                      <td className="hidden md:table-cell"><span className="text-sm font-semibold" style={{ color: '#20242A' }}>{pesos(c.efectivo_contado_centavos)}</span></td>
-                      <td><Estado label={dif.label} color={dif.color} normal={c.diferencia_centavos === 0} /></td>
-                      <td>
-                        <button onClick={() => setDetalle(c)} className="action-btn" title="Ver corte" aria-label={`Ver corte de ${c.cajaNombre}`}>
-                          <Eye className="w-4 h-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-          {modelo.cortes.length === 0 && cortes.datos !== undefined && (
-            <EmptyState icon={Scissors} title="Sin cortes en este periodo" subtitle="Prueba con un rango de fechas más amplio." />
-          )}
-          <Pagination total={cortesVisibles.length} page={page} perPage={PER_PAGE} onChange={setPage} />
-        </div>
-      )}
+      <ComputadorasCaja />
 
       {detalle && <DetalleTurno turno={detalle} onClose={() => setDetalle(null)} />}
     </div>

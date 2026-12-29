@@ -9,7 +9,7 @@ import { sinAcentos, contiene } from '../utils/fmt'
 // La web es de consulta: los accesos rápidos abren vistas, no registran nada.
 // Palabras con las que la gente busca cada pantalla
 const TAMBIEN = {
-  '/compras': 'proveedores facturas costos', '/inventario': 'existencias precios precio productos caducidad pedidos', '/rutas': 'camiones entregas gasolina',
+  '/compras': 'proveedores facturas costos', '/inventario': 'existencias productos caducidad pedidos', '/rutas': 'camiones entregas gasolina',
   '/distribuidores': 'distribuidores PIN', '/ventas': 'tickets canceladas devoluciones', '/cajas': 'corte faltante sobrante computadoras',
   '/gastos': 'nómina sueldos renta luz', '/reportes': 'mermas pérdidas métodos de pago quién gana crédito deuda excel', '/sucursales': 'tiendas metas deuda',
   '/usuarios': 'empleados personal contraseña horario acceso', '/configuracion': 'contraseña bitácora',
@@ -144,7 +144,7 @@ export default function CommandPalette({ open, onClose }) {
             aria-autocomplete="list"
             aria-controls="command-palette-list"
             aria-activedescendant={`cp-item-${activeIdx}`}
-            placeholder="Buscar páginas y accesos…"
+            placeholder="Buscar una pantalla o ayuda…"
             value={query}
             onChange={e => setQuery(e.target.value)}
             className="flex-1 bg-transparent text-base font-medium"
@@ -216,6 +216,9 @@ export default function CommandPalette({ open, onClose }) {
               <p className="text-sm font-medium" style={{ color: '#59636F' }}>
                 Sin resultados para "<span style={{ color: '#20242A' }}>{query}</span>"
               </p>
+              <button type="button" className="btn-secondary mt-4" onClick={() => {
+                handleSelect({ path: `/inventario?buscar=${encodeURIComponent(query.trim())}` })
+              }}>Buscarlo en Inventario</button>
             </div>
           )}
         </div>

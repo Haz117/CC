@@ -110,7 +110,7 @@ export default function Sucursales() {
     return data.filter(s =>
       (!q || contiene(s.nombre, q) || contiene(s.direccion, q)) &&
       (filterStatus === 'Todas' || (filterStatus === 'Activas' ? s.activa : !s.activa))
-    )
+    ).sort((a, b) => (a.tipo === 'RUTA') - (b.tipo === 'RUTA')) // las tiendas primero; los camiones, al final
   }, [data, debouncedSearch, filterStatus])
 
   const stats = useMemo(() => {
@@ -228,7 +228,7 @@ export default function Sucursales() {
                   ) : null}
                 />
                 <Bar dataKey="ventas" radius={[5, 5, 0, 0]}>
-                  {enGrafica.map(s => <Cell key={s.id} fill={!s.activa ? '#E6DED6' : s.avance != null ? ritmoDe(s.avance).color : '#B45309'} />)}
+                  {enGrafica.map(s => <Cell key={s.id} fill={s.activa ? '#B45309' : '#E6DED6'} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -299,11 +299,11 @@ export default function Sucursales() {
                   </div>
 
                   <>
-                    <dl className="datos-fila">
+                    {s.tipo !== 'RUTA' && <dl className="datos-fila">
                       <div><dt><Monitor size={13} aria-hidden="true" />Cajas abiertas</dt><dd>{s.cajas}</dd></div>
                       <div><dt><Users size={13} aria-hidden="true" />Usuarios</dt><dd>{s.usuarios}</dd></div>
                       <div><dt><Banknote size={13} aria-hidden="true" />Ventas del mes</dt><dd>{pesosCorto(s.vendido)}</dd></div>
-                    </dl>
+                    </dl>}
 
                     {s.meta ? (
                       <div>

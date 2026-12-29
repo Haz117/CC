@@ -17,6 +17,8 @@ export default function PwaInstallPrompt() {
   useEffect(() => {
     if (window.matchMedia('(display-mode: standalone)').matches) return
     if (localStorage.getItem('pwa-install-dismissed') === '1') return
+    // «Después» es después: se vuelve a ofrecer a la semana
+    if (Date.now() < Number(localStorage.getItem('pwa-install-despues') ?? 0)) return
 
     let espera
     alOfrecer = (e) => {
@@ -36,6 +38,11 @@ export default function PwaInstallPrompt() {
     await prompt.userChoice
     oferta = null
     setPrompt(null)
+  }
+
+  const despues = () => {
+    setVisible(false)
+    localStorage.setItem('pwa-install-despues', String(Date.now() + 7 * 86400_000))
   }
 
   const dismiss = () => {
@@ -75,7 +82,7 @@ export default function PwaInstallPrompt() {
         <button
           onClick={dismiss}
           style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4, color: '#59636F', flexShrink: 0 }}
-          aria-label="Cerrar"
+          aria-label="No volver a ofrecerla"
         >
           <X size={14} />
         </button>
@@ -84,7 +91,7 @@ export default function PwaInstallPrompt() {
         <button onClick={install} className="btn-primary" style={{ flex: 1, padding: '9px 16px', fontSize: '.8125rem', borderRadius: 10 }}>
           Instalar
         </button>
-        <button onClick={dismiss} className="btn-ghost" style={{ padding: '9px 14px', fontSize: '.8125rem', borderRadius: 10 }}>
+        <button onClick={despues} className="btn-ghost" style={{ padding: '9px 14px', fontSize: '.8125rem', borderRadius: 10 }}>
           Después
         </button>
       </div>

@@ -416,13 +416,13 @@ const BITACORA = [
   ['RETIRO_EFECTIVO',  'Retiro a caja fuerte por $1,500.00',          'usr-pedro',   'suc-sur',     68],
 ]
 
-export async function listarBitacora({ pagina: n = 0, porPagina = 25 } = {}) {
+export async function listarBitacora({ pagina: n = 0, porPagina = 25, sucursalId, acciones } = {}) {
   await espera()
   const lista = BITACORA.map(([accion, descripcion, usuario_id, sucursal_id, horas], i) => ({
     folio: `BIT-${String(4200 - i).padStart(6, '0')}`,
     fecha: new Date(Date.now() - horas * 3600_000).toISOString(),
     accion, descripcion, usuario_id, sucursal_id,
-  }))
+  })).filter(b => (!sucursalId || b.sucursal_id === sucursalId) && (!acciones || acciones.includes(b.accion)))
   return pagina(lista, n, porPagina)
 }
 

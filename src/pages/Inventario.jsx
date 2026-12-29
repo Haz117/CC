@@ -25,6 +25,8 @@ import TablaGenerica from '../components/TablaGenerica'
 import { useEscapeKey } from '../hooks/useEscapeKey'
 import { useDebounce } from '../hooks/useDebounce'
 import { usePersistedState } from '../hooks/usePersistedState'
+import { useSearchParams } from 'react-router-dom'
+import { useVer } from '../hooks/useVer'
 import { useConsulta } from '../hooks/useConsulta'
 import { useSucursales } from '../hooks/useSucursales'
 import { listarProductos, listarExistencias, listarLimites, listarOrdenesPendientes } from '../api/inventario'
@@ -126,7 +128,12 @@ function DetalleProducto({ producto: p, nombreSucursal, onClose }) {
 export default function Inventario() {
   const { sucursales, nombreSucursal } = useSucursales()
 
-  const [search, setSearch] = usePersistedState('inventario-search', '')
+  const [search, setSearch] = useEstadoSesion('inventario:buscar', '')
+  // La lupa de arriba manda aquí lo que se escribió
+  const [parametros] = useSearchParams()
+  useVer()
+  const pedido = parametros.get('buscar')
+  useEffect(() => { if (pedido) setSearch(pedido) }, [pedido]) // eslint-disable-line react-hooks/exhaustive-deps
   const debouncedSearch = useDebounce(search)
   const [cat, setCat] = useState('Todos')
   const [soloBajos, setSoloBajos] = useState(false)
@@ -220,6 +227,8 @@ export default function Inventario() {
     ? <EmptyState icon={Package} title="Sin productos" className="col-span-full" />
     : <EmptyState icon={Search} title="Sin resultados" className="col-span-full" />
 
+  const buscando = search.trim() !== '' || soloBajos || cat !== 'Todos'
+
   const toolbar = (
     <div className="data-toolbar">
       <div className="data-toolbar-row">
@@ -234,7 +243,7 @@ export default function Inventario() {
           icono={Tags}
         />
       </div>
-      {!sinDatos && <div className="data-toolbar-footer" id="inventario-lista">
+      {!sinDatos && <div className="data-toolbar-footer">
         <div className="toolbar-summary">
           <span><b>{filtered.length}</b> producto{filtered.length !== 1 ? 's' : ''}</span>
           <span className="sep">·</span>
@@ -262,24 +271,27 @@ export default function Inventario() {
         />
       </PageHeader>
 
+      {/* Lo que más se hace aquí es buscar un producto: va primero, y al buscar se quita lo demás de en medio */}
+      <div className="card overflow-hidden">{toolbar}</div>
+
       {/* La sucursal cambia toda la pantalla (indicadores, gráficas y productos): va arriba */}
       <div className="barra-filtros">
         <SelectorSucursal value={sucursalId} onChange={setSucursalId} sucursales={sucursales} />
       </div>
 
-      <KpiBar estado={estadoKpi} items={[
+      {!buscando && <KpiBar estado={estadoKpi} items={[
         { icon: Package, label: 'Productos', value: productos.length,                          sub: `en ${plural(categorias.length, 'categoría')}`,
           onClick: () => verLista(false), ayuda: 'Ver todos los productos en la lista' },
         { icon: AlertTriangle, label: 'Bajo mínimo', value: bajos.length, alert: bajos.length > 0,     sub: bajos.length ? 'productos en alguna sucursal' : 'todo arriba del mínimo',
           onClick: bajos.length ? () => verLista(true) : undefined, ayuda: 'Ver solo los que están bajo el mínimo' },
         { icon: AlertCircle, label: 'Críticos', value: criticos, alert: criticos > 0,             sub: 'a la mitad del mínimo o menos' },
         { icon: Truck, label: 'Por reabastecer', value: ordenes.length, alert: ordenes.length > 0, sub: ordenes.length ? `pedidos en ${plural(new Set(ordenes.map(o => o.sucursal_id)).size, 'sucursal', 'sucursales')}` : 'sin pedidos pendientes' },
-      ]} />
+      ]} />}
 
       <AvisoError error={error} onReintentar={recargar} />
 
       {/* ══ Resumen visual ════════════════════════════════════════ */}
-      {productos.length > 0 && (
+      {!buscando && productos.length > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div className="card p-5 lg:col-span-2">
             <TituloTarjeta icon={Gauge} titulo="Existencia contra el mínimo">{masBajos.length === 1 ? 'el más bajo' : `los ${masBajos.length} más bajos`} · % del mínimo de su sucursal</TituloTarjeta>
@@ -323,7 +335,7 @@ export default function Inventario() {
       )}
 
       {/* ══ Low stock alert banner ════════════════════════════════ */}
-      {bajos.length > 0 && (
+      {!buscando && bajos.length > 0 && (
         <AlertBanner
           icon={AlertTriangle}
           title={`${bajos.length} producto${bajos.length > 1 ? 's' : ''} bajo el inventario mínimo`}
@@ -331,11 +343,11 @@ export default function Inventario() {
         />
       )}
 
-      <Promociones sucursalId={sucursalId} nombreSucursal={nombreSucursal} />
+      {!buscando && <Promociones sucursalId={sucursalId} nombreSucursal={nombreSucursal} />}
 
       {/* ══ Pedidos de reabastecimiento ═══════════════════════════ */}
-      {ordenes.length > 0 && (
-        <div className="card overflow-hidden">
+      {!buscando && ordenes.length > 0 && (
+        <div className="card overflow-hidden" id="ver-por-surtir">
           <div className="section-head">
             <div className="flex items-center gap-2">
               <Truck className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
@@ -367,6 +379,7 @@ export default function Inventario() {
                 producto_id: nombreProducto,
                 cantidad_sugerida: (valor, orden) => cantidad(valor, unidadProducto(orden.producto_id)),
               }}
+              titulos={{ maximo: 'Máximo', minimo: 'Mínimo', existencia: 'Hay', cantidad_sugerida: 'Mandar' }}
               ocultar={['estado']} // todos son pendientes: la consulta ya filtra por estado
             />
           </div>
@@ -379,9 +392,9 @@ export default function Inventario() {
       )}
 
       {/* ══ Grid / List view ══════════════════════════════════════ */}
+      <span id="inventario-lista" className="block" style={{ marginTop: 0 }} />
       {cargando ? <SkeletonCardGrid count={8} cols={4} /> : <>
       {viewMode === 'grid' && (<>
-        <div className="card overflow-hidden">{toolbar}</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {visibles.map((p, i) => (
             <button
@@ -402,7 +415,7 @@ export default function Inventario() {
 
               <div className="mb-3">
                 <div className="flex justify-between text-xs mb-1 gap-2">
-                  <span className="font-medium" style={{ color: '#59636F' }}>{p.porSucursal.length > 1 ? 'Existencia total' : 'Existencia'}</span>
+                  <span className="font-medium" style={{ color: '#59636F' }}>Hay</span>
                   <span className="font-bold text-right" style={{ color: tonoTotal(p) }}>
                     {cantidad(p.existencia, p.unidad)}
                     {p.minimo != null && <span className="font-normal" style={{ color: '#59636F' }}> / mín {cantidad(p.minimo)}</span>}
@@ -440,7 +453,6 @@ export default function Inventario() {
       {/* ══ List view (table) ══════════════════════════════════════ */}
       {viewMode === 'list' && (
         <div className="card overflow-hidden">
-          {toolbar}
           <div className="section-head">
             <div className="flex items-center gap-2">
               <Package className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />

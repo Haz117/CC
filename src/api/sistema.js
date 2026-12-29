@@ -5,11 +5,12 @@ import { listarBloqueos, estadoCajas, listarSinRespaldo } from './organizacion'
 import { alertasRuta, esperaPermiso, cajasConProblema } from '../lib/calculos'
 
 // Auditoría de cada acción, con folio único. Regresa { filas, total }.
-export async function listarBitacora({ pagina = 0, porPagina = 25 } = {}) {
-  if (esDemo()) return (await demo()).listarBitacora({ pagina, porPagina })
-  const { data, error, count } = await supabase
-    .from('bitacora')
-    .select('*', { count: 'exact' })
+export async function listarBitacora({ pagina = 0, porPagina = 25, sucursalId, acciones } = {}) {
+  if (esDemo()) return (await demo()).listarBitacora({ pagina, porPagina, sucursalId, acciones })
+  let consulta = supabase.from('bitacora').select('*', { count: 'exact' })
+  if (sucursalId) consulta = consulta.eq('sucursal_id', sucursalId)
+  if (acciones) consulta = consulta.in('accion', acciones)
+  const { data, error, count } = await consulta
     .order('fecha', { ascending: false })
     .range(pagina * porPagina, (pagina + 1) * porPagina - 1)
   if (error) throw aErrorDatos(error)
