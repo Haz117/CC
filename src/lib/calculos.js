@@ -310,22 +310,33 @@ const razon = (s) => s.existencia / s.minimo
 
 /* Los pedidos que todavía hacen falta, con lo que falta hoy. Misma regla que la caja (OrdenRepository.java), que los
    esconde sin cerrarlos: la tienda ya tiene su máximo, o volvió a pasar de su mínimo. El que se hizo con la tienda
-   arriba de su mínimo es el resto de un surtido que se dejó pedido: ese espera hasta que se llene.
+   arriba de su mínimo es el resto de un surtido que se dejó pedido: ese espera hasta que se llene. Si ya se llenó una
+   vez, se cumplió: por vender una pieza no vuelve a salir, hasta que baje a su mínimo (para eso son los `movimientos`
+   de después del pedido, sin los de lo caducado).
    `existencias` ya trae lo que va en camino; `caducado` es lo que de ahí ya no se puede vender. */
-export function pedidosQueFaltan({ ordenes = [], limites = [], existencias = [], caducado = [] }) {
+export function pedidosQueFaltan({ ordenes = [], limites = [], existencias = [], caducado = [], movimientos = [] }) {
   const clave = (x) => `${x.producto_id}|${x.sucursal_id}`
   const limiteDe = new Map(limites.map(l => [clave(l), l]))
   const tiene = new Map()
   for (const e of existencias) tiene.set(clave(e), (tiene.get(clave(e)) ?? 0) + (Number(e.existencia) || 0))
   for (const e of caducado) tiene.set(clave(e), (tiene.get(clave(e)) ?? 0) - (Number(e.existencia) || 0))
   const redondo = (n) => Math.round(n * 1000) / 1000
+  // De lo que hay hoy hacia atrás, hasta el momento del pedido
+  const yaSeLleno = (o, hay, maximo) => {
+    let habia = hay
+    return movimientos
+      .filter(m => clave(m) === clave(o) && Date.parse(m.fecha) > Date.parse(o.creado_en))
+      .sort((a, b) => Date.parse(b.fecha) - Date.parse(a.fecha))
+      .some(m => redondo(habia -= Number(m.cantidad) || 0) >= maximo)
+  }
   return ordenes.flatMap(o => {
     const limite = limiteDe.get(clave(o))
     if (!limite) return [o]
     const hay = redondo(tiene.get(clave(o)) ?? 0)
     const falta = redondo(Number(limite.maximo) - Math.max(hay, 0))
     const porMinimo = Number(o.existencia) <= Number(o.minimo)
-    if (falta <= 0 || (porMinimo && hay > Number(limite.minimo))) return []
+    if (falta <= 0) return []
+    if (hay > Number(limite.minimo) && (porMinimo || yaSeLleno(o, hay, Number(limite.maximo)))) return []
     return [{ ...o, existencia: hay, maximo: Number(limite.maximo), cantidad_sugerida: falta }]
   })
 }

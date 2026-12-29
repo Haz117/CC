@@ -198,3 +198,18 @@ test('pedidosQueFaltan: solo lo que todavía hace falta, igual que en la caja', 
   assert.deepEqual(quedan.map(o => [o.id, o.cantidad_sugerida]),
     [['bajo', 27], ['caducado', 30], ['resto', 13], ['sinLimite', 25], ['nuncaLlego', 30]])
 })
+
+test('pedidosQueFaltan: el resto que ya se cumplió no vuelve por vender una pieza', () => {
+  const orden = { id: 'o', producto_id: 'p', sucursal_id: 's1', existencia: 20, minimo: 10, maximo: 30, creado_en: '2026-12-01T10:00:00.500Z' }
+  const mov = (fecha, cantidad, sucursal_id = 's1') => ({ producto_id: 'p', sucursal_id, fecha, cantidad })
+  const pide = (existencia, movimientos) => pedidosQueFaltan({ ordenes: [orden], movimientos,
+    limites: [{ producto_id: 'p', sucursal_id: 's1', minimo: 10, maximo: 30 }],
+    existencias: [{ producto_id: 'p', sucursal_id: 's1', existencia }] }).map(o => o.cantidad_sugerida)
+  const llego = mov('2026-12-02T10:00:00+00:00', '10.000')
+  const vendio = mov('2026-12-03T10:00:00+00:00', '-1.000')
+  assert.deepEqual(pide(29, [llego, vendio]), [], 'llegó a 30 y vendió una')
+  assert.deepEqual(pide(10, [llego, mov('2026-12-03T10:00:00+00:00', -20)]), [20], 'bajó a su mínimo: ya hace falta otra vez')
+  assert.deepEqual(pide(19, [vendio]), [11], 'nunca se ha llenado')
+  assert.deepEqual(pide(19, [vendio, mov('2026-11-30T10:00:00+00:00', -15), mov('2026-12-02T10:00:00+00:00', -50, 's2')]), [11],
+    'lo de antes del pedido o de otra tienda no cuenta')
+})

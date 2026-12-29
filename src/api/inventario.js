@@ -52,7 +52,7 @@ async function porPartes(ids, crear) {
   return listas.flatMap(l => l.filas)
 }
 
-// Lo que ya caducó y sigue en las tiendas, de esos productos.
+// Lo que ya caducó y sigue en las tiendas, de esos productos, y todas sus entradas caducadas.
 async function listarCaducado(productos) {
   const lotes = await porPartes(productos, (parte, opciones) => supabase.from('caducidades_lote')
     .select('id, lotes!inner(producto_id, sucursal_id)', opciones)
@@ -60,7 +60,7 @@ async function listarCaducado(productos) {
   const loteDe = new Map(lotes.map(l => [l.id, l.lotes]))
   const quedan = await porPartes([...loteDe.keys()], (parte, opciones) => supabase.from('v_existencias_lote')
     .select('lote_id, existencia', opciones).in('lote_id', parte).neq('existencia', 0).order('lote_id'))
-  return quedan.map(q => ({ ...loteDe.get(q.lote_id), existencia: q.existencia }))
+  return { lotes: loteDe, quedan: quedan.map(q => ({ ...loteDe.get(q.lote_id), existencia: q.existencia })) }
 }
 
 // Pedidos que la caja generó cuando un producto bajó del mínimo y que todavía hacen falta, igual que los enseña la caja.
@@ -80,7 +80,15 @@ export async function listarOrdenesPendientes() {
       .order('producto_id').order('sucursal_id')),
     listarCaducado(productos),
   ])
-  return pedidosQueFaltan({ ordenes: ordenes.map(({ productos: _, ...o }) => o), limites, existencias, caducado })
+  const datos = { ordenes: ordenes.map(({ productos: _, ...o }) => o), limites, existencias, caducado: caducado.quedan }
+  // El resto de un surtido se da por cumplido si la tienda ya se llenó: solo de esos (son pocos) se ve qué ha pasado.
+  const restos = pedidosQueFaltan(datos).filter(o => o.creado_en
+    && ordenes.some(x => x.id === o.id && Number(x.existencia) > Number(x.minimo)))
+  const movimientos = (await Promise.all(restos.map(o => traerTodo(opciones => supabase.from('movimientos_inventario')
+    .select('producto_id, sucursal_id, lote_id, cantidad, fecha', opciones)
+    .eq('producto_id', o.producto_id).eq('sucursal_id', o.sucursal_id).gt('fecha', o.creado_en)
+    .order('fecha').order('id'))))).flatMap(x => x.filas).filter(m => !caducado.lotes.has(m.lote_id))
+  return pedidosQueFaltan({ ...datos, movimientos })
 }
 
 // Producto perdido o dañado, con su costo: las mermas y los ajustes por caducado o dañado, como en la caja.
