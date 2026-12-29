@@ -85,6 +85,8 @@ export default function Sucursales() {
     const usuarios = contar(datos?.usuarios?.filter(u => u.activo !== false))
     const cajas    = contar(datos?.abiertas)
 
+    // Si no cupieron todas las ventas del mes, el avance saldría bajo sin serlo: no se calcula
+    const parcial = Boolean(datos?.ventas.truncado)
     return sucursales.map(s => {
       const vendido = ventas.get(s.id)?.centavos ?? 0
       const meta = metas.get(s.id) ?? null
@@ -94,7 +96,7 @@ export default function Sucursales() {
         vendido,
         tickets: ventas.get(s.id)?.tickets ?? 0,
         meta,
-        avance: meta ? Math.round(vendido / meta * 100) : null,
+        avance: meta && !parcial ? Math.round(vendido / meta * 100) : null,
         saldo: saldos.get(s.id) ?? null,
         usuarios: usuarios.get(s.id) ?? 0,
         cajas: cajas.get(s.id) ?? 0,
@@ -119,8 +121,8 @@ export default function Sucursales() {
       saldo   += Math.max(0, s.saldo ?? 0)
       cajas   += s.cajas
     }
-    return { activas, inactivas: data.length - activas, vendido, meta, saldo, cajas, avance: meta ? Math.round(vendido / meta * 100) : null }
-  }, [data])
+    return { activas, inactivas: data.length - activas, vendido, meta, saldo, cajas, avance: meta && !datos?.ventas.truncado ? Math.round(vendido / meta * 100) : null }
+  }, [data, datos])
 
   // Solo las tiendas entran al comparativo de ventas (el almacén no vende al público y las rutas venden
   // desde el camión: sus ventas están en Rutas).
@@ -130,7 +132,7 @@ export default function Sucursales() {
   )
   const enGrafica = tiendas.slice(0, EN_GRAFICA)
   // Primero la que va más atrasada, que es la que hay que atender
-  const metasVistas = usePorPartes(useMemo(() => tiendas.filter(s => s.meta).sort((a, b) => a.avance - b.avance), [tiendas]))
+  const metasVistas = usePorPartes(useMemo(() => tiendas.filter(s => s.avance != null).sort((a, b) => a.avance - b.avance), [tiendas]))
   const rango = (id) => tiendas.findIndex(s => s.id === id) + 1
 
   useEffect(() => { setPage(1) }, [debouncedSearch, filterStatus])
@@ -196,7 +198,7 @@ export default function Sucursales() {
 
       {datos?.ventas.truncado && (
         <p className="text-xs font-semibold rounded-2xl px-4 py-3" style={{ color: '#B45309', background: '#FFF1E5', border: '1px solid #F2C7A1' }}>
-          El mes tiene {datos.ventas.total.toLocaleString('es-MX')} ventas y solo se sumaron las más recientes: las ventas del mes son parciales.
+          El mes tiene {datos.ventas.total.toLocaleString('es-MX')} ventas y solo se sumaron las más recientes: las ventas del mes son parciales y no se puede sacar el avance de la meta.
         </p>
       )}
 
@@ -220,12 +222,12 @@ export default function Sucursales() {
                     <div style={{ background: '#fff', border: '1px solid #E6DED6', borderRadius: 10, padding: '6px 12px', boxShadow: '0 4px 16px rgba(180,83,9,.12)' }}>
                       <p style={{ fontSize: 11, color: '#59636F', fontWeight: 700 }}>{label}</p>
                       <p style={{ fontSize: 13, color: '#B45309', fontWeight: 800 }}>{pesos(payload[0].value * 100)}</p>
-                      {payload[0].payload.meta && <p style={{ fontSize: 11, color: '#59636F' }}>Meta: {pesos(payload[0].payload.meta)} · {payload[0].payload.avance}%</p>}
+                      {payload[0].payload.meta && <p style={{ fontSize: 11, color: '#59636F' }}>Meta: {pesos(payload[0].payload.meta)}{payload[0].payload.avance != null && ` · ${payload[0].payload.avance}%`}</p>}
                     </div>
                   ) : null}
                 />
                 <Bar dataKey="ventas" radius={[5, 5, 0, 0]}>
-                  {enGrafica.map(s => <Cell key={s.id} fill={!s.activa ? '#E6DED6' : s.meta ? ritmoDe(s.avance).color : '#B45309'} />)}
+                  {enGrafica.map(s => <Cell key={s.id} fill={!s.activa ? '#E6DED6' : s.avance != null ? ritmoDe(s.avance).color : '#B45309'} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -244,6 +246,7 @@ export default function Sucursales() {
               )
             })}
             <VerMas {...metasVistas.pieza} />
+            {datos?.ventas.truncado && <p className="text-xs" style={{ color: '#59636F' }}>Son demasiadas ventas para sumar el mes aquí.</p>}
             {tiendas.every(s => !s.meta) && (
               <p className="text-xs" style={{ color: '#59636F' }}>No hay metas capturadas para {mes}.</p>
             )}
@@ -305,11 +308,11 @@ export default function Sucursales() {
                       <div>
                         <div className="flex justify-between text-xs mb-1.5">
                           <span className="font-medium" style={{ color: '#59636F' }}>Meta del mes · {pesosCorto(s.meta)}</span>
-                          <span className="font-bold" style={{ color: r.color }}>{s.avance}%</span>
+                          {s.avance != null && <span className="font-bold" style={{ color: r.color }}>{s.avance}%</span>}
                         </div>
-                        <div className="progress-track">
+                        {s.avance != null && <div className="progress-track">
                           <div className={`progress-fill ${r.clase}`} style={{ width: `${Math.min(100, s.avance)}%` }} />
-                        </div>
+                        </div>}
                       </div>
                     ) : !s.es_almacen && s.tipo !== 'RUTA' && (
                       <p className="text-xs" style={{ color: '#59636F' }}>Sin meta capturada para {mes}.</p>
@@ -405,7 +408,7 @@ export default function Sucursales() {
                         <td><span className="text-sm font-semibold" style={{ color: '#20242A', fontVariantNumeric: 'tabular-nums' }}>{pesos(s.vendido)}</span></td>
                         <td className="hidden md:table-cell">
                           {s.meta
-                            ? <span className="text-xs font-bold" style={{ color: r.color }}>{s.avance}% <span className="font-normal" style={{ color: '#59636F' }}>de {pesosCorto(s.meta)}</span></span>
+                            ? <span className="text-xs font-bold" style={{ color: r.color }}>{s.avance != null && `${s.avance}% `}<span className="font-normal" style={{ color: '#59636F' }}>de {pesosCorto(s.meta)}</span></span>
                             : sinDatos}
                         </td>
                         <td className="hidden xl:table-cell">

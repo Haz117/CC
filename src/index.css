@@ -950,6 +950,10 @@ input[type="checkbox"], input[type="radio"] {
   -webkit-tap-highlight-color: transparent;
 }
 .opcion:focus-visible { background: #FFF1E5 }
+.buscar-opcion { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 6px; padding: 0 12px; border: 1px solid #CFC5BB; border-radius: 10px; color: #59636F }
+.buscar-opcion:focus-within { border-color: #B45309; box-shadow: 0 0 0 1px #B45309 }
+.buscar-opcion input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 1rem; color: #20242A }
+.sin-opciones { padding: 14px 10px; font-size: .875rem; color: #59636F }
 .opcion[aria-selected="true"] { color: #B45309; font-weight: 700 }
 .opcion-check { width: 16px; height: 16px; flex-shrink: 0; color: #B45309 }
 .hoja .lista-opciones { max-height: none; gap: 0 }
@@ -1416,6 +1420,14 @@ nav[aria-label="Navegación principal"] {
   .table-card.sin-acciones tbody td:last-child::before { display: block }
   .table-card.sin-acciones tbody td:last-child { justify-content: space-between; margin-top: 0 }
   .table-card.sin-acciones tbody tr:active { transform: none; opacity: 1 }
+  /* Ya no hay columna fija: sin su raya ni el texto en un solo renglón */
+  .tabla-fija .table-card .table-modern td:first-child { position: static; box-shadow: none; white-space: normal; border-left: 0 !important }
+  /* El renglón de Total también se lee como tarjeta */
+  .table-card tfoot { display: block; margin-bottom: 12px }
+  .table-card tfoot tr { border-radius: 14px; padding: 12px 14px }
+  .table-card tfoot td { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0 !important; border: none !important; text-align: right }
+  .table-card tfoot td::before { content: attr(data-label); font-size: .75rem; font-weight: 600; color: #59636F }
+  .table-card tfoot td:empty { display: none }
 }
 
 /* ═══════════════════════════════════════════════════════

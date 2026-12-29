@@ -40,7 +40,7 @@ export const RECORRIDOS = {
       {
         objetivo: '[data-recorrido="indicadores"]',
         titulo: 'Tu día en números',
-        texto: 'Ventas de hoy, cajas abiertas, lo vendido en ruta y lo que falta reabastecer. Toca cualquiera para ver el detalle.',
+        texto: 'Lo vendido en el mes, cajas abiertas, lo vendido en ruta y lo que falta reabastecer. Toca cualquiera para ver el detalle.',
       },
       {
         objetivo: '[data-recorrido="primeros-pasos"]',

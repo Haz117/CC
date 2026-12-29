@@ -611,48 +611,47 @@ export function sinRechazados(pendientes, rechazados) {
   return (pendientes ?? []).filter(b => !ya.has(b.id))
 }
 
+/** Cuántas computadoras de caja están sin conexión o con errores al subir. */
+export const cajasConProblema = (cajas) => (cajas ?? []).filter(c => estadoCaja(c).orden <= 1).length
+
 /**
- * Lo que necesita atención hoy, junto en un solo lugar del panel. Cada fuente puede venir en null
- * (no se pudo consultar o la base aún no la tiene) y entonces simplemente no aparece.
+ * La única lista de avisos: la usan la campana y «Para revisar hoy» del Inicio. Recibe los conteos de contarAvisos;
+ * uno que falte (la base aún no lo tiene) simplemente no aparece. `viejo`: los conteos son de otro día («el 28 dic»).
+ * `dato`: no hay nada que hacer, solo se informa; no cuenta en el globo de la campana ni sale en el Inicio.
  */
-export function paraRevisar({ bloqueos, cortes, cortesTarde, cajas, envios, sinRespaldo } = {}) {
-  const lista = []
+export function avisosDe(c = {}, viejo = null) {
   const n = (x, uno, varios) => `${x} ${x === 1 ? uno : varios}`
-  if (bloqueos?.length) {
-    lista.push({ clave: 'bloqueos', path: '/usuarios',
-      texto: `${n(bloqueos.length, 'persona quiere', 'personas quieren')} entrar fuera de su horario`,
-      accion: 'Decidir' })
-  }
-  const descuadrados = (cortes ?? []).filter(c => (c.diferencia_centavos ?? 0) !== 0)
-  if (descuadrados.length) {
-    const faltante = descuadrados.reduce((s, c) => s + Math.min(0, c.diferencia_centavos), 0)
-    lista.push({ clave: 'cortes', path: '/cajas',
-      texto: `${n(descuadrados.length, 'corte no cuadró', 'cortes no cuadraron')} hoy`
-        + (faltante < 0 ? ` (faltan ${(-faltante / 100).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })})` : ''),
-      accion: 'Ver cortes' })
-  }
-  if (cortesTarde > 0) {
-    lista.push({ clave: 'cortes-tarde', path: '/cajas',
-      texto: `${n(cortesTarde, 'corte de un día anterior llegó', 'cortes de días anteriores llegaron')} hoy y no cuadr${cortesTarde === 1 ? 'ó' : 'aron'}`,
-      accion: 'Ver cortes' })
-  }
-  const conProblema = (cajas ?? []).filter(c => estadoCaja(c).orden <= 1)
-  if (conProblema.length) {
-    lista.push({ clave: 'cajas', path: '/cajas',
-      texto: `${n(conProblema.length, 'computadora de caja', 'computadoras de caja')} sin conexión o con errores`,
-      accion: 'Ver cajas' })
-  }
-  if (sinRespaldo?.length) {
-    lista.push({ clave: 'respaldos', path: '/cajas',
-      texto: `${n(sinRespaldo.length, 'caja lleva', 'cajas llevan')} días sin guardar su respaldo`,
-      accion: 'Ver qué hacer' })
-  }
-  if (envios?.length) {
-    lista.push({ clave: 'envios', path: '/rutas',
-      texto: `${n(envios.length, 'envío de un camión no se pudo', 'envíos de los camiones no se pudieron')} registrar`,
-      accion: 'Revisar' })
-  }
-  return lista
+  const cuando = viejo ?? 'hoy'
+  const falta = c.faltanteCortes < 0 ? ` (faltan ${(-c.faltanteCortes / 100).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })})` : ''
+  return [
+    c.porContestar > 0 && { id: 'cargas', tipo: 'error', path: '/rutas', accion: 'Decidir',
+      texto: `${n(c.porContestar, 'pedido espera', 'pedidos esperan')} tu permiso para salir: no va${c.porContestar === 1 ? '' : 'n'} completo${c.porContestar === 1 ? '' : 's'}` },
+    c.fueraDeHorario > 0 && { id: 'accesos', tipo: 'error', path: '/usuarios', accion: 'Decidir',
+      texto: `${n(c.fueraDeHorario, 'persona quiere', 'personas quieren')} entrar fuera de su horario: decide si entra${c.fueraDeHorario === 1 ? '' : 'n'}` },
+    c.chequeosCriticos > 0 && { id: 'chequeos', tipo: 'error', path: '/rutas', accion: 'Ver camión',
+      texto: `${n(c.chequeosCriticos, 'camión salió', 'camiones salieron')} ${cuando} con una falla crítica en el chequeo` },
+    c.sinSenal > 0 && { id: 'sin-senal', tipo: 'error', path: '/rutas', accion: 'Ver camión',
+      texto: `${n(c.sinSenal, 'camión lleva', 'camiones llevan')} más de 2 horas sin mandar su ubicación: llama al chofer` },
+    c.sinCerrar > 0 && { id: 'sin-cerrar', tipo: 'aviso', path: '/rutas', accion: 'Ver cuál',
+      texto: `${n(c.sinCerrar, 'jornada sigue abierta', 'jornadas siguen abiertas')} desde ayer: alguien tiene que cerrarla` },
+    c.enviosConError > 0 && { id: 'envios', tipo: 'error', path: '/rutas', accion: 'Revisar',
+      texto: `${n(c.enviosConError, 'envío de los teléfonos no se pudo', 'envíos de los teléfonos no se pudieron')} registrar: revísalos en Rutas` },
+    c.ordenesPendientes > 0 && { id: 'ordenes', tipo: 'error', path: '/inventario', accion: 'Ver pedidos',
+      texto: `${n(c.ordenesPendientes, 'pedido de sucursal', 'pedidos de sucursales')} por surtir: hay productos bajo el mínimo` },
+    c.cortesConDiferencia > 0 && { id: 'cortes', tipo: 'error', path: '/cajas', accion: 'Ver cortes',
+      texto: `${n(c.cortesConDiferencia, 'corte de caja cerró', 'cortes de caja cerraron')} ${cuando} con diferencia${falta}` },
+    c.cortesTarde > 0 && { id: 'cortes-tarde', tipo: 'error', path: '/cajas', accion: 'Ver cortes',
+      texto: `${n(c.cortesTarde, 'corte de un día anterior llegó', 'cortes de días anteriores llegaron')} hoy con diferencia: búscalo${c.cortesTarde === 1 ? '' : 's'} en Cortes con «Mes»` },
+    // Tipo «aviso»: en la noche se apagan todas, y no es para sonar en el teléfono
+    c.cajasConProblema > 0 && { id: 'computadoras', tipo: 'aviso', path: '/cajas', accion: 'Ver cajas',
+      texto: `${n(c.cajasConProblema, 'computadora de caja', 'computadoras de caja')} sin conexión o con errores` },
+    c.sinRespaldo > 0 && { id: 'respaldos', tipo: 'aviso', path: '/cajas', accion: 'Ver qué hacer',
+      texto: `${n(c.sinRespaldo, 'caja lleva', 'cajas llevan')} días sin guardar su respaldo` },
+    c.canceladasHoy > 0 && { id: 'canceladas', tipo: 'aviso', dato: true, path: '/ventas',
+      texto: `${n(c.canceladasHoy, 'venta cancelada', 'ventas canceladas')} ${cuando}` },
+    c.cajasAbiertas > 0 && { id: 'cajas', tipo: 'info', dato: true, path: '/cajas',
+      texto: `${n(c.cajasAbiertas, 'caja abierta', 'cajas abiertas')} ${viejo ?? 'en este momento'}` },
+  ].filter(Boolean)
 }
 
 /* ── Gasolina de los camiones ────────────────────────────── */

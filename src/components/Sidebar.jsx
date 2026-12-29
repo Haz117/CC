@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { NavLink, useMatch, useResolvedPath } from 'react-router-dom'
 import { X, LogOut } from 'lucide-react'
 import { useAuth } from '../auth/contexto'
@@ -78,11 +79,23 @@ function NavItem({ path, icon: Icon, label, globo, abierto, onClose }) {
   )
 }
 
-export default function Sidebar({ open, onClose, globos = {} }) {
+export default function Sidebar({ open, onClose, ancha, globos = {} }) {
+  const cerrar = useRef(null)
+  const regreso = useRef(null)
   const { perfil, cerrarSesion } = useAuth()
   const groups = GRUPOS
   const rol = etiquetaRol(perfil?.rol)
   const { enLinea } = useSincronizacion()
+
+  // Al abrirse como ventana el teclado entra al menú; al cerrarse vuelve al botón que lo abrió
+  useEffect(() => {
+    if (ancha || !open) return
+    regreso.current = document.activeElement
+    cerrar.current?.focus({ preventScroll: true })
+    return () => requestAnimationFrame(() => {
+      if (document.activeElement === document.body || document.activeElement?.closest('aside')) regreso.current?.focus?.({ preventScroll: true })
+    })
+  }, [open, ancha])
 
   return (
     <>
@@ -99,6 +112,7 @@ export default function Sidebar({ open, onClose, globos = {} }) {
 
       {/* Panel */}
       <aside
+        inert={!open && !ancha}
         className="fixed top-0 left-0 h-full z-40 flex flex-col w-72 lg:translate-x-0 app-sidebar"
         style={{
           transform: open ? 'translateX(0)' : 'translateX(-100%)',
@@ -124,11 +138,12 @@ export default function Sidebar({ open, onClose, globos = {} }) {
           </div>
 
           <button
+            ref={cerrar}
             onClick={onClose}
             aria-label="Cerrar menú"
             className="xl:hidden! boton-toque"
             style={{
-              width: 32, height: 32, borderRadius: 8, flexShrink: 0,
+              width: 44, height: 44, borderRadius: 10, flexShrink: 0, marginRight: -8,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               background: 'transparent', border: 'none', cursor: 'pointer',
               color: C.icono, transition: 'background .15s, color .15s',
@@ -136,7 +151,7 @@ export default function Sidebar({ open, onClose, globos = {} }) {
             onMouseEnter={e => { e.currentTarget.style.background = C.hover; e.currentTarget.style.color = C.text }}
             onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = C.icono }}
           >
-            <X size={16} />
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
 

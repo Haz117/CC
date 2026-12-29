@@ -54,6 +54,8 @@ export default function Header({ onMenuClick, onOpenPalette, avisos = [], notifi
   }
 
   const errorCount = avisos.filter(n => n.tipo === 'error').length
+  // El globo cuenta lo que hay que atender; «5 cajas abiertas» es un dato, no un pendiente
+  const porAtender = avisos.filter(n => !n.dato).length
   const hasErrors  = errorCount > 0
 
   return (
@@ -142,15 +144,15 @@ export default function Header({ onMenuClick, onOpenPalette, avisos = [], notifi
             }}
           >
             {/* El número del globo va oculto: se leía "Notificaciones2" */}
-            <span className="sr-only">Notificaciones{avisos.length ? `: ${plural(avisos.length, 'aviso')}` : ''}</span>
+            <span className="sr-only">Notificaciones{porAtender ? `: ${plural(porAtender, 'aviso')}` : ''}</span>
             <Bell className="w-5 h-5" aria-hidden="true" />
-            {avisos.length > 0 && (
+            {porAtender > 0 && (
               <span
                 aria-hidden="true"
                 className={`absolute top-0.5 right-0.5 min-w-[17px] h-[17px] text-white text-[9px] font-bold rounded-full flex items-center justify-center px-1 animate-badge-pop`}
                 style={{ background: hasErrors ? '#B42318' : '#B45309' }}
               >
-                {avisos.length}
+                {porAtender}
               </span>
             )}
           </button>

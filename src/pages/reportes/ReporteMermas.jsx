@@ -76,26 +76,26 @@ export default function ReporteMermas({ filtro, nombreCorto }) {
       </ChartCard>
       <TableCard title="Historial de mermas" exportLabel="Exportar a Excel"
         onExport={() => descargarExcel(filas.map(m => ({ folio: m.folio, fecha: new Date(m.fecha), producto: m.productos?.nombre ?? '', cantidad: m.cantidad, unidad: m.productos?.unidad ?? '', motivo: m.motivo ?? '', sucursal: nombreCorto(m.sucursal_id), costo: ((m.costo_centavos ?? 0) / 100).toFixed(2) })), 'reporte_mermas', 'Mermas', filtro.detalle + notaIncompleto(q.datos))}>
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla del reporte">
+        <div className="overflow-x-auto table-card sin-acciones" tabIndex={0} role="region" aria-label="Tabla del reporte">
           <table className="table-modern">
             <thead><tr>{['Folio', 'Fecha', 'Producto', 'Cantidad', 'Motivo', 'Sucursal', 'Costo'].map(t => <th key={t}>{t}</th>)}</tr></thead>
             <tbody>
               {(imprimiendo ? filas : filas.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)).map(m => (
                 <tr key={m.folio}>
-                  <td><span className="folio">{m.folio}</span></td>
-                  <td className="text-xs" style={{ color: '#59636F' }}>{fecha(m.fecha)}</td>
-                  <td className="font-medium" style={{ color: '#20242A' }}>{m.productos?.nombre ?? '—'}</td>
-                  <td style={{ color: '#59636F' }}>{cantidad(m.cantidad, m.productos?.unidad)}</td>
-                  <td className="text-xs" style={{ color: '#59636F' }}>{m.motivo ?? '—'}</td>
-                  <td style={{ color: '#59636F' }}>{nombreCorto(m.sucursal_id)}</td>
-                  <td className="font-bold" style={{ color: '#B42318' }}>{pesos(m.costo_centavos)}</td>
+                  <td data-label="Folio"><span className="folio">{m.folio}</span></td>
+                  <td data-label="Fecha" className="text-xs" style={{ color: '#59636F' }}>{fecha(m.fecha)}</td>
+                  <td data-label="Producto" className="font-medium" style={{ color: '#20242A' }}>{m.productos?.nombre ?? '—'}</td>
+                  <td data-label="Cantidad" style={{ color: '#59636F' }}>{cantidad(m.cantidad, m.productos?.unidad)}</td>
+                  <td data-label="Motivo" className="text-xs" style={{ color: '#59636F' }}>{m.motivo ?? '—'}</td>
+                  <td data-label="Sucursal" style={{ color: '#59636F' }}>{nombreCorto(m.sucursal_id)}</td>
+                  <td data-label="Costo" className="font-bold" style={{ color: '#B42318' }}>{pesos(m.costo_centavos)}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr style={{ background: 'rgba(180,35,24,.06)', borderTop: '1px solid rgba(180,35,24,.2)' }}>
-                <td className={celdaTotal} style={{ color: '#20242A' }} colSpan={6}>Costo total de mermas</td>
-                <td className={celdaTotal} style={{ color: '#B42318' }}>{pesos(costo)}</td>
+                <td data-label="" className={celdaTotal} style={{ color: '#20242A' }} colSpan={6}>Costo total de mermas</td>
+                <td data-label="Total" className={celdaTotal} style={{ color: '#B42318' }}>{pesos(costo)}</td>
               </tr>
             </tfoot>
           </table>

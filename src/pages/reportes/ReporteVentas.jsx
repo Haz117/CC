@@ -90,28 +90,28 @@ export default function ReporteVentas({ filtro, groupBy, nombreCorto }) {
       </ChartCard>
       <TableCard title="Detalle por sucursal" exportLabel="Exportar a Excel"
         onExport={() => descargarExcel(porSucursal.map(s => ({ sucursal: s.nombre, ventas: (s.centavos / 100).toFixed(2), tickets: s.tickets, ticket_promedio: s.tickets ? (s.centavos / s.tickets / 100).toFixed(2) : '0.00', canceladas: s.canceladas, devoluciones: (s.devuelto / 100).toFixed(2) })), 'reporte_ventas', 'Ventas por sucursal', filtro.detalle + notaIncompleto(q.datos))}>
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla del reporte">
+        <div className="overflow-x-auto table-card sin-acciones" tabIndex={0} role="region" aria-label="Tabla del reporte">
           <table className="table-modern">
             <thead><tr>{['Sucursal', 'Ventas', 'Tickets', 'Ticket prom.', 'Canceladas', 'Participación'].map(t => <th key={t}>{t}</th>)}</tr></thead>
             <tbody>
               {porSucursal.map(s => (
                 <tr key={s.sucursal_id}>
-                  <td className="font-semibold" style={{ color: '#20242A' }}>{s.nombre}</td>
-                  <td className="font-bold" style={{ color: '#20242A' }}>{pesos(s.centavos)}</td>
-                  <td style={{ color: '#20242A' }}>{s.tickets}</td>
-                  <td style={{ color: '#20242A' }}>{pesos(s.tickets ? s.centavos / s.tickets : 0)}</td>
-                  <td className="font-medium" style={{ color: s.canceladas ? '#B42318' : '#59636F' }}>{s.canceladas}</td>
-                  <td style={{ color: '#20242A' }}>{resumen.vendido ? Math.round(s.centavos / resumen.vendido * 100) : 0}%</td>
+                  <td data-label="Sucursal" className="font-semibold" style={{ color: '#20242A' }}>{s.nombre}</td>
+                  <td data-label="Ventas" className="font-bold" style={{ color: '#20242A' }}>{pesos(s.centavos)}</td>
+                  <td data-label="Tickets" style={{ color: '#20242A' }}>{s.tickets}</td>
+                  <td data-label="Ticket prom." style={{ color: '#20242A' }}>{pesos(s.tickets ? s.centavos / s.tickets : 0)}</td>
+                  <td data-label="Canceladas" className="font-medium" style={{ color: s.canceladas ? '#B42318' : '#59636F' }}>{s.canceladas}</td>
+                  <td data-label="Participación" style={{ color: '#20242A' }}>{resumen.vendido ? Math.round(s.centavos / resumen.vendido * 100) : 0}%</td>
                 </tr>
               ))}
             </tbody>
             {porSucursal.length > 0 && <tfoot>
               <tr style={totalRow}>
-                <td className={celdaTotal} style={{ color: '#20242A' }}>Total</td>
-                <td className={celdaTotal} style={{ color: '#20242A' }}>{pesos(resumen.vendido)}</td>
-                <td className={celdaTotal} style={{ color: '#20242A' }}>{resumen.completadas}</td>
-                <td className={celdaTotal} style={{ color: '#20242A' }}>{pesos(resumen.ticketPromedio)}</td>
-                <td className={celdaTotal} style={{ color: resumen.canceladas ? '#B42318' : '#20242A' }}>{resumen.canceladas}</td>
+                <td data-label="" className={celdaTotal} style={{ color: '#20242A' }}>Total</td>
+                <td data-label="Ventas" className={celdaTotal} style={{ color: '#20242A' }}>{pesos(resumen.vendido)}</td>
+                <td data-label="Tickets" className={celdaTotal} style={{ color: '#20242A' }}>{resumen.completadas}</td>
+                <td data-label="Ticket prom." className={celdaTotal} style={{ color: '#20242A' }}>{pesos(resumen.ticketPromedio)}</td>
+                <td data-label="Canceladas" className={celdaTotal} style={{ color: resumen.canceladas ? '#B42318' : '#20242A' }}>{resumen.canceladas}</td>
                 <td />
               </tr>
             </tfoot>}

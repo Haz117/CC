@@ -8,7 +8,8 @@ import ErrorPantalla from './ErrorPantalla'
 import ScrollToTop from './ScrollToTop'
 import CommandPalette from './CommandPalette'
 import { useAuth } from '../auth/contexto'
-import { useAvisos } from '../hooks/useAvisos'
+import { useAncha } from '../hooks/useAncha'
+import { useAvisos, AvisosContexto } from '../hooks/useAvisos'
 import { useNotificacionesSistema } from '../hooks/useNotificacionesSistema'
 import { tituloDe } from '../lib/navegacion'
 import { alAtras } from '../lib/atras'
@@ -26,6 +27,9 @@ export default function Layout({ children }) {
   const location = useLocation()
   const { modoDemo } = useAuth()
   const avisos = useAvisos()
+  const ancha = useAncha()
+  // Con el menú encima, lo de atrás no recibe el teclado ni lo lee el lector de pantalla
+  const tapada = menuOpen && !ancha
   const notificaciones = useNotificacionesSistema(avisos.lista, avisos.listo)
   const [bienvenida, setBienvenida] = useState(bienvenidaPendiente)
   const [recorrido, setRecorrido] = useState(null)
@@ -71,20 +75,21 @@ export default function Layout({ children }) {
   }, [])
 
   return (
-    <>
-      <a href="#main-content" className="skip-nav">Ir al contenido principal</a>
+    <AvisosContexto.Provider value={avisos}>
+      <a href="#main-content" className="skip-nav" inert={tapada}>Ir al contenido principal</a>
 
     <div className="flex h-screen overflow-hidden" style={{ background: '#F6F2EE' }}>
 
       {/* Floating sidebar — always overlay, never pushes content */}
       <Sidebar
         open={menuOpen}
+        ancha={ancha}
         onClose={() => setMenuOpen(false)}
         globos={avisos.globos}
       />
 
       {/* Main content — offset por sidebar en desktop */}
-      <div className="flex-1 min-w-0 flex flex-col overflow-hidden xl:pl-72">
+      <div className="flex-1 min-w-0 flex flex-col overflow-hidden xl:pl-72" inert={tapada}>
         <Header
           avisos={avisos.lista}
           notificaciones={notificaciones}
@@ -114,10 +119,10 @@ export default function Layout({ children }) {
         </Suspense>
       )}
 
-      <BottomNav onMoreClick={() => setMenuOpen(o => !o)} globos={avisos.globos} />
+      <BottomNav inert={tapada} onMoreClick={() => setMenuOpen(o => !o)} globos={avisos.globos} />
       <ScrollToTop />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
-    </>
+    </AvisosContexto.Provider>
   )
 }

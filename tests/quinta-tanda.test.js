@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { conLimiteDeEspera } from '../src/lib/limite.js'
-import { hojaValida, soloLoCargado, notaIncompleto, ventasPorDia, paraRevisar } from '../src/lib/calculos.js'
+import { hojaValida, soloLoCargado, notaIncompleto, ventasPorDia, avisosDe } from '../src/lib/calculos.js'
 import { loQueNoMandaLaNube } from '../src/lib/notificaciones.js'
 import { validarContrasena, problemaDeContrasena } from '../src/utils/validar.js'
 
@@ -46,9 +46,9 @@ test('con ventas que no cupieron no hay días en negativo y el Excel lo dice', (
 })
 
 test('el corte de ayer que apenas llegó se avisa', () => {
-  const [a] = paraRevisar({ cortesTarde: 1 })
-  assert.match(a.texto, /1 corte de un día anterior llegó hoy y no cuadró/)
-  assert.deepEqual(paraRevisar({ cortesTarde: 0 }), [])
+  const [a] = avisosDe({ cortesTarde: 1 })
+  assert.match(a.texto, /1 corte de un día anterior llegó hoy con diferencia/)
+  assert.deepEqual(avisosDe({ cortesTarde: 0 }), [])
 })
 
 test('con push activo, el panel solo da los avisos que la nube no manda', () => {

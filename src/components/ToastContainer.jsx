@@ -33,7 +33,7 @@ const cfg = {
 }
 
 // Con acción (p. ej. "Deshacer") el aviso dura más, para alcanzar a tocarla. Con el puntero encima
-// o el foco adentro se pausa: nadie pierde un aviso mientras lo lee.
+// o el foco adentro se pausa: nadie pierde un aviso mientras lo lee. Los errores no se quitan solos: hay que cerrarlos.
 const DURACION = 3800
 const DURACION_CON_ACCION = 8000
 
@@ -44,6 +44,7 @@ function ToastItem({ toast, onRemove }) {
   const total = useRef(restante.current)
   const c = cfg[toast.type] || cfg.info
   const { Icon } = c
+  const seQueda = toast.type === 'error'
 
   useEffect(() => {
     const t1 = requestAnimationFrame(() => {
@@ -53,14 +54,14 @@ function ToastItem({ toast, onRemove }) {
   }, [])
 
   useEffect(() => {
-    if (pausado) return
+    if (pausado || seQueda) return
     const inicio = Date.now()
     const t2 = setTimeout(() => {
       setPhase('exit')
       setTimeout(() => onRemove(toast.id), 340)
     }, restante.current)
     return () => { clearTimeout(t2); restante.current -= Date.now() - inicio }
-  }, [pausado, toast.id, onRemove])
+  }, [pausado, seQueda, toast.id, onRemove])
 
   const dismiss = () => {
     setPhase('exit')
@@ -75,6 +76,7 @@ function ToastItem({ toast, onRemove }) {
 
   return (
     <div
+      role={seQueda ? 'alert' : undefined}
       onMouseEnter={() => setPausado(true)}
       onMouseLeave={() => setPausado(false)}
       onFocus={() => setPausado(true)}
@@ -150,7 +152,7 @@ function ToastItem({ toast, onRemove }) {
         onClick={dismiss}
         aria-label="Cerrar aviso"
         style={{
-          flexShrink: 0, width: '24px', height: '24px', borderRadius: '7px',
+          flexShrink: 0, width: '44px', height: '44px', borderRadius: '10px', margin: '-8px -8px -8px 0',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           color: '#59636F', background: 'transparent', border: 'none', cursor: 'pointer',
           transition: 'background .15s, color .15s', position: 'relative', zIndex: 1,
@@ -158,11 +160,11 @@ function ToastItem({ toast, onRemove }) {
         onMouseEnter={e => { e.currentTarget.style.background = '#F6F2EE'; e.currentTarget.style.color = '#59636F' }}
         onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#59636F' }}
       >
-        <X style={{ width: '13px', height: '13px' }} aria-hidden="true" />
+        <X style={{ width: '18px', height: '18px' }} aria-hidden="true" />
       </button>
 
       {/* Progress bar */}
-      <div
+      {!seQueda && <div
         style={{
           position: 'absolute', bottom: 0, left: 0, height: '3px',
           background: c.bar,
@@ -170,7 +172,7 @@ function ToastItem({ toast, onRemove }) {
           animationPlayState: pausado ? 'paused' : 'running',
           borderRadius: '0 0 0 16px',
         }}
-      />
+      />}
     </div>
   )
 }
@@ -179,7 +181,11 @@ export default function ToastContainer() {
   const [toasts, setToasts] = useState([])
 
   useEffect(() => {
-    const handler = e => setToasts(prev => [...prev.slice(-4), e.detail])
+    // El mismo error no se repite, y al salir bien lo que había fallado su aviso se quita
+    const igual = (a, b) => a.type === b.type && a.title === b.title && a.message === b.message
+    const handler = e => setToasts(prev => [
+      ...prev.filter(t => t.type !== 'error' || (e.detail.type !== 'success' && !igual(t, e.detail))).slice(-4), e.detail,
+    ])
     window.addEventListener('app:toast', handler)
     return () => window.removeEventListener('app:toast', handler)
   }, [])

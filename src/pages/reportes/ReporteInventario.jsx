@@ -90,25 +90,29 @@ export default function ReporteInventario({ filtro, nombreCorto }) {
       </ChartCard>
       <TableCard title="Detalle de inventario" exportLabel="Exportar a Excel"
         onExport={() => descargarExcel(productos.map(p => ({ clave: p.clave, producto: p.nombre, categoria: p.categoria, unidad: p.unidad, existencia: p.existencia, minimo: p.minimo ?? '', maximo: p.maximo ?? '', estado: p.nivel.label, ...(filtro.sucursalId ? {} : { falta_en: faltaEn(p, nombreCorto) }) })), 'reporte_inventario', 'Inventario', filtro.detalle)}>
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla del reporte">
+        <div className="overflow-x-auto table-card sin-acciones" tabIndex={0} role="region" aria-label="Tabla del reporte">
           <table className="table-modern">
             <thead><tr>{['Producto', 'Categoría', 'Existencia', 'Mínimo', 'Máximo', 'Estado'].map(t => <th key={t}>{t}</th>)}</tr></thead>
             <tbody>
               {(imprimiendo ? productos : productos.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)).map(p => (
                 <tr key={p.id}>
-                  <td>
-                    <p className="font-semibold" style={{ color: '#20242A' }}>{p.nombre}</p>
-                    <p className="text-xs font-mono" style={{ color: '#59636F' }}>{p.clave}</p>
+                  <td data-label="Producto">
+                    <div>
+                      <p className="font-semibold" style={{ color: '#20242A' }}>{p.nombre}</p>
+                      <p className="text-xs font-mono" style={{ color: '#59636F' }}>{p.clave}</p>
+                    </div>
                   </td>
-                  <td style={{ color: '#59636F' }}>{p.categoria}</td>
-                  <td className="font-bold" style={{ color: esBajo(p.nivelTotal) ? p.nivelTotal.tono : '#20242A' }}>{cantidad(p.existencia, p.unidad)}</td>
-                  <td style={{ color: '#59636F' }}>{p.minimo == null ? '—' : cantidad(p.minimo)}</td>
-                  <td style={{ color: '#59636F' }}>{p.maximo == null ? '—' : cantidad(p.maximo)}</td>
-                  <td>
-                    <Estado label={p.nivel.label} color={p.nivel.color} normal={!esBajo(p.nivel) && p.nivel !== NIVEL.SIN} />
-                    {p.porSucursal.length > 1 && p.bajos > 0 && (
-                      <p className="text-xs mt-1" style={{ color: '#B42318' }}>en {plural(p.bajos, 'sucursal', 'sucursales')}</p>
-                    )}
+                  <td data-label="Categoría" style={{ color: '#59636F' }}>{p.categoria}</td>
+                  <td data-label="Existencia" className="font-bold" style={{ color: esBajo(p.nivelTotal) ? p.nivelTotal.tono : '#20242A' }}>{cantidad(p.existencia, p.unidad)}</td>
+                  <td data-label="Mínimo" style={{ color: '#59636F' }}>{p.minimo == null ? '—' : cantidad(p.minimo)}</td>
+                  <td data-label="Máximo" style={{ color: '#59636F' }}>{p.maximo == null ? '—' : cantidad(p.maximo)}</td>
+                  <td data-label="Estado">
+                    <div>
+                      <Estado label={p.nivel.label} color={p.nivel.color} normal={!esBajo(p.nivel) && p.nivel !== NIVEL.SIN} />
+                      {p.porSucursal.length > 1 && p.bajos > 0 && (
+                        <p className="text-xs mt-1" style={{ color: '#B42318' }}>en {plural(p.bajos, 'sucursal', 'sucursales')}</p>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

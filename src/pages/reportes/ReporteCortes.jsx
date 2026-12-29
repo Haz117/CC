@@ -86,7 +86,7 @@ export default function ReporteCortes({ filtro, nombreCorto }) {
         )}
       </ChartCard>
       <TableCard title="Detalle de cortes" exportLabel="Exportar a Excel" onExport={exportar}>
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla del reporte">
+        <div className="overflow-x-auto table-card sin-acciones" tabIndex={0} role="region" aria-label="Tabla del reporte">
           <table className="table-modern">
             <thead><tr>{['Caja', 'Sucursal', 'Cajero', 'Cierre', 'Esperado', 'Contado', 'Diferencia'].map(t => <th key={t}>{t}</th>)}</tr></thead>
             <tbody>
@@ -94,13 +94,13 @@ export default function ReporteCortes({ filtro, nombreCorto }) {
                 const d = c.diferencia_centavos ?? 0
                 return (
                   <tr key={c.id}>
-                    <td className="font-semibold" style={{ color: '#20242A' }}>{c.caja?.nombre ?? 'Caja'}</td>
-                    <td style={{ color: '#59636F' }}>{nombreCorto(c.sucursal_id)}</td>
-                    <td style={{ color: '#59636F' }}>{c.cajero?.nombre_completo ?? '—'}</td>
-                    <td className="text-xs" style={{ color: '#59636F' }}>{fecha(c.cerrado_en)} · {hora(c.cerrado_en)}</td>
-                    <td style={{ color: '#59636F' }}>{pesos(c.efectivo_esperado_centavos)}</td>
-                    <td className="font-semibold" style={{ color: '#20242A' }}>{pesos(c.efectivo_contado_centavos)}</td>
-                    <td>
+                    <td data-label="Caja" className="font-semibold" style={{ color: '#20242A' }}>{c.caja?.nombre ?? 'Caja'}</td>
+                    <td data-label="Sucursal" style={{ color: '#59636F' }}>{nombreCorto(c.sucursal_id)}</td>
+                    <td data-label="Cajero" style={{ color: '#59636F' }}>{c.cajero?.nombre_completo ?? '—'}</td>
+                    <td data-label="Cierre" className="text-xs" style={{ color: '#59636F' }}>{fecha(c.cerrado_en)} · {hora(c.cerrado_en)}</td>
+                    <td data-label="Esperado" style={{ color: '#59636F' }}>{pesos(c.efectivo_esperado_centavos)}</td>
+                    <td data-label="Contado" className="font-semibold" style={{ color: '#20242A' }}>{pesos(c.efectivo_contado_centavos)}</td>
+                    <td data-label="Diferencia">
                       <Estado label={d === 0 ? 'Sin diferencia' : `${d < 0 ? 'Faltante' : 'Sobrante'} ${pesos(Math.abs(d))}`} color={d < 0 ? 'red' : 'amber'} normal={d === 0} />
                     </td>
                   </tr>

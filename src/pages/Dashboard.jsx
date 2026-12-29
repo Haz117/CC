@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useContext, useMemo } from 'react'
 import AvisoPrimerosPasos from '../components/AvisoPrimerosPasos'
 import { useNavigate } from 'react-router-dom'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts'
@@ -8,18 +8,17 @@ import AvisoError from '../components/AvisoError'
 import EnVivo from '../components/EnVivo'
 import { SkeletonLine } from '../components/Skeleton'
 import { useConsulta } from '../hooks/useConsulta'
+import { AvisosContexto } from '../hooks/useAvisos'
 import { usePorPartes } from '../hooks/usePorPartes'
 import VerMas from '../components/VerMas'
 import { useEnfocarTitulo } from '../hooks/useEnfocarTitulo'
 import { useSucursales } from '../hooks/useSucursales'
 import { listarVentasDelMes, listarUltimasVentas, listarDevoluciones } from '../api/ventas'
-import { listarTurnosAbiertos, listarCortes } from '../api/cajas'
+import { listarTurnosAbiertos } from '../api/cajas'
 import { listarOrdenesPendientes } from '../api/inventario'
-import { listarMetas, listarBloqueos, estadoCajas, listarSinRespaldo } from '../api/organizacion'
-import { listarJornadas, listarEnviosConError } from '../api/rutas'
-import { contarCortesTarde } from '../api/sistema'
-import { siExiste } from '../api/fuente'
-import { resumenVentas, ventasPorDia, ventasPorSucursal, esCancelada, resumenJornadas, paraRevisar } from '../lib/calculos'
+import { listarMetas } from '../api/organizacion'
+import { listarJornadas } from '../api/rutas'
+import { resumenVentas, ventasPorDia, ventasPorSucursal, esCancelada, resumenJornadas } from '../lib/calculos'
 import { pesos, pesosCorto, pesosEje, plural, hora, fmtDec, inicioDelDia, inicioDelMes, sumarDias, diaLargo, diaCorto, mesNombre, diaLocal } from '../utils/fmt'
 import Grafica from '../components/Grafica'
 
@@ -83,19 +82,8 @@ export default function Dashboard() {
     [hoyISO],
     { enVivo: ['ruta_envios'] },
   )
-  // Lo que necesita atención hoy. Si la nube no contesta se queda lo de antes: vacío se leería como «todo bien».
-  const revisar = useConsulta(async () => {
-    const [bloqueos, cortes, cajas, envios, sinRespaldo, cortesTarde] = await Promise.all([
-      siExiste(listarBloqueos()),
-      siExiste(listarCortes({ desde: hoyISO, porPagina: 200 }).then(r => r.filas)),
-      siExiste(estadoCajas()),
-      siExiste(listarEnviosConError()),
-      siExiste(listarSinRespaldo()),
-      siExiste(contarCortesTarde({ hoy: hoyISO })),
-    ])
-    return paraRevisar({ bloqueos, cortes, cortesTarde, cajas, envios, sinRespaldo })
-  }, [hoyISO], { enVivo: ['bloqueos_acceso', 'turnos_caja', 'ruta_envios'] })
-  const pendientes = revisar.datos ?? []
+  // Los mismos avisos de la campana, sin los que solo informan («5 cajas abiertas»)
+  const pendientes = useContext(AvisosContexto).lista.filter(a => !a.dato)
 
   const rRuta = useMemo(() => {
     const jornadas = ruta.datos ?? []
@@ -128,7 +116,7 @@ export default function Dashboard() {
     return {
       desdeDia: primera,
       hoy: hoyR,
-      delta: ayer.vendido ? Math.round((hoyR.vendido - ayer.vendido) / ayer.vendido * 100) : null,
+      delta: ayer.vendido && !(primera > ayerISO) ? Math.round((hoyR.vendido - ayer.vendido) / ayer.vendido * 100) : null,
       semana: ventasPorDia(filas, sumarDias(inicioHoy, -6), inicioHoy, devs),
       mesVendido, mesMeta, metas,
     }
@@ -149,7 +137,10 @@ export default function Dashboard() {
   const primeraAbierta = abiertas.reduce((min, t) => (!min || t.abierto_en < min ? t.abierto_en : min), null)
   const sucursalesPorSurtir = new Set(ordenes.map(o => o.sucursal_id)).size
   const kpis = [
-    { Icon: Banknote, label: 'Ventas hoy',     value: pesosCorto(r.hoy.vendido), sub: r.delta == null ? 'sin canceladas ni devoluciones' : `${r.delta >= 0 ? '+' : '−'}${Math.abs(r.delta)}% vs ayer a esta hora`, good: r.delta > 0, alert: r.delta < 0, iconColor: '#59636F', path: '/ventas' },
+    { Icon: Banknote, label: `Ventas de ${mesNombre(hoy)}`, value: pesosCorto(r.mesVendido),
+      sub: r.desdeDia ? `solo desde el ${diaCorto(r.desdeDia)}: son demasiadas ventas`
+        : r.mesMeta ? `meta ${pesosCorto(r.mesMeta)} · ${Math.round(r.mesVendido / r.mesMeta * 100)}%` : 'sin meta este mes',
+      iconColor: '#59636F', path: '/ventas' },
     { Icon: Receipt,  label: 'Tickets hoy',    value: r.hoy.completadas,         sub: r.hoy.completadas ? `promedio ${pesos(r.hoy.ticketPromedio)}` : 'aún sin ventas', iconColor: '#59636F', path: '/ventas' },
     { Icon: Monitor,  label: 'Cajas abiertas', value: abiertas.length,           sub: primeraAbierta ? `la primera desde las ${hora(primeraAbierta)}` : 'ninguna en este momento', iconColor: '#146C34', path: '/cajas' },
     { Icon: Navigation, label: 'En ruta hoy',
@@ -162,8 +153,6 @@ export default function Dashboard() {
 
   return (
     <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-
-      <AvisoPrimerosPasos />
 
       {/* ══ HERO DEL PANEL (claro) ════════════════════════════ */}
       <div className="panel-hero">
@@ -179,22 +168,19 @@ export default function Dashboard() {
             )}
           </div>
         </div>
-        {/* Cifra del mes: no se repite en los indicadores (esos son de hoy) */}
+        {/* Primero lo de hoy; el mes en segundo renglón. No se repiten en los indicadores */}
         <div className="panel-hero-metric">
-          <p className="panel-hero-metric-label">Ventas de {mesNombre(hoy)}</p>
-          <p className="panel-hero-metric-value">{sinDatos ? '—' : pesosCorto(r.mesVendido)}</p>
-          <p className="panel-hero-metric-sub">
-            {sinDatos
-              ? ' '
-              : r.desdeDia ? `solo desde el ${diaCorto(r.desdeDia)}: son demasiadas ventas`
-              : r.mesMeta
-                ? `meta ${pesosCorto(r.mesMeta)} · ${Math.round(r.mesVendido / r.mesMeta * 100)}%`
-                : 'sin meta este mes'}
+          <p className="panel-hero-metric-label">Ventas de hoy</p>
+          <p className="panel-hero-metric-value">{sinDatos ? '—' : pesosCorto(r.hoy.vendido)}</p>
+          <p className="panel-hero-metric-sub" style={{ color: sinDatos || r.delta == null ? undefined : r.delta >= 0 ? '#146C34' : '#B42318' }}>
+            {sinDatos ? ' ' : r.delta == null ? 'sin canceladas ni devoluciones' : `${r.delta >= 0 ? '+' : '−'}${Math.abs(r.delta)}% vs ayer a esta hora`}
           </p>
         </div>
       </div>
 
       <AvisoError error={error} onReintentar={recargar} />
+
+      <AvisoPrimerosPasos />
 
       {pendientes.length > 0 && (
         <section className="card" aria-labelledby="para-revisar" style={{ padding: '14px 16px', borderLeft: '4px solid #B45309' }}>
@@ -203,7 +189,7 @@ export default function Dashboard() {
           </h2>
           <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
             {pendientes.map(p => (
-              <li key={p.clave}>
+              <li key={p.id}>
                 <button onClick={ir(p.path)} className="accion-tactil"
                   style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '8px 6px', borderRadius: 8, background: 'none', border: 0, cursor: 'pointer', textAlign: 'left', color: '#20242A', fontSize: '0.875rem' }}>
                   <span>{p.texto}</span>
@@ -269,8 +255,8 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Últimas ventas */}
-        <div className="card p-5" style={tarjeta}>
+        {/* Últimas ventas (en teléfono no: están a un toque, en Ventas) */}
+        <div className="card p-5 max-sm:hidden!" style={tarjeta}>
           <Encabezado icon={Receipt} titulo="Últimas ventas de hoy" accion="Ver todas" onAccion={ir('/ventas')} />
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -305,9 +291,11 @@ export default function Dashboard() {
 
         {/* Meta del mes */}
         <div className="card p-5" style={tarjeta}>
-          <Encabezado icon={Target} titulo={`Meta de ${mesNombre(hoy)}`} nota="Línea gris: avance esperado a hoy" accion="Ver sucursales" onAccion={ir('/sucursales')} />
+          <Encabezado icon={Target} titulo={`Meta de ${mesNombre(hoy)}`} nota={r.desdeDia ? null : 'Línea gris: avance esperado a hoy'} accion="Ver sucursales" onAccion={ir('/sucursales')} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, flex: 1, justifyContent: 'space-around' }}>
-            {metasVistas.visibles.map(m => {
+            {/* Sin todas las ventas del mes, el avance saldría bajo sin serlo */}
+            {r.desdeDia && <Vacio>Son demasiadas ventas para sumar el mes aquí.</Vacio>}
+            {!r.desdeDia && metasVistas.visibles.map(m => {
               const color = m.avance >= esperado ? '#146C34' : m.avance >= esperado * 0.8 ? '#8A5100' : '#B42318'
               return (
                 <div key={m.id}>
@@ -330,8 +318,8 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Cajas abiertas */}
-        <div className="card p-5" style={tarjeta}>
+        {/* Cajas abiertas (en teléfono no: están a un toque, en Cortes) */}
+        <div className="card p-5 max-sm:hidden!" style={tarjeta}>
           <Encabezado icon={Monitor} titulo="Cajas abiertas ahora" accion="Ver cortes" onAccion={ir('/cajas')} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {abiertas.slice(0, 6).map((t, i) => (
@@ -347,6 +335,7 @@ export default function Dashboard() {
                 </div>
               </div>
             ))}
+            {abiertas.length > 6 && <p style={{ fontSize: '0.75rem', color: '#59636F', padding: '8px 6px 0' }}>y {abiertas.length - 6} más</p>}
             {!cargando && abiertas.length === 0 && <Vacio>{sinDatos ? 'No se pudieron cargar las cajas.' : 'Ninguna caja abierta en este momento.'}</Vacio>}
           </div>
         </div>

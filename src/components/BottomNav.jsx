@@ -40,7 +40,7 @@ function BottomTab({ path, icon: Icon, label, badge = 0 }) {
         )}
       </div>
 
-      <span className="text-[10px] font-bold transition-all duration-200"
+      <span className="text-xs font-bold transition-all duration-200"
         style={{ color: isActive ? '#B45309' : '#59636F', letterSpacing: isActive ? '.01em' : '0' }}>
         {label}
       </span>
@@ -49,12 +49,13 @@ function BottomTab({ path, icon: Icon, label, badge = 0 }) {
   )
 }
 
-export default function BottomNav({ onMoreClick, globos = {} }) {
+export default function BottomNav({ onMoreClick, globos = {}, inert }) {
   const tabs = PREFERIDAS.map(path => PAGINAS.find(p => p.path === path)).filter(Boolean).slice(0, 4)
 
   return (
     <nav
       aria-label="Accesos rápidos"
+      inert={inert}
       className="lg:hidden fixed bottom-0 inset-x-0 z-20 grid grid-cols-5"
       style={{
         background: '#fff',
@@ -79,7 +80,7 @@ export default function BottomNav({ onMoreClick, globos = {} }) {
         <div className="flex items-center justify-center rounded-2xl" style={{ width: 48, height: 30 }}>
           <MoreHorizontal size={19} strokeWidth={1.8} />
         </div>
-        <span className="text-[10px] font-bold">Más</span>
+        <span className="text-xs font-bold">Más</span>
       </button>
     </nav>
   )

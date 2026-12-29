@@ -1,8 +1,8 @@
 import { supabase } from '../lib/supabase'
-import { esDemo, demo, filas, aErrorDatos, siExiste } from './fuente'
+import { esDemo, demo, filas, aErrorDatos, siExiste, conCache } from './fuente'
 import { listarOrdenesPendientes } from './inventario'
-import { listarBloqueos } from './organizacion'
-import { alertasRuta, esperaPermiso } from '../lib/calculos'
+import { listarBloqueos, estadoCajas, listarSinRespaldo } from './organizacion'
+import { alertasRuta, esperaPermiso, cajasConProblema } from '../lib/calculos'
 
 // Auditoría de cada acción, con folio único. Regresa { filas, total }.
 export async function listarBitacora({ pagina = 0, porPagina = 25 } = {}) {
@@ -35,18 +35,21 @@ export async function contarCortesTarde({ hoy }) {
 export async function contarAvisos({ hoy }) {
   if (esDemo()) return (await demo()).contarAvisos({ hoy })
   const cabeza = { count: 'exact', head: true }
-  const [ordenesPendientes, canceladasHoy, cortesConDiferencia, cajasAbiertas, enviosConError, chequeosCriticos, cortesTarde, fueraDeHorario] = await Promise.all([
+  const [ordenesPendientes, canceladasHoy, cortesMal, cajasAbiertas, enviosConError, chequeosCriticos, cortesTarde, fueraDeHorario, cajas, sinRespaldo] = await Promise.all([
     // La misma lista que Inventario: aquí un conteo directo sumaba pedidos que la caja ya quitó
     listarOrdenesPendientes().then(lista => lista.length),
     contar(supabase.from('ventas').select('id', cabeza).eq('estado', 'CANCELADA').gte('fecha', hoy)),
-    contar(supabase.from('turnos_caja').select('id', cabeza).eq('estado', 'CERRADO')
-      .neq('diferencia_centavos', 0).gte('cerrado_en', hoy)),
+    siExiste(filas(supabase.from('turnos_caja').select('id, diferencia_centavos').eq('estado', 'CERRADO')
+      .neq('diferencia_centavos', 0).gte('cerrado_en', hoy).limit(1000))),
     contar(supabase.from('turnos_caja').select('id', cabeza).eq('estado', 'ABIERTO')),
     // Rutas (si la base aún no tiene sus tablas, contar() regresa null y no hay aviso)
     contar(supabase.from('ruta_envios').select('id', cabeza).eq('estado', 'ERROR')),
     contar(supabase.from('chequeos').select('id', cabeza).eq('resultado', 'FALLA_CRITICA').gte('fecha', hoy)),
     contarCortesTarde({ hoy }),
     siExiste(listarBloqueos()).then(lista => lista?.length ?? 0),
+    // Cambian despacio: con muchas ventas seguidas no se vuelven a pedir en cada una
+    conCache('avisos:cajas', 60_000, () => siExiste(estadoCajas())),
+    conCache('avisos:respaldos', 300_000, () => siExiste(listarSinRespaldo())),
   ])
   // Choferes que esperan permiso para salir (si la nube aún no tiene la revisión, ninguno)
   const pedidos = await siExiste(filas(supabase.rpc('ruta_pedidos_panel', { p_dias: 7 })))
@@ -55,5 +58,11 @@ export async function contarAvisos({ hoy }) {
   const abiertas = await siExiste(filas(supabase.from('v_ruta_jornadas')
     .select('estado, salida, ultima_ubicacion_en').eq('estado', 'EN_RUTA')))
   const { sinSenal, sinCerrar } = alertasRuta(abiertas ?? [])
-  return { ordenesPendientes, canceladasHoy, cortesConDiferencia, cajasAbiertas, enviosConError, chequeosCriticos, sinSenal, sinCerrar, porContestar, cortesTarde, fueraDeHorario }
+  return {
+    ordenesPendientes, canceladasHoy, cajasAbiertas, enviosConError, chequeosCriticos, sinSenal, sinCerrar, porContestar, cortesTarde, fueraDeHorario,
+    cortesConDiferencia: cortesMal?.length ?? null,
+    faltanteCortes: (cortesMal ?? []).reduce((s, c) => s + Math.min(0, c.diferencia_centavos), 0),
+    cajasConProblema: cajasConProblema(cajas),
+    sinRespaldo: sinRespaldo?.length ?? 0,
+  }
 }
