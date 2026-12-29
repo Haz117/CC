@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { escucharTabla } from '../lib/tiempoReal'
-import { esDemo } from '../api/fuente'
+import { esDemo, ErrorDatos } from '../api/fuente'
 import { marcarSincronizado, marcarCopia, marcarSinRespuesta, marcarQueContesta } from '../lib/sincronizacion'
 import { llaveCopia, leerCopia, guardarCopia } from '../lib/copiaLocal'
 
 const ESPERA_EN_VIVO = 1500          // junta varios cambios seguidos en una sola recarga
 const AL_VOLVER = 60000              // al regresar a la app se vuelve a consultar lo que tenga más de un minuto
-const REINTENTO = 30000              // con la nube caída se insiste solo
+// Con la nube caída se insiste solo, cada vez más espaciado para no gastar datos ni batería
+const REINTENTOS = [30000, 60000, 120000, 300000]
 const MINIMO_ENTRE_RECARGAS = 10000  // con muchas ventas seguidas no se recarga más de una vez cada 10 s
 
 /**
@@ -27,6 +28,7 @@ export function useConsulta(consultar, deps = [], { enVivo = [], activo = true, 
   const pedido = useRef(0)
   const ultimaCarga = useRef(0)
   const reintento = useRef(null)
+  const fallas = useRef(0)
 
   useLayoutEffect(() => { consultaRef.current = consultar })
 
@@ -62,7 +64,10 @@ export function useConsulta(consultar, deps = [], { enVivo = [], activo = true, 
     }
     const tarda = setTimeout(quitarLosDeOtro, navigator.onLine ? 1200 : 150)
     try {
+      // Sin internet no se le pregunta a la nube: con la sesión vencida tardaba medio minuto en decir que no hay
+      if (!esDemo() && navigator.onLine === false) throw new ErrorDatos('No se pudo conectar. Revisa tu conexión a internet.', 'RED')
       const datos = await consultaRef.current()
+      fallas.current = 0
       if (porDetras) marcarQueContesta()
       else marcarSincronizado()
       guardarCopia(miLlave, datos).catch(() => {})
@@ -71,7 +76,7 @@ export function useConsulta(consultar, deps = [], { enVivo = [], activo = true, 
       if (id !== pedido.current) return
       if (esFaltaDeRed(error)) {
         marcarSinRespuesta()
-        if (navigator.onLine) reintento.current = setTimeout(() => recargarRef.current?.(), REINTENTO)
+        if (navigator.onLine) reintento.current = setTimeout(() => recargarRef.current?.(), REINTENTOS[Math.min(fallas.current++, REINTENTOS.length - 1)])
       }
       const guardada = esFaltaDeRed(error) ? await copia : null
       if (id !== pedido.current) return

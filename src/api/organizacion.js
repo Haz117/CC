@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import { esDemo, demo, filas, aErrorDatos, conCache } from './fuente'
+import { esDemo, demo, filas, aErrorDatos, conCache, siExiste } from './fuente'
 import { sinRechazados, cajasSinRespaldo, DIAS_AVISO_RESPALDO } from '../lib/calculos'
 
 const porNombre = (campo) => (a, b) => String(a[campo] ?? '').localeCompare(String(b[campo] ?? ''), 'es')
@@ -40,29 +40,64 @@ async function cuentasApp(cuerpo) {
   if (error) {
     // La función responde { message } con el motivo (usuario repetido, correo de otra persona…).
     let mensaje = error.message
-    try { mensaje = (await error.context?.json())?.message ?? mensaje } catch { /* sin cuerpo */ }
-    throw new Error(mensaje)
+    let contesto = false
+    try { mensaje = (await error.context?.json())?.message ?? mensaje; contesto = true } catch { /* sin cuerpo */ }
+    throw contesto ? new Error(mensaje) : aErrorDatos({ message: mensaje }, error.context?.status)
   }
   return data
 }
+
+// Se cortó la señal a medio guardar y tampoco se pudo revisar cómo quedó
+const SIN_SABER = 'Se cortó la conexión y no se sabe si quedó guardado. Revísalo cuando regrese la señal, antes de repetirlo.'
 
 // Alta de una persona con su contraseña de la caja (las mismas reglas que la caja de escritorio).
 // Con una ruta como sucursal, es la cuenta del teléfono de ese camión. Solo administrador.
 export async function crearPersona({ nombre, usuario, contrasena, rol, sucursalId }) {
   if (esDemo()) return (await demo()).crearPersona({ nombre, usuario, contrasena, rol, sucursalId })
-  return cuentasApp({ accion: 'crear_persona', nombre, usuario_nuevo: usuario, contrasena_caja: contrasena, rol, sucursal_id: sucursalId })
+  try {
+    return await cuentasApp({ accion: 'crear_persona', nombre, usuario_nuevo: usuario, contrasena_caja: contrasena, rol, sucursal_id: sucursalId })
+  } catch (error) {
+    // Se cortó la señal: puede que sí se haya creado. Se pregunta antes de decir que no.
+    if (error.codigo !== 'RED') throw error
+    const hallados = await filas(supabase.from('usuarios').select('id, nombre_completo, rol').eq('usuario', usuario).is('eliminado_en', null))
+      .catch(() => { throw new Error(SIN_SABER) })
+    const suyo = hallados.find(u => u.nombre_completo === nombre && u.rol === rol)
+    if (suyo) return { id: suyo.id }
+    throw error
+  }
+}
+
+// Otra persona guardó un cambio mientras esta ventana estaba abierta
+export class CambioDeOtro extends Error {
+  constructor(ahora) {
+    super('Alguien más acaba de cambiar a esta persona.')
+    this.ahora = ahora
+  }
 }
 
 // Corrige el puesto o la sucursal de una persona. Las mismas reglas que la caja: con una caja abierta no se
 // cambia de sucursal, porque vendería con la existencia de una y el corte de otra.
-export async function cambiarPuesto(usuarioId, { rol, sucursalId, cambiaSucursal }) {
+// `antes`: como se veía en la pantalla. Si otra persona ya lo cambió, no se guarda encima: se avisa cómo quedó.
+export async function cambiarPuesto(usuarioId, { rol, sucursalId, antes }) {
   if (esDemo()) return (await demo()).cambiarPuesto(usuarioId, { rol, sucursalId })
-  if (cambiaSucursal) {
+  if (sucursalId !== antes.sucursalId) {
     const abiertas = await filas(supabase.from('turnos_caja').select('id').eq('usuario_id', usuarioId).eq('estado', 'ABIERTO').limit(1))
     if (abiertas.length) throw new Error('Tiene una caja abierta en su sucursal de ahora. Haz su corte y después cámbialo.')
   }
-  const cambiados = await filas(supabase.from('usuarios').update({ rol, sucursal_id: sucursalId }).eq('id', usuarioId).select('id'))
-  if (!cambiados.length) throw new Error('No se pudo guardar el cambio. Vuelve a entrar con tu usuario e intenta de nuevo.')
+  const guardar = async () => {
+    let consulta = supabase.from('usuarios').update({ rol, sucursal_id: sucursalId }).eq('id', usuarioId).eq('rol', antes.rol)
+    consulta = antes.sucursalId ? consulta.eq('sucursal_id', antes.sucursalId) : consulta.is('sucursal_id', null)
+    return filas(consulta.select('id'))
+  }
+  let falla = null
+  try { if ((await guardar()).length) return } catch (error) { if (error.codigo !== 'RED') throw error; falla = error }
+  // No se guardó, o se cortó la señal: se pregunta cómo quedó
+  const [ahora] = await filas(supabase.from('usuarios').select('rol, sucursal_id').eq('id', usuarioId))
+    .catch(() => { throw falla ? new Error(SIN_SABER) : new Error('No se pudo guardar el cambio. Intenta de nuevo.') })
+  if (ahora?.rol === rol && ahora.sucursal_id === sucursalId) return
+  if (falla) throw falla
+  if (ahora && (ahora.rol !== antes.rol || ahora.sucursal_id !== antes.sucursalId)) throw new CambioDeOtro(ahora)
+  throw new Error('No se pudo guardar el cambio. Vuelve a entrar con tu usuario e intenta de nuevo.')
 }
 
 // Crea (o le cambia la contraseña a) la cuenta con la que entra una persona: la del teléfono
@@ -122,7 +157,11 @@ export async function noDejarEntrar(bloqueo, motivo) {
   const ahora = new Date().toISOString()
   const { error } = await supabase.from('rechazos_acceso')
     .upsert({ id: bloqueo.id, motivo: motivo.trim(), rechazado_en: ahora, usuario_id: yo.id, actualizado_en: ahora })
-  if (error) throw aErrorDatos(error)
+  if (!error) return
+  const falla = aErrorDatos(error)
+  if (falla.codigo !== 'RED') throw falla
+  const quedo = await filas(supabase.from('rechazos_acceso').select('id').eq('id', bloqueo.id)).catch(() => { throw new Error(SIN_SABER) })
+  if (!quedo.length) throw falla
 }
 
 /** Le da acceso una vez: la caja de esa persona lo recibe en su siguiente sincronización. */
@@ -130,11 +169,23 @@ export async function darAcceso(bloqueo) {
   if (esDemo()) return
   const yo = await quienSoy()
   if (yo.id === bloqueo.usuario_id) throw new Error('No puedes darte acceso a ti mismo.')
-  const { data, error } = await supabase.from('bloqueos_acceso')
-    .update({ estado: 'AUTORIZADO', autorizado_por: yo.id, autorizado_en: new Date().toISOString() })
-    .eq('id', bloqueo.id).eq('estado', 'PENDIENTE').select('id')
-  if (error) throw aErrorDatos(error)
-  if (!data?.length) throw new Error('Ese acceso ya lo había resuelto alguien más.')
+  const negado = await siExiste(filas(supabase.from('rechazos_acceso').select('id').eq('id', bloqueo.id)))
+  if (negado?.length) throw new Error('Alguien más ya decidió que hoy no entra. Si cambiaron de idea, dale el acceso en la caja del almacén.')
+  let falla = null
+  try {
+    const dados = await filas(supabase.from('bloqueos_acceso')
+      .update({ estado: 'AUTORIZADO', autorizado_por: yo.id, autorizado_en: new Date().toISOString() })
+      .eq('id', bloqueo.id).eq('estado', 'PENDIENTE').select('id'))
+    if (dados.length) return
+  } catch (error) {
+    if (error.codigo !== 'RED') throw error
+    falla = error
+  }
+  // Se cortó la señal, o ya no estaba pendiente: quizá sí lo dio esta misma persona. Se pregunta cómo quedó.
+  const [ahora] = await filas(supabase.from('bloqueos_acceso').select('estado, autorizado_por').eq('id', bloqueo.id))
+    .catch(() => { throw falla ? new Error(SIN_SABER) : new Error('No se pudo revisar cómo quedó. Actualiza la lista.') })
+  if (ahora?.autorizado_por === yo.id && ahora.estado !== 'PENDIENTE') return
+  throw falla ?? new Error('Ese acceso ya lo había resuelto alguien más.')
 }
 
 /* ── Estado de las computadoras de caja (cada una avisa a la nube cada minuto) ──── */

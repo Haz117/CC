@@ -26,7 +26,7 @@ import { usePeriodo } from '../hooks/usePeriodo'
 import { useSucursales } from '../hooks/useSucursales'
 import { listarTurnosAbiertos, listarTodosLosCortes } from '../api/cajas'
 import { estadoCajas, listarSinRespaldo } from '../api/organizacion'
-import { movimientosDeTurno, signoMovimiento, diferenciasPorCajero, estadoCaja as estadoDe, MINUTOS_DESCONECTADA } from '../lib/calculos'
+import { movimientosDeTurno, signoMovimiento, diferenciasPorCajero, estadoCaja as estadoDe, hojaValida } from '../lib/calculos'
 import { pesos, fecha, hora, fechaHora, diaCorto, rangoCorto, horario, plural, sinAcentos, contiene, deCuando } from '../utils/fmt'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
 
@@ -215,7 +215,7 @@ function ComputadorasCaja() {
       </div>
       <Pagination {...computadoras.pieza} />
       <p className="text-xs px-5 py-3" style={{ color: '#59636F' }}>
-        «Desconectada»: lleva más de {MINUTOS_DESCONECTADA} minutos sin avisar (apagada o sin internet). Sigue vendiendo y sube todo al volver la conexión.
+        «Desconectada»: lleva más de una hora sin avisar (apagada o sin internet). Sigue vendiendo y sube todo al volver la conexión.
       </p>
     </div>
   )
@@ -229,7 +229,7 @@ export default function Cajas() {
   const periodo = usePeriodo('semana', 'cajas')
   const { dateFrom, dateTo, desde, hasta } = periodo
   const [sucursalId, setSucursalId] = useEstadoSesion('cajas:sucursal', '')
-  const [page, setPage] = useState(1)
+  const [hoja, setPage] = useState(1)
   const [detalle, setDetalle] = useState(null)
   // Solo los cortes que no cuadraron: lo que hay que revisar.
   const [soloDiferencia, setSoloDiferencia] = useState(false)
@@ -287,6 +287,7 @@ export default function Cajas() {
 
   const cortesVisibles = useMemo(() => soloDiferencia ? modelo.cortes.filter(c => (c.diferencia_centavos ?? 0) !== 0) : modelo.cortes, [modelo.cortes, soloDiferencia])
   const abiertasVistas = usePaginas(modelo.abiertas, PER_PAGE)
+  const page = hojaValida(hoja, cortesVisibles.length, PER_PAGE)
   const paginados = useMemo(() => cortesVisibles.slice((page - 1) * PER_PAGE, page * PER_PAGE), [cortesVisibles, page])
 
   useEffect(() => { setPage(1) }, [debouncedSearch, sucursalId, desde, hasta, soloDiferencia])

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AuthContext } from './contexto'
-import { supabase, supabaseConfigurado, errorConfiguracion, setRecordarSesion, sesionEnElEquipo, olvidarSesion } from '../lib/supabase'
+import { supabase, supabaseConfigurado, errorConfiguracion, setRecordarSesion, sesionEnElEquipo, olvidarSesion, enlaceVencido } from '../lib/supabase'
 import { cerrarCanales } from '../lib/tiempoReal'
 import { fijarDemo, esDemo, limpiarCache, demo } from '../api/fuente'
 import { olvidarEsteEquipo } from '../api/push'
@@ -24,6 +24,7 @@ const olvidarBusquedas = () => {
 const olvidarPerfil = () => { try { localStorage.removeItem(PERFIL_GUARDADO) } catch { /* sin almacenamiento */ } }
 const esFaltaDeRed = (error) => /no se pudo conectar/i.test(error?.message || '') || navigator.onLine === false
 
+const RECUPERANDO = 'recuperando-contrasena'
 const SIN_USUARIO = 'Sin acceso: tu cuenta no está ligada a un usuario activo. Pide a un administrador que la vincule.'
 const ES_CAJA     = 'Sin acceso: esta es la cuenta de una caja de escritorio y no puede entrar a la app web.'
 const NO_ES_ADMIN = 'Sin acceso: la app web es solo para el administrador.'
@@ -44,8 +45,10 @@ function mensajeAuth(error) {
   if (/invalid login credentials/i.test(texto)) return 'Usuario o contraseña incorrectos.'
   if (/email not confirmed/i.test(texto))       return 'La cuenta aún no está confirmada. Pide a un administrador que la active.'
   if (/rate limit|too many/i.test(texto))       return 'Demasiados intentos. Espera un momento e inténtalo de nuevo.'
-  if (/at least|weak|password should/i.test(texto)) return 'La contraseña debe tener al menos 8 caracteres.'
   if (/different from the old/i.test(texto))    return 'La nueva contraseña debe ser distinta a la anterior.'
+  if (/weak|easy to guess|pwned/i.test(texto))  return 'Es muy fácil de adivinar. Usa otra.'
+  if (/at least|password should/i.test(texto)) return 'La contraseña debe tener al menos 8 letras o números.'
+  if (/session.*missing|session.*not found|not authenticated/i.test(texto)) return 'Tu sesión ya venció. Vuelve a entrar e intenta de nuevo.'
   if (/failed to fetch|networkerror|load failed/i.test(texto)) return 'No se pudo conectar. Revisa tu conexión a internet.'
   return texto || 'No se pudo completar la operación.'
 }
@@ -66,8 +69,13 @@ async function consultarPerfil() {
 export default function AuthProvider({ children }) {
   const [estado, setEstado]           = useState(supabaseConfigurado ? 'cargando' : 'fuera') // cargando | fuera | dentro
   const [perfil, setPerfil]           = useState(null)
-  const [aviso, setAviso]             = useState(null)
-  const [recuperando, setRecuperando] = useState(false)
+  const [aviso, setAviso]             = useState(enlaceVencido ? 'Ese enlace ya venció o ya se usó. Pide otro en «¿Olvidaste tu contraseña?».' : null)
+  // Se recuerda en esta pestaña: al recargar a la mitad entraba al panel sin pedir la contraseña nueva
+  const [recuperando, ponerRecuperando] = useState(() => { try { return sessionStorage.getItem(RECUPERANDO) === '1' } catch { return false } })
+  const setRecuperando = useCallback((si) => {
+    ponerRecuperando(si)
+    try { if (si) sessionStorage.setItem(RECUPERANDO, '1'); else sessionStorage.removeItem(RECUPERANDO) } catch { /* sin almacenamiento */ }
+  }, [])
   const cuenta  = useRef(null) // id de Auth cuyo perfil ya está validado
   const enCurso = useRef(null)
   const entrarRef = useRef(null)
@@ -85,7 +93,7 @@ export default function AuthProvider({ children }) {
     olvidarPerfil()
     olvidarBusquedas()
     borrarCopias().catch(() => {})
-  }, [])
+  }, [setRecuperando])
 
   // Valida la sesión contra mi_perfil(). Si la cuenta no puede entrar, cierra la sesión.
   const entrar = useCallback((sesion) => {
@@ -183,7 +191,7 @@ export default function AuthProvider({ children }) {
       }, 0)
     })
     return () => data.subscription.unsubscribe()
-  }, [entrar, salir, entrarConLoGuardado])
+  }, [entrar, salir, entrarConLoGuardado, setRecuperando])
 
   const iniciarSesion = useCallback(async (correo, contrasena, recordar) => {
     setRecordarSesion(recordar)
@@ -201,6 +209,8 @@ export default function AuthProvider({ children }) {
     }
     // Este equipo deja de recibir los avisos push de quien sale (puede ser una computadora compartida)
     await olvidarEsteEquipo()
+    // El siguiente que entre aquí decide si quiere avisos
+    try { localStorage.removeItem('notificaciones:activas') } catch { /* sin almacenamiento */ }
     cerrada.current = true
     const { error } = await conLimite(supabase.auth.signOut())
     // Sin internet no se puede avisar al servidor: se cierra al menos en este dispositivo.
@@ -218,7 +228,7 @@ export default function AuthProvider({ children }) {
     const { error } = await supabase.auth.updateUser({ password: nueva })
     if (error) throw new Error(mensajeAuth(error))
     setRecuperando(false)
-  }, [])
+  }, [setRecuperando])
 
   const entrarDemo = useCallback(async () => {
     const { PERFIL_DEMO } = await demo()

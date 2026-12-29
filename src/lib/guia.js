@@ -63,9 +63,8 @@ export const PASOS = [
     titulo: 'Crea la cuenta de cada camión',
     porque: 'Es la cuenta con la que el teléfono del camión se conecta. Una por ruta.',
     como: [
-      'En la caja del almacén da de alta un usuario para el camión (por ejemplo «ruta-norte») con la sucursal de esa ruta.',
-      'Aquí en Usuarios, busca a ese usuario y toca el botón de la cadena.',
-      'Escribe un correo (por ejemplo ruta-norte@cremerias.local) y una contraseña. Con esos entra el teléfono del camión.',
+      'En la caja del almacén abre «Rutas y camiones», pestaña «Rutas», y toca el celular en el renglón de esa ruta.',
+      'Ponle un correo (por ejemplo ruta-norte@cremerias.local) y una contraseña. Con esos entra el teléfono del camión.',
     ],
     ir: { path: '/usuarios', texto: 'Ir a Usuarios' },
   },
@@ -166,7 +165,7 @@ export const TUTORIALES = [
     pasos: [
       'En la caja del almacén surte la sucursal como siempre (Nuevo surtido). Al terminar sale el QR del pedido.',
       'El chofer, al empezar el día, escanea ese QR con su teléfono: el pedido queda a su nombre.',
-      'Rutas → Pedidos: ves qué pedidos esperan en el almacén, cuáles van en camino y en qué camión.',
+      'Rutas → Entregas: ves qué pedidos esperan en el almacén, cuáles van en camino y en qué camión.',
       'En la sucursal escanean los códigos de barras que enseña el teléfono del chofer (Recibir surtido → Verificar con escáner).',
       'Cuando la sucursal confirma, el pedido pasa a «Recibido». Si faltó o llegó dañado algo, sale «Con diferencias».',
     ],
@@ -219,7 +218,7 @@ export const TUTORIALES = [
     titulo: 'Se perdió o robaron el teléfono de un camión',
     pasos: [
       'Rutas → pestaña Rutas, en el teléfono toca «Dar de baja». Desde ese momento ya no puede subir nada.',
-      'Pide a quien les da soporte que cambie la contraseña de la cuenta del camión.',
+      'Cambia la contraseña de ese camión en la caja del almacén: «Rutas y camiones», pestaña «Rutas», el celular de su renglón.',
       'En el teléfono nuevo instala la app y entra con la cuenta: queda registrado con otra terminal.',
     ],
   },
@@ -334,7 +333,7 @@ export const AYUDA = {
   },
   '/cajas': {
     puntos: [
-      '«Computadoras de caja» dice cuál está en línea, cuál está desconectada y cuál tiene ventas por subir. Se actualiza cada minuto.',
+      '«Computadoras de caja» dice cuál está en línea, cuál lleva más de una hora sin avisar («Desconectada») y cuál tiene ventas por subir. Se actualiza cada minuto.',
       'Si una caja lleva 3 días sin poder guardar su respaldo, lo dice en rojo ahí mismo, con qué hacer. Se quita solo.',
       'Cada turno muestra el fondo, las entradas, los retiros y el efectivo esperado contra el contado.',
       '«Con faltante» o «Con sobrante» es la diferencia al hacer el corte. Ábrelo para ver el detalle.',
@@ -380,7 +379,7 @@ export const AYUDA = {
       'Rutas y Vehículos: da de alta camiones y rutas; aquí también das de baja un teléfono perdido.',
       'Chequeo: los puntos que el chofer revisa antes de salir y si una falla crítica impide salir.',
       'Gasolina: cuánto se gastó en el mes y cuántos kilómetros da cada camión por litro. Se anota en la caja del almacén.',
-      'Pedidos: los pedidos a sucursales, si esperan en el almacén, en qué camión van y si ya los recibieron.',
+      'Entregas: los pedidos a sucursales, si esperan en el almacén, en qué camión van y si ya los recibieron.',
       'Para encontrar una venta de ruta, escanea en Jornadas el código del folio que enseña el teléfono del chofer.',
       'Una venta de ruta mal hecha se cancela aquí (en la jornada): el chofer no puede cancelar.',
       '«Envíos con error» aparece solo si algo del teléfono no se pudo registrar: dice qué falta.',

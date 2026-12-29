@@ -33,9 +33,9 @@ export default function ReporteCredito({ filtro, nombreSucursal, nombreCorto }) 
       <AvisoError error={q.error} onReintentar={q.recargar} className="mb-6" />
       <Kpis items={[
         { icon: HandCoins, label: 'Saldo total',           value: pesos(total),                                      nota: 'lo que se debe al almacén', mal: total > 0 },
-        { icon: Store, label: 'Sucursales con adeudo', value: conAdeudo.length,                                  nota: `de ${saldos.length} con crédito`, mal: conAdeudo.length > 0 },
-        { icon: AlertTriangle, label: 'Mayor adeudo',          value: conAdeudo[0] ? pesos(conAdeudo[0].saldo_centavos) : '—', nota: conAdeudo[0] ? nombreCorto(conAdeudo[0].sucursal_id) : 'sin adeudos' },
-        { icon: CheckCircle2, label: 'Al corriente',          value: saldos.length - conAdeudo.length,                  nota: 'sin saldo pendiente' },
+        { icon: Store, label: 'Sucursales que deben', value: conAdeudo.length,                                  nota: `de ${saldos.length} con crédito`, mal: conAdeudo.length > 0 },
+        { icon: AlertTriangle, label: 'La que más debe',       value: conAdeudo[0] ? pesos(conAdeudo[0].saldo_centavos) : '—', nota: conAdeudo[0] ? nombreCorto(conAdeudo[0].sucursal_id) : 'nadie debe' },
+        { icon: CheckCircle2, label: 'No debe nada',          value: saldos.length - conAdeudo.length,                  nota: 'sin saldo pendiente' },
       ]} />
       <ChartCard title="Saldo de crédito por sucursal" subtitle={`Cargos menos abonos de los surtidos a crédito${saldos.length > EN_GRAFICA ? `. Las ${EN_GRAFICA} que más deben; todas están abajo` : ''}`}>
         {saldos.length === 0 ? <SinDatos>Sin movimientos de crédito</SinDatos> : (
@@ -62,7 +62,7 @@ export default function ReporteCredito({ filtro, nombreSucursal, nombreCorto }) 
                 <td className="font-semibold" style={{ color: '#20242A' }}>{nombreSucursal(s.sucursal_id)}</td>
                 <td className="font-bold" style={{ color: s.saldo_centavos > 0 ? '#8A5100' : '#59636F' }}>{pesos(Math.abs(s.saldo_centavos))}</td>
                 <td>
-                  <Estado label={s.saldo_centavos > 0 ? 'Con adeudo' : s.saldo_centavos < 0 ? 'A su favor' : 'Al corriente'} color="amber" normal={s.saldo_centavos <= 0} />
+                  <Estado label={s.saldo_centavos > 0 ? 'Debe' : s.saldo_centavos < 0 ? 'A su favor' : 'No debe nada'} color="amber" normal={s.saldo_centavos <= 0} />
                 </td>
               </tr>
             ))}

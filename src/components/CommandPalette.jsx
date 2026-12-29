@@ -1,14 +1,22 @@
 ﻿import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search, ShoppingCart, Scissors, PackageSearch, BarChart3, UserRound, X, ArrowRight, LifeBuoy } from 'lucide-react'
+import { Search, ShoppingCart, PackageSearch, BarChart3, UserRound, X, ArrowRight, LifeBuoy } from 'lucide-react'
 import { PAGINAS } from '../lib/navegacion'
 import { TUTORIALES, PASOS } from '../lib/guia'
+import { alAtras, enVentana } from '../lib/atras'
 import { sinAcentos, contiene } from '../utils/fmt'
 
 // La web es de consulta: los accesos rápidos abren vistas, no registran nada.
+// Palabras con las que la gente busca cada pantalla
+const TAMBIEN = {
+  '/compras': 'proveedores facturas costos', '/inventario': 'existencias precios precio productos caducidad pedidos', '/rutas': 'camiones entregas gasolina',
+  '/distribuidores': 'distribuidores PIN', '/ventas': 'tickets canceladas devoluciones', '/cajas': 'corte faltante sobrante computadoras',
+  '/gastos': 'nómina sueldos renta luz', '/reportes': 'mermas pérdidas métodos de pago quién gana crédito deuda excel', '/sucursales': 'tiendas metas deuda',
+  '/usuarios': 'empleados personal contraseña horario acceso', '/configuracion': 'contraseña bitácora',
+}
+
 const ACCESOS = [
   { label: 'Ventas de hoy',          path: '/ventas',        Icon: ShoppingCart },
-  { label: 'Cortes de caja',         path: '/cajas',         Icon: Scissors },
   { label: 'Productos bajo mínimo',  path: '/inventario',    Icon: PackageSearch },
   { label: 'Reporte de ventas',      path: '/reportes',      Icon: BarChart3 },
   { label: 'Mi cuenta y contraseña', path: '/configuracion', Icon: UserRound },
@@ -22,7 +30,7 @@ export default function CommandPalette({ open, onClose }) {
   const navigate  = useNavigate()
 
   const todos = useMemo(() => [
-    ...PAGINAS.map(p => ({ label: p.label, path: p.path, Icon: p.icon, group: 'Navegar' })),
+    ...PAGINAS.map(p => ({ label: p.label, path: p.path, Icon: p.icon, group: 'Navegar', extra: TAMBIEN[p.path] })),
     ...ACCESOS.map(a => ({ ...a, group: 'Accesos rápidos' })),
     // Ayuda: buscar «teléfono perdido» o «PIN» lleva directo al tutorial de la Guía
     ...TUTORIALES.map(t => ({ label: t.titulo, path: `/guia#${t.id}`, Icon: LifeBuoy, group: 'Ayuda', extra: t.pasos.join(' ') })),
@@ -54,13 +62,13 @@ export default function CommandPalette({ open, onClose }) {
   // En el orden en que se ven (agrupados): así las flechas y Enter siguen lo que hay en pantalla.
   const enPantalla = useMemo(() => Object.values(grouped).flat(), [grouped])
 
-  /* flat index map: label → absolute index, built once per results change */
-  const flatMap = useMemo(() => {
-    const map = {}
-    let i = 0
-    for (const item of enPantalla) { map[item.label] = i++ }
-    return map
-  }, [enPantalla])
+  // Por renglón y no por nombre: dos con el mismo nombre compartían lugar y no se marcaba ninguno
+  const flatMap = useMemo(() => new Map(enPantalla.map((item, i) => [item, i])), [enPantalla])
+
+  // «Atrás» del teléfono cierra el buscador, no se sale de la pantalla
+  const cerrar = useRef(onClose)
+  useEffect(() => { cerrar.current = onClose })
+  useEffect(() => (open ? alAtras(() => cerrar.current()) : undefined), [open])
 
   useEffect(() => {
     if (open) {
@@ -74,7 +82,7 @@ export default function CommandPalette({ open, onClose }) {
   useEffect(() => { setActiveIdx(0) }, [query])
 
   const handleSelect = useCallback((item) => {
-    navigate(item.path)
+    navigate(item.path, { replace: enVentana() })
     onClose()
   }, [navigate, onClose])
 
@@ -116,7 +124,7 @@ export default function CommandPalette({ open, onClose }) {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Paleta de comandos"
+        aria-label="Buscador"
         className="w-full max-w-lg rounded-2xl overflow-hidden animate-scale-in"
         style={{
           background: '#fff',
@@ -144,7 +152,7 @@ export default function CommandPalette({ open, onClose }) {
           />
           <button
             onClick={onClose}
-            aria-label="Cerrar paleta de comandos"
+            aria-label="Cerrar el buscador"
             className="flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
             style={{ background: '#F6F2EE', color: '#59636F' }}
             onMouseEnter={e => { e.currentTarget.style.background = '#E6DED6' }}
@@ -172,11 +180,11 @@ export default function CommandPalette({ open, onClose }) {
                   </p>
                 </div>
                 {items.map(item => {
-                  const idx = flatMap[item.label]
+                  const idx = flatMap.get(item)
                   const isActive = idx === activeIdx
                   return (
                     <button
-                      key={item.label}
+                      key={`${item.path} ${item.label}`}
                       id={`cp-item-${idx}`}
                       role="option"
                       aria-selected={isActive}

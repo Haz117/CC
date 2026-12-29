@@ -31,7 +31,7 @@ import { useSucursales } from '../hooks/useSucursales'
 import { listarVentas, listarDevoluciones, obtenerTicket } from '../api/ventas'
 import {
   resumenVentas, devueltoPorVenta, ventasPorDia, ventasPorHora, pagosPorMetodo, metodoDeVenta,
-  etiquetaEstado, colorEstado, etiquetaMetodo, colorMetodo, esCancelada, esCompletada,
+  etiquetaEstado, colorEstado, etiquetaMetodo, colorMetodo, esCancelada, esCompletada, hojaValida, soloLoCargado, notaIncompleto,
 } from '../lib/calculos'
 import { pesos, pesosEje, plural, cantidad, fecha, hora, fechaHora, diaCorto, rangoCorto, fmtDec, sinAcentos, contiene } from '../utils/fmt'
 import Grafica from '../components/Grafica'
@@ -152,7 +152,7 @@ export default function Ventas() {
   const periodo = usePeriodo('hoy', 'ventas')
   const { dateFrom, dateTo, desde, hasta } = periodo
   const [sucursalId, setSucursalId] = useEstadoSesion('ventas:sucursal', '')
-  const [page, setPage] = useState(1)
+  const [hoja, setPage] = useState(1)
   const [ticket, setTicket] = useState(null)
   const [expandedId, setExpandedId] = useState(null)
   const { sortKey, sortDir, handleSort } = useSort('fecha', 'desc')
@@ -167,7 +167,8 @@ export default function Ventas() {
     { enVivo: ['ventas'] },
   )
 
-  const devoluciones = datos?.devoluciones
+  // Si no cupieron todas, no se restan devoluciones de ventas que no están ni se pintan días a medias
+  const { primerDia, devoluciones } = useMemo(() => soloLoCargado(datos, datos?.devoluciones, dateFrom), [datos, dateFrom])
   const ventas = useMemo(() => {
     const devuelto = devueltoPorVenta(devoluciones)
     return (datos?.filas ?? []).map(v => ({
@@ -179,7 +180,11 @@ export default function Ventas() {
     }))
   }, [datos, devoluciones, nombreCorto])
 
-  const estados = useMemo(() => ['Todas', ...new Set(ventas.map(v => v.estado))], [ventas])
+  // La opción elegida se queda aunque el periodo no tenga ninguna: antes «Canceladas» se quitaba sola
+  const estados = useMemo(
+    () => [...new Set(['Todas', ...ventas.map(v => v.estado), filterEstado])],
+    [ventas, filterEstado],
+  )
 
   const filtered = useMemo(() => {
     const q = sinAcentos(debouncedSearch.trim())
@@ -195,6 +200,7 @@ export default function Ventas() {
     return [...filtered].sort((a, b) => mult * comparar(a, b))
   }, [filtered, sortKey, sortDir])
 
+  const page = hojaValida(hoja, sorted.length, PER_PAGE)
   const paginated = useMemo(() => sorted.slice((page - 1) * PER_PAGE, page * PER_PAGE), [sorted, page])
 
   // Los totales salen de todas las ventas del periodo; las canceladas no suman.
@@ -212,13 +218,12 @@ export default function Ventas() {
   }, [ventas])
   const unSoloDia = dateFrom === dateTo
   const tendencia = useMemo(
-    () => unSoloDia ? ventasPorHora(ventas, devoluciones) : ventasPorDia(ventas, dateFrom, dateTo, devoluciones),
-    [ventas, devoluciones, unSoloDia, dateFrom, dateTo],
+    () => unSoloDia ? ventasPorHora(ventas, devoluciones) : ventasPorDia(ventas, primerDia, dateTo, devoluciones),
+    [ventas, devoluciones, unSoloDia, primerDia, dateTo],
   )
   const cobrado = metodos.reduce((s, m) => s + m.centavos, 0)
 
   useEffect(() => { setPage(1); setExpandedId(null) }, [debouncedSearch, filterEstado, sortKey, sortDir, desde, hasta, sucursalId])
-  useEffect(() => { if (!estados.includes(filterEstado)) setFilterEstado('Todas') }, [estados, filterEstado])
   useEscapeKey(() => { setTicket(null); setExpandedId(null) })
 
   const exportar = () => descargarExcel(sorted.map(v => ({
@@ -230,7 +235,7 @@ export default function Ventas() {
     total: (v.total_centavos / 100).toFixed(2),
     devuelto: (v.devuelto / 100).toFixed(2),
     estado: etiquetaEstado(v.estado),
-  })), `ventas_${dateFrom}_${dateTo}`, 'Ventas', rangoCorto(dateFrom, dateTo))
+  })), `ventas_${dateFrom}_${dateTo}`, 'Ventas', rangoCorto(dateFrom, dateTo) + notaIncompleto(datos))
 
   // Mientras llega la primera respuesta, o si falló, no hay cifras que mostrar: un cero se leería como dato real.
   const sinDatos = datos === undefined
@@ -335,7 +340,7 @@ export default function Ventas() {
               />
             </div>
             {/* Con un solo estado en el periodo (todas completadas) el filtro no separa nada */}
-            {estados.length > 2 && (
+            {(estados.length > 2 || filterEstado !== 'Todas') && (
               <Segmentado
                 opciones={estados.map(s => ({ valor: s, texto: s === 'Todas' ? s : etiquetaEstado(s) }))}
                 value={filterEstado}

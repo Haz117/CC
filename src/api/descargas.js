@@ -18,7 +18,7 @@ export async function obtenerAppChoferes() {
     return { version: '1.4.0', archivo: 'cremeria-ruta-1.4.0.apk', notas: 'Chequeo del vehículo al salir y PIN por persona.',
       publicada_en: new Date(Date.now() - 3 * 86400000).toISOString(), tamano_bytes: 28_400_000, url: '#' }
   }
-  if (!supabase) throw new ErrorDatos('Falta la conexión con Supabase.', 'CONFIG')
+  if (!supabase) throw new ErrorDatos('Esta página no está conectada a la nube.', 'CONFIG')
   // Sin caché: si se acaba de publicar una versión, que se vea ya
   const respuesta = await fetch(`${urlPublica(`${CARPETA}/ultima.json`)}?t=${Date.now()}`, { cache: 'no-store' })
     .catch(() => { throw new ErrorDatos('No se pudo conectar. Revisa tu conexión a internet.', 'RED') })
@@ -47,7 +47,7 @@ export async function publicarAppChoferes({ archivo, version, notas }) {
 function errorStorage(error) {
   const texto = error?.message ?? ''
   if (/row-level security|unauthorized|403/i.test(texto)) return new ErrorDatos('Solo el administrador puede publicar la app.', '42501')
-  if (/exceeded|too large|413/i.test(texto)) return new ErrorDatos('El archivo es demasiado grande para Storage (máximo 100 MB).', '413')
-  if (/bucket not found/i.test(texto)) return new ErrorDatos('Falta aplicar la migración de venta en ruta (crea el espacio "apps").', 'SIN_TABLAS')
+  if (/exceeded|too large|413/i.test(texto)) return new ErrorDatos('El archivo es demasiado grande (máximo 100 MB).', '413')
+  if (/bucket not found/i.test(texto)) return new ErrorDatos('No se pudo publicar: a la nube le falta el espacio para la app. Avisa a quien les da soporte.', 'SIN_TABLAS')
   return aErrorDatos(error)
 }

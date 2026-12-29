@@ -15,14 +15,31 @@ async function registroSW() {
   return registro
 }
 
+// La suscripción que este equipo ya registró: si la nube ya no la tiene, es que alguien lo quitó desde el panel.
+const REGISTRADA = 'push:registrada'
+export class EquipoQuitado extends Error {}
+
+async function loQuitaron(sub) {
+  if (!sub || localStorage.getItem(REGISTRADA) !== sub.endpoint) return false
+  const equipos = await filas(supabase.rpc('push_equipos', { p_endpoint: sub.endpoint }))
+  return !equipos.some(e => e.es_este)
+}
+
 // Suscribe este equipo (o renueva la suscripción) y lo registra en la base.
-export async function suscribirEsteEquipo() {
+// `alAbrir`: se renueva solo al abrir el panel. Si lo quitaron no se vuelve a apuntar: hay que activarlo a mano.
+export async function suscribirEsteEquipo({ alAbrir = false } = {}) {
   const registro = await registroSW()
   let sub = await registro.pushManager.getSubscription()
+  if (alAbrir && await loQuitaron(sub)) {
+    localStorage.removeItem(REGISTRADA)
+    await sub.unsubscribe()
+    throw new EquipoQuitado('Quitaron este equipo de los avisos')
+  }
   if (sub && !mismaLlave(sub.options?.applicationServerKey)) { await sub.unsubscribe(); sub = null }
   if (!sub) sub = await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: llaveABytes(LLAVE_PUBLICA_PUSH) })
   const { error } = await supabase.rpc('push_suscribir', datosSuscripcion(sub.toJSON(), navigator.userAgent))
   if (error) throw error
+  localStorage.setItem(REGISTRADA, sub.endpoint)
 }
 
 // Deja de mandar avisos a este equipo (en la base y en el navegador). No falla si ya no estaba.
@@ -37,6 +54,7 @@ async function olvidar() {
     const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription()
     if (!sub) return
     await supabase.rpc('push_desuscribir', { p_endpoint: sub.endpoint })
+    localStorage.removeItem(REGISTRADA)
     await sub.unsubscribe()
   } catch { /* sin conexión: el servidor la da de baja sola cuando el navegador la rechace */ }
 }

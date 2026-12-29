@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { HelpCircle, ChevronRight, ChevronLeft, BookOpen, Footprints } from 'lucide-react'
 import Modal from './Modal'
+import { enVentana } from '../lib/atras'
 import TutorialAnimado from './TutorialAnimado'
 import { AYUDA, TUTORIALES } from '../lib/guia'
 import { RECORRIDOS, pedirRecorrido } from '../lib/recorridos'
@@ -73,7 +74,7 @@ export default function AyudaPantalla() {
                   </div>
                 )}
                 <div className="flex justify-end pt-1">
-                  <button type="button" className="btn-secondary" onClick={() => { cerrar(); navigate('/guia') }}>
+                  <button type="button" className="btn-secondary" onClick={() => { cerrar(); navigate('/guia', { replace: enVentana() }) }}>
                     <BookOpen className="w-4 h-4" aria-hidden="true" /> Abrir la guía completa
                   </button>
                 </div>

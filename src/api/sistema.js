@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase'
 import { esDemo, demo, filas, aErrorDatos, siExiste } from './fuente'
 import { listarOrdenesPendientes } from './inventario'
+import { listarBloqueos } from './organizacion'
 import { alertasRuta, esperaPermiso } from '../lib/calculos'
 
 // Clave y valor globales (ej. alerta.dias_sin_venta = 30).
@@ -28,11 +29,19 @@ const contar = (consulta) => siExiste((async () => {
   return count ?? 0
 })())
 
+// Cortes de días anteriores que apenas llegaron hoy (la caja cerró sin internet) y no cuadraron: sin esto nadie se entera.
+export async function contarCortesTarde({ hoy }) {
+  if (esDemo()) return 0
+  const desde = new Date(new Date(hoy).getTime() - 30 * 86400_000).toISOString()
+  return contar(supabase.from('turnos_caja').select('id', { count: 'exact', head: true }).eq('estado', 'CERRADO')
+    .neq('diferencia_centavos', 0).lt('cerrado_en', hoy).gte('cerrado_en', desde).gte('sincronizado_en', hoy))
+}
+
 // Avisos del encabezado y del menú: conteos baratos sobre tablas que cambian en vivo.
 export async function contarAvisos({ hoy }) {
   if (esDemo()) return (await demo()).contarAvisos({ hoy })
   const cabeza = { count: 'exact', head: true }
-  const [ordenesPendientes, canceladasHoy, cortesConDiferencia, cajasAbiertas, enviosConError, chequeosCriticos] = await Promise.all([
+  const [ordenesPendientes, canceladasHoy, cortesConDiferencia, cajasAbiertas, enviosConError, chequeosCriticos, cortesTarde, fueraDeHorario] = await Promise.all([
     // La misma lista que Inventario: aquí un conteo directo sumaba pedidos que la caja ya quitó
     listarOrdenesPendientes().then(lista => lista.length),
     contar(supabase.from('ventas').select('id', cabeza).eq('estado', 'CANCELADA').gte('fecha', hoy)),
@@ -42,6 +51,8 @@ export async function contarAvisos({ hoy }) {
     // Rutas (si la base aún no tiene sus tablas, contar() regresa null y no hay aviso)
     contar(supabase.from('ruta_envios').select('id', cabeza).eq('estado', 'ERROR')),
     contar(supabase.from('chequeos').select('id', cabeza).eq('resultado', 'FALLA_CRITICA').gte('fecha', hoy)),
+    contarCortesTarde({ hoy }),
+    siExiste(listarBloqueos()).then(lista => lista?.length ?? 0),
   ])
   // Choferes que esperan permiso para salir (si la nube aún no tiene la revisión, ninguno)
   const pedidos = await siExiste(filas(supabase.rpc('ruta_pedidos_panel', { p_dias: 7 })))
@@ -50,5 +61,5 @@ export async function contarAvisos({ hoy }) {
   const abiertas = await siExiste(filas(supabase.from('v_ruta_jornadas')
     .select('estado, salida, ultima_ubicacion_en').eq('estado', 'EN_RUTA')))
   const { sinSenal, sinCerrar } = alertasRuta(abiertas ?? [])
-  return { ordenesPendientes, canceladasHoy, cortesConDiferencia, cajasAbiertas, enviosConError, chequeosCriticos, sinSenal, sinCerrar, porContestar }
+  return { ordenesPendientes, canceladasHoy, cortesConDiferencia, cajasAbiertas, enviosConError, chequeosCriticos, sinSenal, sinCerrar, porContestar, cortesTarde, fueraDeHorario }
 }

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { alAtras } from '../lib/atras'
 
 const MOVIL = '(max-width: 640px)'
 const SEPARACION = 6
@@ -13,6 +14,9 @@ export default function Desplegable({ ancla, onCerrar, titulo, igualarAncho = fa
   const [movil] = useState(() => window.matchMedia(MOVIL).matches)
   const cerrar = useRef(onCerrar)
   useLayoutEffect(() => { cerrar.current = onCerrar })
+
+  // «Atrás» del teléfono cierra la lista, no se sale de la pantalla
+  useEffect(() => (movil ? alAtras(() => cerrar.current()) : undefined), [movil])
 
   // Escritorio: se coloca pegado al botón y lo sigue al desplazar o al cambiar de tamaño
   useLayoutEffect(() => {

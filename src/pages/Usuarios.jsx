@@ -23,11 +23,12 @@ import { useAuth } from '../auth/contexto'
 import toast from '../utils/toast'
 import { useEscapeKey } from '../hooks/useEscapeKey'
 import { useDebounce } from '../hooks/useDebounce'
+import { hojaValida } from '../lib/calculos'
 import { usePersistedState } from '../hooks/usePersistedState'
 import { useConsulta } from '../hooks/useConsulta'
 import { useSucursales } from '../hooks/useSucursales'
 import { ROLES, etiquetaRol } from '../lib/navegacion'
-import { listarUsuarios, crearPersona, crearCuenta, cambiarPuesto, listarBloqueos, darAcceso, noDejarEntrar } from '../api/organizacion'
+import { listarUsuarios, crearPersona, crearCuenta, cambiarPuesto, listarBloqueos, darAcceso, noDejarEntrar, CambioDeOtro } from '../api/organizacion'
 import { iniciales, plural, sinAcentos, contiene, fechaHora } from '../utils/fmt'
 import { esCorreo, problemaDeContrasena } from '../utils/validar'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
@@ -59,7 +60,8 @@ function DarAcceso({ usuario, esRuta, onClose, onListo }) {
     const limpio = correo.trim().toLowerCase()
     const e = {}
     if (!esCorreo(limpio)) e.correo = 'Escribe un correo válido.'
-    if (contrasena.length < 8) e.contrasena = 'Al menos 8 caracteres.'
+    const problema = problemaDeContrasena(contrasena, limpio.split('@')[0], 8)
+    if (problema) e.contrasena = problema
     setErrores(e)
     if (Object.keys(e).length) return
     setGuardando(true)
@@ -150,7 +152,7 @@ const unicaTienda = (sucursales) => {
 }
 
 /* ── Alta de una persona (las mismas reglas que la caja de escritorio) ── */
-function NuevoUsuario({ sucursales, usuarios, sucursalInicial, onClose, onCreado }) {
+function NuevoUsuario({ sucursales, usuarios, sucursalInicial, onClose, onCreado, onFallo }) {
   const inicial = sucursales.some(s => String(s.id) === sucursalInicial && !s.es_almacen && s.activo !== false) ? sucursalInicial : unicaTienda(sucursales)
   const [form, setForm] = useState({ nombre: '', usuario: '', contrasena: '', rol: 'CAJERO', sucursalId: inicial })
   const [sugerido,  setSugerido]  = useState(true)
@@ -174,10 +176,11 @@ function NuevoUsuario({ sucursales, usuarios, sucursalInicial, onClose, onCreado
     setGuardando(true)
     try {
       const nombre = form.nombre.trim()
-      const creado = await crearPersona({ ...form, nombre, usuario: form.usuario.trim(), sucursalId: esAdmin ? null : form.sucursalId })
+      const creado = await crearPersona({ ...form, nombre, usuario: form.usuario.trim(), contrasena: form.contrasena.trim(), sucursalId: esAdmin ? null : form.sucursalId })
       toast.success('Usuario creado', `${nombre} ya puede entrar a las cajas${esAdmin ? '' : ` de ${lugar?.nombre}`} con «${form.usuario.trim()}»`)
       onCreado({ id: creado.id, nombre, rol: form.rol, esRuta: !esAdmin && lugar?.tipo === 'RUTA' })
     } catch (err) {
+      onFallo()   // la lista de atrás enseña cómo quedó de verdad
       setErrores({ general: err.message })
       setGuardando(false)
     }
@@ -218,7 +221,7 @@ function NuevoUsuario({ sucursales, usuarios, sucursalInicial, onClose, onCreado
 }
 
 /* ── Corregir el puesto o la sucursal de alguien que ya existe ── */
-function CambiarLugar({ usuario, sucursales, soyYo, onClose, onListo }) {
+function CambiarLugar({ usuario, sucursales, soyYo, onClose, onListo, onCambioDeOtro }) {
   const [rol, setRol] = useState(usuario.rol)
   const suya = sucursales.find(s => s.id === usuario.sucursal_id)
   const enAlmacen = Boolean(suya?.es_almacen) && usuario.rol !== 'ADMINISTRADOR'
@@ -236,10 +239,16 @@ function CambiarLugar({ usuario, sucursales, soyYo, onClose, onListo }) {
     if (rol === usuario.rol && destino.id === usuario.sucursal_id) { onClose(); return }
     setGuardando(true)
     try {
-      await cambiarPuesto(usuario.id, { rol, sucursalId: destino.id, cambiaSucursal: destino.id !== usuario.sucursal_id })
+      await cambiarPuesto(usuario.id, { rol, sucursalId: destino.id, antes: { rol: usuario.rol, sucursalId: usuario.sucursal_id } })
       toast.success('Cambio guardado', `${usuario.nombre}: ${etiquetaRol(rol).toLowerCase()} en ${destino.nombre}`)
       onListo()
     } catch (err) {
+      if (err instanceof CambioDeOtro) {
+        const donde = sucursales.find(s => s.id === err.ahora.sucursal_id)?.nombre
+        toast.warning('No se guardó tu cambio', `Alguien más acaba de cambiar a ${usuario.nombre}: ahora es ${etiquetaRol(err.ahora.rol).toLowerCase()}${donde ? ` en ${donde}` : ''}. Revísalo y vuelve a intentar.`)
+        onCambioDeOtro()
+        return
+      }
       setErrores({ general: err.message })
       setGuardando(false)
     }
@@ -251,13 +260,16 @@ function CambiarLugar({ usuario, sucursales, soyYo, onClose, onListo }) {
         {errores.general && <p className="text-sm" role="alert" style={{ color: '#B42318' }}>{errores.general}</p>}
         <PuestoYLugar sucursales={sucursales} rol={rol} sucursalId={sucursalId} conAlmacen={enAlmacen}
           onRol={v => { setRol(v); setErrores({}) }} onSucursal={v => { setSucursalId(v); setErrores({}) }} error={errores.sucursalId} />
+        {rol === 'ADMINISTRADOR' && usuario.rol !== 'ADMINISTRADOR' && (
+          <p className="text-xs" style={{ color: '#8A5100' }}>Un administrador abre todo: si su contraseña de la caja tiene menos de 8 letras o números, cámbiala en la caja del almacén, en «Usuarios».</p>
+        )}
       </div>
       <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando} confirmLabel={guardando ? 'Guardando…' : 'Guardar'} />
     </Modal>
   )
 }
 
-function NoDejarEntrar({ bloqueo, nombre, onClose, onListo }) {
+function NoDejarEntrar({ bloqueo, nombre, resuelto, onClose, onListo }) {
   const [motivo, setMotivo] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
@@ -282,9 +294,9 @@ function NoDejarEntrar({ bloqueo, nombre, onClose, onListo }) {
             placeholder="Ej. Hoy ya hay quien cubra el turno" />
         </label>
         <p className="text-xs" style={{ color: '#59636F' }}>Lo va a leer cuando intente entrar.</p>
-        {error && <p className="text-sm" role="alert" style={{ color: '#B42318' }}>{error}</p>}
+        {(error || (resuelto && !guardando)) && <p className="text-sm" role="alert" style={{ color: '#B42318' }}>{error || 'Alguien más ya decidió sobre este acceso. Cierra esta ventana.'}</p>}
       </div>
-      <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando} confirmLabel={guardando ? 'Guardando…' : 'No dejar entrar'} />
+      <ModalFooter onCancel={onClose} onConfirm={guardar} disabled={guardando || resuelto} confirmLabel={guardando ? 'Guardando…' : 'No dejar entrar'} />
     </Modal>
   )
 }
@@ -296,20 +308,26 @@ function AccesosBloqueados({ usuarios, nombreSucursal }) {
   const [negando, setNegando] = useState(null)
   const lista = bloqueos.datos ?? []
   const vistos = usePorPartes(lista, 5)
-  if (lista.length === 0) return null
   const persona = (id) => usuarios.find(u => u.id === id)
   const dar = async (b) => {
     setDando(b.id)
     try {
       await darAcceso(b)
       toast.success('Acceso dado', `${persona(b.usuario_id)?.nombre_completo ?? 'La persona'} ya puede entrar una vez: que vuelva a intentarlo.`)
-      bloqueos.recargar()
     } catch (e) {
-      toast.error('No se pudo dar el acceso', e.message)
+      toast.error('No se dio el acceso', e.message)
     } finally {
       setDando(null)
+      bloqueos.recargar()   // también si falló: que la lista diga cómo quedó
     }
   }
+  // Fuera de la tarjeta: si otra persona ya lo resolvió, la ventana no desaparece con el motivo a medio escribir
+  const ventana = negando && (
+    <NoDejarEntrar bloqueo={negando} nombre={persona(negando.usuario_id)?.nombre_completo ?? 'La persona'}
+      resuelto={bloqueos.datos !== undefined && !lista.some(b => b.id === negando.id)}
+      onClose={() => { setNegando(null); bloqueos.recargar() }} onListo={() => { setNegando(null); bloqueos.recargar() }} />
+  )
+  if (lista.length === 0) return ventana
   return (
     <div className="card overflow-hidden" style={{ borderColor: '#F2C7A1' }}>
       <div className="section-head">
@@ -345,8 +363,7 @@ function AccesosBloqueados({ usuarios, nombreSucursal }) {
         })}
         {vistos.pieza.faltan > 0 && <li className="px-5 py-1"><VerMas {...vistos.pieza} /></li>}
       </ul>
-      {negando && <NoDejarEntrar bloqueo={negando} nombre={persona(negando.usuario_id)?.nombre_completo ?? 'La persona'}
-        onClose={() => setNegando(null)} onListo={() => { setNegando(null); bloqueos.recargar() }} />}
+      {ventana}
     </div>
   )
 }
@@ -359,7 +376,7 @@ export default function Usuarios() {
   const debouncedSearch = useDebounce(search)
   const [filterRol, setFilterRol]       = useState('Todos')
   const [sucursalId, setSucursalId]     = useEstadoSesion('usuarios:sucursal', '')
-  const [page, setPage]                 = useState(1)
+  const [hoja, setPage]                 = useState(1)
   const [selectedUser, setSelectedUser] = useState(null)
   const [porVincular, setPorVincular]   = useState(null)
   const [creando, setCreando]           = useState(false)
@@ -384,6 +401,7 @@ export default function Usuarios() {
       (!q || contiene(u.nombre, q) || contiene(u.usuario, q))
     )
   }, [data, debouncedSearch, filterRol, sucursalId])
+  const page = hojaValida(hoja, filtered.length, PER_PAGE)
   const paginated = useMemo(() => filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE), [filtered, page])
 
   const stats = useMemo(() => {
@@ -430,8 +448,8 @@ export default function Usuarios() {
       <KpiBar estado={estadoKpi} items={[
         { icon: Users, label: 'Total usuarios', value: data.length,       sub: `en ${plural(new Set(data.map(u => u.sucursal_id)).size, 'sucursal', 'sucursales')}` },
         { icon: UserCheck, label: 'Activos', value: stats.activos,                                 sub: 'pueden operar' },
-        { icon: Link2, label: 'Con acceso web', value: stats.vinculados,                              sub: `de ${stats.activos} activos` },
-        { icon: Unlink, label: 'Sin cuenta web', value: stats.sinVincular,                           sub: 'solo entran en la caja' },
+        { icon: Link2, label: 'Entran a esta página', value: stats.vinculados,                              sub: `de ${stats.activos} activos` },
+        { icon: Unlink, label: 'Solo en la caja', value: stats.sinVincular,                           sub: 'no necesitan cuenta aquí' },
         { icon: UserX, label: 'Inactivos', value: stats.inactivos,   alert: stats.inactivos > 0, sub: 'dados de baja' },
       ]} />
 
@@ -452,10 +470,10 @@ export default function Usuarios() {
         </div>
 
         <div className="card p-5 flex flex-col gap-3.5 lg:col-span-2">
-          <TituloTarjeta icon={Link2} titulo="Acceso a la app web" className="mb-0.5" />
+          <TituloTarjeta icon={Link2} titulo="Cuenta para esta página" className="mb-0.5" />
           {[
-            { label: 'Cuenta vinculada', count: stats.vinculados,  color: '#146C34' },
-            { label: 'Sin cuenta web',   count: stats.sinVincular, color: '#6B7480' },
+            { label: 'Con cuenta', count: stats.vinculados,  color: '#146C34' },
+            { label: 'Sin cuenta',   count: stats.sinVincular, color: '#6B7480' },
           ].map(s => {
             const pct = stats.activos ? Math.round(s.count / stats.activos * 100) : 0
             return <FilaDesglose key={s.label} etiqueta={s.label} cuenta={plural(s.count, 'usuario')} derecha={`${pct}%`} pct={pct} color={s.color} />
@@ -463,7 +481,7 @@ export default function Usuarios() {
           {/* Quién tiene cuenta para entrar a la web: lo que un administrador revisa de vez en cuando */}
           {stats.conCuenta.length > 0 && (
             <div className="mt-1 pt-3" style={{ borderTop: '1px solid #E6DED6' }}>
-              <p className="text-xs font-semibold mb-1.5" style={{ color: '#59636F' }}>Con cuenta vinculada</p>
+              <p className="text-xs font-semibold mb-1.5" style={{ color: '#59636F' }}>Quiénes tienen cuenta</p>
               <ul className="lista-cajeros">
                 {stats.conCuenta.slice(0, 5).map(u => (
                   <li key={u.id} style={{ padding: '6px 0' }}>
@@ -518,12 +536,12 @@ export default function Usuarios() {
                     </span>
                     <span className="flex-1 min-w-0">
                       <span className="block text-sm font-semibold truncate" style={{ color: u.activo ? '#20242A' : '#B42318' }}>{u.nombre}</span>
-                      <span className="block text-xs truncate" style={{ color: '#59636F' }}>{u.sucursal} · {u.usuario ?? (u.vinculado ? 'Cuenta vinculada' : 'Sin cuenta web')}</span>
+                      <span className="block text-xs truncate" style={{ color: '#59636F' }}>{u.sucursal} · {u.usuario ?? 'Sin usuario'}</span>
                     </span>
                     <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#CFC5BB' }} />
                   </span>
                   <span className="flex items-center gap-2 flex-wrap mt-2 pl-12">
-                    <span className="text-xs" style={{ color: '#59636F' }}>{etiquetaRol(u.rol)} · {u.vinculado ? 'con cuenta web' : 'sin cuenta web'}</span>
+                    <span className="text-xs" style={{ color: '#59636F' }}>{etiquetaRol(u.rol)} · {u.vinculado ? 'con cuenta para esta página' : 'solo en la caja'}</span>
                     {!u.activo && <Badge label="Inactivo" color="red" />}
                   </span>
                 </button>
@@ -539,7 +557,7 @@ export default function Usuarios() {
                 <th>Usuario</th>
                 <th>Rol</th>
                 <th className="hidden md:table-cell">Sucursal</th>
-                <th>Acceso web</th>
+                <th>Cuenta</th>
                 <th className="hidden lg:table-cell">Estado</th>
                 <th className="text-right">Acciones</th>
               </tr>
@@ -555,8 +573,8 @@ export default function Usuarios() {
                           {u.activo ? iniciales(u.nombre) : <UserX className="w-3.5 h-3.5" />}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold truncate" style={{ color: u.activo ? '#20242A' : '#B42318' }}>{u.nombre}</p>
-                          <p className="text-xs truncate" style={{ color: '#59636F' }}>{u.usuario ?? (u.vinculado ? 'Cuenta vinculada' : 'Sin cuenta web')}</p>
+                          <p className="text-sm font-semibold wrap-break-word" style={{ color: u.activo ? '#20242A' : '#B42318' }}>{u.nombre}</p>
+                          <p className="text-xs truncate" style={{ color: '#59636F' }}>{u.usuario ?? 'Sin usuario'}</p>
                         </div>
                       </div>
                     </td>
@@ -564,8 +582,8 @@ export default function Usuarios() {
                     <td className="hidden md:table-cell"><span className="text-sm" style={{ color: '#59636F' }}>{u.sucursal}</span></td>
                     <td>
                       {u.vinculado
-                        ? <span className="inline-flex items-center gap-1.5 text-sm" style={{ color: '#20242A' }}><Link2 className="w-3.5 h-3.5" style={{ color: '#146C34' }} aria-hidden="true" />Vinculada</span>
-                        : <span className="text-sm" style={{ color: '#59636F' }}>Sin cuenta web</span>}
+                        ? <span className="inline-flex items-center gap-1.5 text-sm whitespace-nowrap" style={{ color: '#20242A' }}><Link2 className="w-3.5 h-3.5 shrink-0" style={{ color: '#146C34' }} aria-hidden="true" />Con cuenta</span>
+                        : <span className="text-sm whitespace-nowrap" style={{ color: '#59636F' }}>Sin cuenta</span>}
                     </td>
                     <td className="hidden lg:table-cell"><Estado label={u.activo ? 'Activo' : 'Inactivo'} color="red" normal={u.activo} /></td>
                     <td>
@@ -573,7 +591,7 @@ export default function Usuarios() {
                         <button className="action-btn" title="Ver" aria-label={`Ver a ${u.nombre}`} onClick={() => setSelectedUser(u)}><Eye className="w-4 h-4" /></button>
                         {u.activo && <button className="action-btn" title="Cambiar puesto o sucursal" aria-label={`Cambiar puesto o sucursal de ${u.nombre}`} onClick={() => setCambiando(u)}><Pencil className="w-4 h-4" /></button>}
                         {u.activo && !u.vinculado && usaCuenta(u) && (
-                          <button className="action-btn" title="Crear cuenta web" aria-label={`Crear cuenta web de ${u.nombre}`} onClick={() => abrirVincular(u)}>
+                          <button className="action-btn" title="Crear su cuenta" aria-label={`Crear la cuenta de ${u.nombre}`} onClick={() => abrirVincular(u)}>
                             <Link2 className="w-4 h-4" />
                           </button>
                         )}
@@ -633,9 +651,9 @@ export default function Usuarios() {
               <div className="flex items-center gap-3 p-3 rounded-xl" style={{ background: '#F6F2EE' }}>
                 {u.vinculado ? <Mail className="w-4 h-4 flex-shrink-0" style={{ color: '#146C34' }} /> : <Unlink className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} />}
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold" style={{ color: '#59636F' }}>Acceso a la app web</p>
+                  <p className="text-xs font-semibold" style={{ color: '#59636F' }}>Cuenta para esta página</p>
                   <p className="text-sm font-semibold truncate" style={{ color: '#20242A' }}>
-                    {u.vinculado ? 'Cuenta vinculada' : 'Solo entra en la caja'}
+                    {u.vinculado ? 'Tiene cuenta' : 'Solo entra en la caja'}
                   </p>
                 </div>
               </div>
@@ -647,7 +665,7 @@ export default function Usuarios() {
               </button>}
               {u.activo && !u.vinculado && usaCuenta(u) && (
                 <button className="btn-primary flex-1 flex items-center justify-center gap-2" onClick={() => abrirVincular(u)}>
-                  <Link2 className="w-4 h-4" /> Crear cuenta web
+                  <Link2 className="w-4 h-4" /> Crear su cuenta
                 </button>
               )}
             </div>
@@ -662,11 +680,13 @@ export default function Usuarios() {
           usuarios={data}
           sucursalInicial={sucursalId}
           onCreado={(u) => { setCreando(false); recargar(); if (usaCuenta(u)) setPorVincular(u) }}
+          onFallo={recargar}
         />
       )}
       {cambiando && (
         <CambiarLugar usuario={cambiando} sucursales={sucursales} soyYo={cambiando.id === perfil?.id}
-          onClose={() => setCambiando(null)} onListo={() => { setCambiando(null); recargar() }} />
+          onClose={() => setCambiando(null)} onListo={() => { setCambiando(null); recargar() }}
+          onCambioDeOtro={() => { setCambiando(null); recargar() }} />
       )}
       {porVincular && (
         <DarAcceso

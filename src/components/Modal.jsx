@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { accionEnter } from '../lib/teclado'
 import { alAtras } from '../lib/atras'
@@ -24,6 +24,8 @@ export default function Modal({
 }) {
   const titleId = useId()
   const tarjeta = useRef(null)
+  // Antes de que un campo con autoFocus se quede con el foco: a este botón se regresa al cerrar
+  const [previo] = useState(() => document.activeElement)
   const cerrar = useRef(onClose)
   useEffect(() => { cerrar.current = onClose })
   // «Atrás» del teléfono cierra la ventana en vez de salirse de la pantalla
@@ -63,8 +65,7 @@ export default function Modal({
   // sin salirse; Escape lo cierra y, al cerrar, el foco regresa al botón que lo abrió.
   useEffect(() => {
     const nodo = tarjeta.current
-    const previo = document.activeElement
-    if (!nodo.contains(previo)) nodo.focus()
+    if (!nodo.contains(document.activeElement)) nodo.focus()
     const alTeclear = (e) => {
       // Solo el modal de hasta arriba recibe la tecla (cada uno se monta aparte en <body>).
       if (e.key === 'Escape' && cerrar.current) { e.stopPropagation(); cerrar.current(); return }
@@ -90,7 +91,7 @@ export default function Modal({
       nodo.removeEventListener('keydown', alTeclear)
       if (previo instanceof HTMLElement && document.contains(previo)) previo.focus()
     }
-  }, [])
+  }, [previo])
 
   // Se monta en <body>: así queda centrado en la ventana y encima del menú,
   // sin importar dentro de qué tarjeta o encabezado se haya abierto.

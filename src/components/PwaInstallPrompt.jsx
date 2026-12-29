@@ -1,6 +1,15 @@
 import { useState, useEffect } from 'react'
 import { Smartphone, X } from 'lucide-react'
 
+// El navegador la ofrece una sola vez, a veces en la pantalla de entrar: se guarda para cuando este aviso ya exista
+let oferta = null
+let alOfrecer = null
+if (typeof window !== 'undefined') window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault()
+  oferta = e
+  alOfrecer?.(e)
+})
+
 export default function PwaInstallPrompt() {
   const [prompt, setPrompt] = useState(null)
   const [visible, setVisible] = useState(false)
@@ -9,13 +18,14 @@ export default function PwaInstallPrompt() {
     if (window.matchMedia('(display-mode: standalone)').matches) return
     if (localStorage.getItem('pwa-install-dismissed') === '1') return
 
-    const handler = (e) => {
-      e.preventDefault()
+    let espera
+    alOfrecer = (e) => {
       setPrompt(e)
-      setTimeout(() => setVisible(true), 4000)
+      clearTimeout(espera)
+      espera = setTimeout(() => setVisible(true), 4000)
     }
-    window.addEventListener('beforeinstallprompt', handler)
-    return () => window.removeEventListener('beforeinstallprompt', handler)
+    if (oferta) alOfrecer(oferta)
+    return () => { alOfrecer = null; clearTimeout(espera) }
   }, [])
 
   if (!visible || !prompt) return null
@@ -24,6 +34,7 @@ export default function PwaInstallPrompt() {
     setVisible(false)
     prompt.prompt()
     await prompt.userChoice
+    oferta = null
     setPrompt(null)
   }
 

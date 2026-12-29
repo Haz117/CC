@@ -20,10 +20,10 @@ import { useDebounce } from '../hooks/useDebounce'
 import { usePersistedState } from '../hooks/usePersistedState'
 import { useConsulta } from '../hooks/useConsulta'
 import { useSucursales } from '../hooks/useSucursales'
-import { listarVentasResumen, listarDevoluciones } from '../api/ventas'
+import { listarVentasDelMes, listarDevoluciones } from '../api/ventas'
 import { listarTurnosAbiertos } from '../api/cajas'
 import { listarMetas, listarSaldosCredito, listarUsuariosSlim } from '../api/organizacion'
-import { ventasPorSucursal } from '../lib/calculos'
+import { ventasPorSucursal, soloLoCargado, hojaValida } from '../lib/calculos'
 import { pesos, pesosCorto, pesosEje, inicioDelMes, mesLargo, sinAcentos, contiene } from '../utils/fmt'
 import Grafica from '../components/Grafica'
 
@@ -59,7 +59,7 @@ export default function Sucursales() {
 
   const [search, setSearch]             = usePersistedState('sucursales-search', '')
   const debouncedSearch = useDebounce(search)
-  const [page, setPage]                 = useState(1)
+  const [hoja, setPage]                 = useState(1)
   const [viewMode, setViewMode]         = usePersistedState('sucursales-view', 'cards')
   const [filterStatus, setFilterStatus] = usePersistedState('sucursales-status', 'Todas')
 
@@ -67,14 +67,14 @@ export default function Sucursales() {
   const desdeMes = inicioDelMes().toISOString()
   const { datos, cargando, error, recargar } = useConsulta(async () => {
     const [ventas, devoluciones, metas, saldos, usuarios, abiertas] = await Promise.all([
-      listarVentasResumen({ desde: desdeMes }), listarDevoluciones({ desde: desdeMes }),
+      listarVentasDelMes({ desde: desdeMes }), listarDevoluciones({ desde: desdeMes }),
       listarMetas(), listarSaldosCredito(), listarUsuariosSlim(), listarTurnosAbiertos(),
     ])
     return { ventas, devoluciones, metas, saldos, usuarios, abiertas }
   }, [desdeMes])
 
   const data = useMemo(() => {
-    const ventas = ventasPorSucursal(datos?.ventas.filas ?? [], datos?.devoluciones)
+    const ventas = ventasPorSucursal(datos?.ventas.filas ?? [], soloLoCargado(datos?.ventas, datos?.devoluciones).devoluciones)
     const metas  = new Map((datos?.metas ?? []).map(m => [m.sucursal_id, m.meta_centavos]))
     const saldos = new Map((datos?.saldos ?? []).map(s => [s.sucursal_id, s.saldo_centavos]))
     const contar = (lista) => {
@@ -136,6 +136,7 @@ export default function Sucursales() {
   useEffect(() => { setPage(1) }, [debouncedSearch, filterStatus])
 
   const mes = mesLargo()
+  const page = hojaValida(hoja, filtered.length, PER_PAGE)
   const paginadas = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE)
   // No tener sucursales (o no poder cargarlas) no es lo mismo que una búsqueda sin resultados
   const vacio = error || errorSucursales
@@ -334,7 +335,7 @@ export default function Sucursales() {
                         <span className="text-xs" style={{ color: '#59636F' }}>
                           {s.saldo > 0
                             ? <>Debe al almacén <strong style={{ color: '#8A5100' }}>{pesos(s.saldo)}</strong></>
-                            : 'Sin adeudo con el almacén'}
+                            : 'No le debe al almacén'}
                         </span>
                       </div>
                     )}

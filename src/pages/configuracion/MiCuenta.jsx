@@ -4,6 +4,7 @@ import Badge from '../../components/Badge'
 import CambiarContrasena from '../../components/CambiarContrasena'
 import { useAuth } from '../../auth/contexto'
 import { etiquetaRol } from '../../lib/navegacion'
+import { esInterno } from '../../lib/supabase'
 import { iniciales } from '../../utils/fmt'
 import { Dato } from './piezas'
 
@@ -35,7 +36,7 @@ export default function MiCuenta() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-        <Dato icon={UserRound} label="Correo">{perfil.correo ?? '—'}</Dato>
+        <Dato icon={UserRound} label={esInterno(perfil.correo) ? 'Usuario' : 'Correo'}>{(esInterno(perfil.correo) ? perfil.correo.split('@')[0] : perfil.correo) ?? '—'}</Dato>
         <Dato icon={Building} label="Sucursal">{perfil.sucursal ?? '—'}</Dato>
         <Dato icon={Shield} label="Rol">{etiquetaRol(perfil.rol)}</Dato>
       </div>

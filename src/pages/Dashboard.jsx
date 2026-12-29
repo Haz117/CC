@@ -12,11 +12,12 @@ import { usePorPartes } from '../hooks/usePorPartes'
 import VerMas from '../components/VerMas'
 import { useEnfocarTitulo } from '../hooks/useEnfocarTitulo'
 import { useSucursales } from '../hooks/useSucursales'
-import { listarVentasResumen, listarUltimasVentas, listarDevoluciones } from '../api/ventas'
+import { listarVentasDelMes, listarUltimasVentas, listarDevoluciones } from '../api/ventas'
 import { listarTurnosAbiertos, listarCortes } from '../api/cajas'
 import { listarOrdenesPendientes } from '../api/inventario'
 import { listarMetas, listarBloqueos, estadoCajas, listarSinRespaldo } from '../api/organizacion'
 import { listarJornadas, listarEnviosConError } from '../api/rutas'
+import { contarCortesTarde } from '../api/sistema'
 import { siExiste } from '../api/fuente'
 import { resumenVentas, ventasPorDia, ventasPorSucursal, esCancelada, resumenJornadas, paraRevisar } from '../lib/calculos'
 import { pesos, pesosCorto, pesosEje, plural, hora, fmtDec, inicioDelDia, inicioDelMes, sumarDias, diaLargo, diaCorto, mesNombre, diaLocal } from '../utils/fmt'
@@ -65,7 +66,7 @@ export default function Dashboard() {
 
   const { datos, cargando, error, recargar } = useConsulta(async () => {
     const [ventas, devoluciones, ultimas, abiertas, metas, ordenes] = await Promise.all([
-      listarVentasResumen({ desde: desdeISO }),
+      listarVentasDelMes({ desde: desdeISO }),
       listarDevoluciones({ desde: desdeISO }),
       listarUltimasVentas({ desde: hoyISO, limite: 7 }),
       listarTurnosAbiertos(),
@@ -84,14 +85,15 @@ export default function Dashboard() {
   )
   // Lo que necesita atención hoy. Si la nube no contesta se queda lo de antes: vacío se leería como «todo bien».
   const revisar = useConsulta(async () => {
-    const [bloqueos, cortes, cajas, envios, sinRespaldo] = await Promise.all([
+    const [bloqueos, cortes, cajas, envios, sinRespaldo, cortesTarde] = await Promise.all([
       siExiste(listarBloqueos()),
       siExiste(listarCortes({ desde: hoyISO, porPagina: 200 }).then(r => r.filas)),
       siExiste(estadoCajas()),
       siExiste(listarEnviosConError()),
       siExiste(listarSinRespaldo()),
+      siExiste(contarCortesTarde({ hoy: hoyISO })),
     ])
-    return paraRevisar({ bloqueos, cortes, cajas, envios, sinRespaldo })
+    return paraRevisar({ bloqueos, cortes, cortesTarde, cajas, envios, sinRespaldo })
   }, [hoyISO], { enVivo: ['bloqueos_acceso', 'turnos_caja', 'ruta_envios'] })
   const pendientes = revisar.datos ?? []
 

@@ -11,7 +11,6 @@ import EmptyState from '../components/EmptyState'
 import FilaDesglose from '../components/FilaDesglose'
 import TituloTarjeta from '../components/TituloTarjeta'
 import Pagination from '../components/Pagination'
-import VerMas from '../components/VerMas'
 import { usePorPartes } from '../hooks/usePorPartes'
 import { SkeletonTableRows } from '../components/Skeleton'
 import { useConsulta } from '../hooks/useConsulta'
@@ -19,7 +18,7 @@ import { useDebounce } from '../hooks/useDebounce'
 import { useSucursales } from '../hooks/useSucursales'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
 import { listarGastos, listarNomina, listarSueldosPagados } from '../api/gastos'
-import { resumenGastos, nominaPorPersona, CATEGORIA_GASTO } from '../lib/calculos'
+import { hojaValida, resumenGastos, nominaPorPersona, CATEGORIA_GASTO } from '../lib/calculos'
 import { pesos, plural, fecha, diaLocal, rangoISO, mesLargo, sinAcentos, contiene } from '../utils/fmt'
 
 const PER_PAGE = 10
@@ -31,7 +30,7 @@ export default function Gastos() {
   const [ver, setVer] = useEstadoSesion('gastos-ver', 'gastos')
   const [search, setSearch] = useState('')
   const buscado = useDebounce(search)
-  const [page, setPage] = useState(1)
+  const [hoja, setPage] = useState(1)
   const { sucursales, nombreSucursal } = useSucursales()
 
   const hoy = new Date()
@@ -65,6 +64,7 @@ export default function Gastos() {
       : [x.nombre, nombreSucursal(x.sucursal_id)]).some(t => contiene(t ?? '', q)))
   }, [todos, buscado, enGastos, nombreSucursal])
   const sucursalesVistas = usePorPartes(resumen.sucursales)
+  const page = hojaValida(hoja, visibles.length, PER_PAGE)
   const pagina = visibles.slice((page - 1) * PER_PAGE, page * PER_PAGE)
   useEffect(() => { setPage(1) }, [buscado, primerDia, sucursal, ver])
 

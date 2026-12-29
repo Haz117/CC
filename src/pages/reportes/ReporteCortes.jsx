@@ -8,6 +8,7 @@ import ChartCard from '../../components/ChartCard'
 import TableCard from '../../components/TableCard'
 import AvisoError from '../../components/AvisoError'
 import { descargarExcel } from '../../utils/excel'
+import { notaIncompleto } from '../../lib/calculos'
 import { useConsulta } from '../../hooks/useConsulta'
 import { useImprimiendo } from '../../hooks/useImprimiendo'
 import { listarTodosLosCortes } from '../../api/cajas'
@@ -54,7 +55,7 @@ export default function ReporteCortes({ filtro, nombreCorto }) {
     apertura: new Date(c.abierto_en), cierre: new Date(c.cerrado_en),
     esperado: (c.efectivo_esperado_centavos / 100).toFixed(2), contado: (c.efectivo_contado_centavos / 100).toFixed(2),
     diferencia: ((c.diferencia_centavos ?? 0) / 100).toFixed(2), notas: c.notas_cierre ?? '',
-  })), 'reporte_cortes', 'Cortes de caja', filtro.detalle)
+  })), 'reporte_cortes', 'Cortes de caja', filtro.detalle + notaIncompleto(q.datos))
 
   return (
     <>

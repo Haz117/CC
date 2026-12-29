@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { conLimiteDeEspera } from './limite'
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim()
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
@@ -15,6 +16,9 @@ function esLlaveSecreta(k) {
   }
 }
 
+// Se lee antes de crear el cliente, que limpia la dirección: un enlace de recuperación ya vencido no decía nada
+export const enlaceVencido = typeof window !== 'undefined' && /error_code=otp_expired|error=access_denied/.test(window.location?.hash ?? '')
+
 export const errorConfiguracion = key && esLlaveSecreta(key)
   ? 'VITE_SUPABASE_PUBLISHABLE_KEY contiene una secret key (service_role). Cámbiala por la publishable key.'
   : null
@@ -28,6 +32,9 @@ export const supabaseConfigurado = Boolean(url && key) && !errorConfiguracion
    El dominio es interno a propósito: no recibe correo, así que nadie puede pedir un enlace de
    recuperación a nombre de otro. Se cambia con VITE_DOMINIO_USUARIOS. */
 const dominioUsuarios = (import.meta.env.VITE_DOMINIO_USUARIOS?.trim().replace(/^@/, '') || 'cremerias.local').toLowerCase()
+
+// Las cuentas de usuario llevan un correo que no existe: en pantalla se enseña solo el usuario.
+export const esInterno = (correo) => Boolean(correo?.toLowerCase().endsWith(`@${dominioUsuarios}`))
 
 // Correo interno con el que se le pregunta a Auth por un usuario.
 export function aCorreo(usuario) {
@@ -59,7 +66,10 @@ const almacenSesion = {
 // La web habla con la API de Supabase (REST, Auth y Realtime); nunca directo a Postgres.
 // La sesión dura 1 hora y supabase-js la renueva sola.
 export const supabase = supabaseConfigurado
-  ? createClient(url, key, { auth: { storage: almacenSesion } })
+  ? createClient(url, key, {
+      auth: { storage: almacenSesion },
+      global: { fetch: conLimiteDeEspera((...a) => fetch(...a)) },
+    })
   : null
 
 // Quita la sesión de este equipo sin preguntarle a la nube (al salir sin internet).

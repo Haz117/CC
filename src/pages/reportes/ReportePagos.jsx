@@ -7,7 +7,7 @@ import AvisoError from '../../components/AvisoError'
 import { descargarExcel } from '../../utils/excel'
 import { useConsulta } from '../../hooks/useConsulta'
 import { listarVentas } from '../../api/ventas'
-import { pagosPorMetodo, pagosEnElTiempo, etiquetaMetodo, colorMetodo } from '../../lib/calculos'
+import { pagosPorMetodo, pagosEnElTiempo, etiquetaMetodo, colorMetodo, notaIncompleto } from '../../lib/calculos'
 import { pesos, fmtDec, plural } from '../../utils/fmt'
 import { tooltipStyle, ejeMiles, tick, totalRow, celdaTotal } from './constantes'
 import { Kpis, Parcial, SinDatos, Leyenda } from './piezas'
@@ -64,7 +64,7 @@ export default function ReportePagos({ filtro }) {
           )}
         </div>
         <TableCard title="Detalle por método" exportLabel="Exportar a Excel" className="lg:col-span-2"
-          onExport={() => descargarExcel(metodos.map(m => ({ metodo: etiquetaMetodo(m.metodo), pagos: m.pagos, monto: (m.centavos / 100).toFixed(2), porcentaje: `${pct(m.centavos)}%` })), 'reporte_pagos', 'Métodos de pago', filtro.detalle)}>
+          onExport={() => descargarExcel(metodos.map(m => ({ metodo: etiquetaMetodo(m.metodo), pagos: m.pagos, monto: (m.centavos / 100).toFixed(2), porcentaje: `${pct(m.centavos)}%` })), 'reporte_pagos', 'Métodos de pago', filtro.detalle + notaIncompleto(q.datos))}>
           <table className="table-modern">
             <thead><tr>{['Método', 'Pagos', 'Monto', '%'].map(t => <th key={t}>{t}</th>)}</tr></thead>
             <tbody>

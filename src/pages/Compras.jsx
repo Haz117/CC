@@ -17,7 +17,7 @@ import { useDebounce } from '../hooks/useDebounce'
 import { usePeriodo } from '../hooks/usePeriodo'
 import { usePersistedState } from '../hooks/usePersistedState'
 import { listarCompras, listarRenglonesCompra } from '../api/compras'
-import { resumenCompras } from '../lib/calculos'
+import { resumenCompras, hojaValida } from '../lib/calculos'
 import { pesos, plural, cantidad, fecha, fechaHora, sinAcentos, contiene } from '../utils/fmt'
 
 const PER_PAGE = 10
@@ -68,7 +68,7 @@ export default function Compras() {
   const buscado = useDebounce(search)
   const periodo = usePeriodo('mes', 'compras')
   const { desde, hasta } = periodo
-  const [page, setPage] = useState(1)
+  const [hoja, setPage] = useState(1)
   const [abierta, setAbierta] = useState(null)
 
   const { datos, cargando, error, actualizando, recargar } = useConsulta(() => listarCompras({ desde, hasta }), [desde, hasta])
@@ -78,6 +78,7 @@ export default function Compras() {
     const q = sinAcentos(buscado.trim())
     return compras.filter(c => !q || [c.folio, c.documento, proveedorDe(c)].some(x => contiene(x ?? '', q)))
   }, [compras, buscado])
+  const page = hojaValida(hoja, visibles.length, PER_PAGE)
   const pagina = visibles.slice((page - 1) * PER_PAGE, page * PER_PAGE)
   useEffect(() => { setPage(1) }, [buscado, desde, hasta])
 

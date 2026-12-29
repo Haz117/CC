@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { AlertTriangle, Info, PackageSearch, XCircle, ClipboardX, CloudOff, SignalZero, Clock, Truck } from 'lucide-react'
+import { AlertTriangle, Info, PackageSearch, XCircle, ClipboardX, CloudOff, SignalZero, Clock, Truck, LockOpen } from 'lucide-react'
 import { useConsulta } from './useConsulta'
 import { useAuth } from '../auth/contexto'
 import { contarAvisos } from '../api/sistema'
@@ -14,7 +14,7 @@ export function useAvisos() {
   const { datos, copiaDe, recargar } = useConsulta(
     () => contarAvisos({ hoy: inicioDelDia().toISOString() }),
     [perfil.id],
-    { enVivo: ['ventas', 'turnos_caja', 'ordenes_reabastecimiento', 'ruta_envios'], porDetras: true },
+    { enVivo: ['ventas', 'turnos_caja', 'ordenes_reabastecimiento', 'ruta_envios', 'bloqueos_acceso'], porDetras: true },
   )
   // "Sin señal" es justo que NO llega nada: no lo dispara el tiempo real, así que se revisa cada 5 min.
   useEffect(() => {
@@ -32,6 +32,10 @@ export function useAvisos() {
       c.porContestar > 0 && {
         id: 'cargas', tipo: 'error', Icon: Truck, path: '/rutas',
         texto: `${plural(c.porContestar, 'pedido espera', 'pedidos esperan')} tu permiso para salir: no va${c.porContestar === 1 ? '' : 'n'} completo${c.porContestar === 1 ? '' : 's'}`,
+      },
+      c.fueraDeHorario > 0 && {
+        id: 'accesos', tipo: 'error', Icon: LockOpen, path: '/usuarios',
+        texto: `${plural(c.fueraDeHorario, 'persona quiere', 'personas quieren')} entrar fuera de su horario: decide si entra${c.fueraDeHorario === 1 ? '' : 'n'}`,
       },
       c.chequeosCriticos > 0 && {
         id: 'chequeos', tipo: 'error', Icon: ClipboardX, path: '/rutas',
@@ -57,6 +61,10 @@ export function useAvisos() {
         id: 'cortes', tipo: 'error', Icon: AlertTriangle, path: '/cajas',
         texto: `${plural(c.cortesConDiferencia, 'corte de caja cerró', 'cortes de caja cerraron')} ${cuando} con diferencia`,
       },
+      c.cortesTarde > 0 && {
+        id: 'cortes-tarde', tipo: 'error', Icon: AlertTriangle, path: '/cajas',
+        texto: `${plural(c.cortesTarde, 'corte de un día anterior llegó', 'cortes de días anteriores llegaron')} hoy con diferencia: búscalo${c.cortesTarde === 1 ? '' : 's'} en Cortes con «Mes»`,
+      },
       c.canceladasHoy > 0 && {
         id: 'canceladas', tipo: 'aviso', Icon: XCircle, path: '/ventas',
         texto: `${plural(c.canceladasHoy, 'venta cancelada', 'ventas canceladas')} ${cuando}`,
@@ -74,6 +82,7 @@ export function useAvisos() {
       globos: {
         '/inventario': c.ordenesPendientes > 0 ? { n: c.ordenesPendientes, rojo: true } : null,
         '/cajas':      c.cajasAbiertas > 0 ? { n: c.cajasAbiertas } : null,
+        '/usuarios':   c.fueraDeHorario > 0 ? { n: c.fueraDeHorario, rojo: true } : null,
         '/rutas':      rojosRuta > 0 ? { n: rojosRuta, rojo: true } : null,
       },
     }

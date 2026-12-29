@@ -634,7 +634,7 @@ function Jornadas({ rutas, cargandoRutas }) {
                               <button onClick={() => setElegidaId(j.jornada_id)} className="action-btn" title="Ver en el mapa" aria-label={`Ver en el mapa ${j.ruta}`} aria-pressed={actual}>
                                 <MapPin className="w-4 h-4" />
                               </button>
-                              <button onClick={() => setDetalle(j)} className="action-btn" title="Ver ventas, chequeo y liquidación" aria-label={`Ver jornada de ${j.ruta}`}>
+                              <button onClick={() => setDetalle(j)} className="action-btn" title="Ver ventas, chequeo y dinero entregado" aria-label={`Ver jornada de ${j.ruta}`}>
                                 <Eye className="w-4 h-4" />
                               </button>
                             </div>
@@ -1240,7 +1240,7 @@ export default function Rutas() {
         <Segmentado
           opciones={[
             { valor: 'jornadas', texto: 'Jornadas', icono: Receipt },
-            { valor: 'pedidos', texto: 'Pedidos', icono: Store },
+            { valor: 'pedidos', texto: 'Entregas', icono: Store },
             { valor: 'rutas', texto: 'Rutas', icono: Route, cuenta: rutas.datos?.length },
             { valor: 'vehiculos', texto: 'Vehículos', icono: Truck, cuenta: vehiculos.datos?.length },
             { valor: 'chequeo', texto: 'Chequeo', icono: ClipboardCheck },

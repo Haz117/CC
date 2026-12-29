@@ -13,7 +13,7 @@ test('junta bloqueos, cortes que no cuadraron, cajas con problema y envíos con 
     bloqueos: [{ id: 1 }, { id: 2 }],
     cortes: [{ diferencia_centavos: -5000 }, { diferencia_centavos: 2000 }, { diferencia_centavos: 0 }],
     cajas: [
-      { activo: true, ultimo_contacto: '2026-12-24T11:50:00Z', ahora },
+      { activo: true, ultimo_contacto: '2026-12-24T10:50:00Z', ahora },
       { activo: true, ultimo_contacto: '2026-12-24T11:59:30Z', ahora, rechazados: 0, pendientes: 0 },
     ],
     envios: [{ id: 'x' }],
@@ -28,7 +28,8 @@ test('junta bloqueos, cortes que no cuadraron, cajas con problema y envíos con 
 test('estado de una caja según su último aviso', () => {
   const ahora = '2026-12-24T12:00:00Z'
   assert.equal(estadoCaja({ activo: false }).texto, 'Dada de baja')
-  assert.equal(estadoCaja({ activo: true, ultimo_contacto: '2026-12-24T11:50:00Z', ahora }).texto, 'Desconectada')
+  assert.equal(estadoCaja({ activo: true, ultimo_contacto: '2026-12-24T10:50:00Z', ahora }).texto, 'Desconectada')
+  assert.equal(estadoCaja({ activo: true, ultimo_contacto: '2026-12-24T11:50:00Z', ahora }).texto, 'Sin aviso reciente')
   assert.equal(estadoCaja({ activo: true, ultimo_contacto: '2026-12-24T11:59:00Z', ahora, rechazados: 2 }).texto, 'Con errores al subir')
   assert.equal(estadoCaja({ activo: true, ultimo_contacto: '2026-12-24T11:59:00Z', ahora }).texto, 'En línea')
 })

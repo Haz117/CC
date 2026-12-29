@@ -43,7 +43,7 @@ export default function Login() {
   const handleRecuperar = async (e) => {
     e.preventDefault()
     limpiar()
-    if (!esCorreo(email.trim())) { setError('Las cuentas que entran con usuario no tienen correo: pide a quien administra la base que te asigne una contraseña nueva.'); return }
+    if (!esCorreo(email.trim())) { setError('Las cuentas que entran con usuario no tienen correo: pide a otro administrador que te ponga una nueva.'); return }
     setLoading(true)
     try {
       await recuperarContrasena(email.trim())
@@ -90,7 +90,7 @@ export default function Login() {
     return (
       <PantallaAcceso
         titulo="Recupera tu acceso"
-        subtitulo="Solo para cuentas dadas de alta con correo. Si entras con usuario, pide a quien administra la base una contraseña nueva."
+        subtitulo="Solo para cuentas dadas de alta con correo. Si entras con usuario, pide a otro administrador que te ponga una nueva."
         error={error}
         exito={enviado && 'Si el correo está registrado, en unos minutos recibirás el enlace. Revisa también el correo no deseado.'}
       >

@@ -8,7 +8,7 @@ import { descargarExcel } from '../../utils/excel'
 import { useConsulta } from '../../hooks/useConsulta'
 import { listarVentasResumen, listarDevoluciones } from '../../api/ventas'
 import { Banknote, ShoppingCart, Wallet, XCircle } from 'lucide-react'
-import { resumenVentas, ventasPorDia, ventasPorSucursal, esCompletada } from '../../lib/calculos'
+import { resumenVentas, ventasPorDia, ventasPorSucursal, esCompletada, soloLoCargado, notaIncompleto } from '../../lib/calculos'
 import { pesos, diaCorto, fmtDec, mesLargo, diaLocal, inicioDelDia, sumarDias, plural } from '../../utils/fmt'
 import { COLORS, EN_GRAFICA, tooltipStyle, ejeMiles, tick, totalRow, celdaTotal } from './constantes'
 import { Kpis, Parcial, SinDatos } from './piezas'
@@ -30,25 +30,28 @@ function agrupar(dias, groupBy) {
   return [...grupos.values()].map(g => ({ ...g, total: g.centavos / 100 }))
 }
 
+// El reporte se pide una vez y solo suma: caben más que en las pantallas que se actualizan solas
+const TOPE_REPORTE = 60000
+
 /* ── VENTAS ──────────────────────────────────────────────── */
 export default function ReporteVentas({ filtro, groupBy, nombreCorto }) {
   const q = useConsulta(async () => {
-    const [ventas, devoluciones] = await Promise.all([listarVentasResumen(filtro), listarDevoluciones(filtro)])
+    const [ventas, devoluciones] = await Promise.all([listarVentasResumen(filtro, TOPE_REPORTE), listarDevoluciones(filtro)])
     return { ...ventas, devoluciones }
   }, [filtro.desde, filtro.hasta, filtro.sucursalId])
   const ventas = q.datos?.filas
-  const devoluciones = q.datos?.devoluciones
+  const { primerDia, devoluciones } = useMemo(() => soloLoCargado(q.datos, q.datos?.devoluciones, filtro.primerDia), [q.datos, filtro.primerDia])
   const r = useMemo(() => {
     const filas = ventas ?? []
     const porSucursal = [...ventasPorSucursal(filas, devoluciones).values()]
       .map(s => ({ ...s, nombre: nombreCorto(s.sucursal_id) }))
       .sort((a, b) => b.centavos - a.centavos)
-    const dias = ventasPorDia(filas, filtro.primerDia, filtro.ultimoDia, devoluciones)
+    const dias = ventasPorDia(filas, primerDia, filtro.ultimoDia, devoluciones)
     // Para las notas de los indicadores: el mejor día y el ticket más alto
     const mejorDia = dias.reduce((m, d) => (d.centavos > (m?.centavos ?? 0) ? d : m), null)
     const maximo = filas.filter(esCompletada).reduce((m, v) => Math.max(m, v.total_centavos), 0)
     return { resumen: resumenVentas(filas, devoluciones), porSucursal, dias, mejorDia, maximo }
-  }, [ventas, devoluciones, nombreCorto, filtro.primerDia, filtro.ultimoDia])
+  }, [ventas, devoluciones, nombreCorto, primerDia, filtro.ultimoDia])
 
   if (q.cargando) return <SkeletonReport />
   // Sin respuesta no hay nada que resumir: solo el aviso, en vez de un reporte en ceros.
@@ -86,7 +89,7 @@ export default function ReporteVentas({ filtro, groupBy, nombreCorto }) {
         )}
       </ChartCard>
       <TableCard title="Detalle por sucursal" exportLabel="Exportar a Excel"
-        onExport={() => descargarExcel(porSucursal.map(s => ({ sucursal: s.nombre, ventas: (s.centavos / 100).toFixed(2), tickets: s.tickets, ticket_promedio: s.tickets ? (s.centavos / s.tickets / 100).toFixed(2) : '0.00', canceladas: s.canceladas, devoluciones: (s.devuelto / 100).toFixed(2) })), 'reporte_ventas', 'Ventas por sucursal', filtro.detalle)}>
+        onExport={() => descargarExcel(porSucursal.map(s => ({ sucursal: s.nombre, ventas: (s.centavos / 100).toFixed(2), tickets: s.tickets, ticket_promedio: s.tickets ? (s.centavos / s.tickets / 100).toFixed(2) : '0.00', canceladas: s.canceladas, devoluciones: (s.devuelto / 100).toFixed(2) })), 'reporte_ventas', 'Ventas por sucursal', filtro.detalle + notaIncompleto(q.datos))}>
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla del reporte">
           <table className="table-modern">
             <thead><tr>{['Sucursal', 'Ventas', 'Tickets', 'Ticket prom.', 'Canceladas', 'Participación'].map(t => <th key={t}>{t}</th>)}</tr></thead>

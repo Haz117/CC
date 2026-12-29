@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase'
-import { esDemo, demo, filas, traerTodo, aErrorDatos } from './fuente'
+import { esDemo, demo, filas, traerTodo, aErrorDatos, conCache } from './fuente'
+import { inicioDelDia, sumarDias } from '../utils/fmt'
 
 /* Ninguna consulta filtra por sucursal: la base ya lo hace según el usuario.
    Un administrador que quiere ver una sola sucursal manda `sucursalId`.
@@ -27,12 +28,29 @@ export async function listarVentas(filtro = {}) {
 }
 
 // Solo lo necesario para sumar (tablero y reportes de periodos largos).
-export async function listarVentasResumen(filtro = {}) {
+export async function listarVentasResumen(filtro = {}, tope) {
   if (esDemo()) return (await demo()).listarVentas(filtro)
   return traerTodo(opciones => enRango(
     supabase.from('ventas').select('id, folio, fecha, total_centavos, estado, sucursal_id', opciones),
     filtro,
-  ))
+  ), { tope })
+}
+
+// Las del mes para las pantallas que se actualizan solas. Cada venta que subía volvía a traer el mes entero: lo de
+// antes de ayer casi no cambia, así que se guarda unos minutos y solo se piden ayer y hoy. «Actualizar» trae todo.
+export async function listarVentasDelMes({ desde }) {
+  if (esDemo()) return listarVentasResumen({ desde })
+  const ayer = sumarDias(inicioDelDia(), -1).toISOString()
+  if (desde >= ayer) return listarVentasResumen({ desde })
+  const [nuevas, anteriores] = await Promise.all([
+    listarVentasResumen({ desde: ayer }),
+    conCache(`ventas:${desde}:${ayer}`, 10 * 60_000, () => listarVentasResumen({ desde, hasta: ayer })),
+  ])
+  return {
+    filas: [...nuevas.filas, ...anteriores.filas],
+    total: nuevas.total + anteriores.total,
+    truncado: nuevas.truncado || anteriores.truncado,
+  }
 }
 
 // Un ticket completo: renglones (copian nombre y precio al vender) y pagos.

@@ -58,6 +58,27 @@ export function resumenVentas(ventas, devoluciones = []) {
 }
 
 // Ventas completadas menos devoluciones por día local, con los días sin venta en cero.
+// La hoja de una tabla que sí existe: si la lista se achica sola (otra persona surtió, llegó una venta), no se queda en una vacía.
+export const hojaValida = (hoja, cuantos, porHoja) => Math.min(hoja, Math.max(1, Math.ceil(cuantos / porHoja)))
+
+/**
+ * Cuando no cupieron todas las ventas solo llegaron las más recientes: `primerDia` es el primer día completo y las
+ * devoluciones de antes se quitan, porque restarían de ventas que no están. Si cupieron todas, no cambia nada.
+ */
+export function soloLoCargado({ filas = [], truncado = false } = {}, devoluciones = [], primerDia) {
+  if (!truncado || !filas.length) return { primerDia, devoluciones }
+  const primera = filas.reduce((min, v) => Math.min(min, new Date(v.fecha).getTime()), Infinity)
+  return {
+    primerDia: diaLocal(sumarDias(inicioDelDia(new Date(primera)), 1)),
+    devoluciones: devoluciones.filter(d => new Date(d.fecha).getTime() >= primera),
+  }
+}
+
+/** Lo que se escribe dentro del Excel cuando no trae todo; vacío si está completo. */
+export const notaIncompleto = (consulta) => consulta?.truncado
+  ? ` · INCOMPLETO: son ${consulta.total.toLocaleString('es-MX')} y aquí van las ${consulta.filas.length.toLocaleString('es-MX')} más recientes. Elige menos días o una sucursal`
+  : ''
+
 export function ventasPorDia(ventas, primerDia, ultimoDia, devoluciones = []) {
   const dias = new Map()
   const fin = inicioDelDia(ultimoDia)
@@ -550,7 +571,9 @@ export function explicarEnvio(error) {
 }
 
 /* ── Computadoras de caja: cada una avisa a la nube cada minuto ──── */
-export const MINUTOS_DESCONECTADA = 3
+// Los mismos tiempos que la caja (EstadoCajas.java): a los 3 minutos puede ser un corte de internet; a la hora hay que ir a ver
+export const MINUTOS_EN_LINEA = 3
+export const MINUTOS_DESCONECTADA = 60
 
 export function estadoCaja(c) {
   if (!c.activo) return { texto: 'Dada de baja', color: 'gray', orden: 4 }
@@ -558,6 +581,7 @@ export function estadoCaja(c) {
   const ahora = c.ahora ? new Date(c.ahora).getTime() : Date.now()
   const minutos = (ahora - new Date(c.ultimo_contacto).getTime()) / 60000
   if (minutos > MINUTOS_DESCONECTADA) return { texto: 'Desconectada', color: 'red', orden: 0 }
+  if (minutos > MINUTOS_EN_LINEA && !(c.rechazados > 0)) return { texto: 'Sin aviso reciente', color: 'gray', orden: 2 }
   if (c.rechazados > 0) return { texto: 'Con errores al subir', color: 'amber', orden: 1 }
   if (c.pendientes > 0) return { texto: 'Subiendo pendientes', color: 'amber', orden: 2 }
   return { texto: 'En línea', color: 'green', orden: 5 }
@@ -591,7 +615,7 @@ export function sinRechazados(pendientes, rechazados) {
  * Lo que necesita atención hoy, junto en un solo lugar del panel. Cada fuente puede venir en null
  * (no se pudo consultar o la base aún no la tiene) y entonces simplemente no aparece.
  */
-export function paraRevisar({ bloqueos, cortes, cajas, envios, sinRespaldo } = {}) {
+export function paraRevisar({ bloqueos, cortes, cortesTarde, cajas, envios, sinRespaldo } = {}) {
   const lista = []
   const n = (x, uno, varios) => `${x} ${x === 1 ? uno : varios}`
   if (bloqueos?.length) {
@@ -605,6 +629,11 @@ export function paraRevisar({ bloqueos, cortes, cajas, envios, sinRespaldo } = {
     lista.push({ clave: 'cortes', path: '/cajas',
       texto: `${n(descuadrados.length, 'corte no cuadró', 'cortes no cuadraron')} hoy`
         + (faltante < 0 ? ` (faltan ${(-faltante / 100).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' })})` : ''),
+      accion: 'Ver cortes' })
+  }
+  if (cortesTarde > 0) {
+    lista.push({ clave: 'cortes-tarde', path: '/cajas',
+      texto: `${n(cortesTarde, 'corte de un día anterior llegó', 'cortes de días anteriores llegaron')} hoy y no cuadr${cortesTarde === 1 ? 'ó' : 'aron'}`,
       accion: 'Ver cortes' })
   }
   const conProblema = (cajas ?? []).filter(c => estadoCaja(c).orden <= 1)

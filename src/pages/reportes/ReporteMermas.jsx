@@ -7,6 +7,7 @@ import ChartCard from '../../components/ChartCard'
 import TableCard from '../../components/TableCard'
 import AvisoError from '../../components/AvisoError'
 import { descargarExcel } from '../../utils/excel'
+import { notaIncompleto } from '../../lib/calculos'
 import { useConsulta } from '../../hooks/useConsulta'
 import { useImprimiendo } from '../../hooks/useImprimiendo'
 import { listarMermas } from '../../api/inventario'
@@ -74,7 +75,7 @@ export default function ReporteMermas({ filtro, nombreCorto }) {
         )}
       </ChartCard>
       <TableCard title="Historial de mermas" exportLabel="Exportar a Excel"
-        onExport={() => descargarExcel(filas.map(m => ({ folio: m.folio, fecha: new Date(m.fecha), producto: m.productos?.nombre ?? '', cantidad: m.cantidad, unidad: m.productos?.unidad ?? '', motivo: m.motivo ?? '', sucursal: nombreCorto(m.sucursal_id), costo: ((m.costo_centavos ?? 0) / 100).toFixed(2) })), 'reporte_mermas', 'Mermas', filtro.detalle)}>
+        onExport={() => descargarExcel(filas.map(m => ({ folio: m.folio, fecha: new Date(m.fecha), producto: m.productos?.nombre ?? '', cantidad: m.cantidad, unidad: m.productos?.unidad ?? '', motivo: m.motivo ?? '', sucursal: nombreCorto(m.sucursal_id), costo: ((m.costo_centavos ?? 0) / 100).toFixed(2) })), 'reporte_mermas', 'Mermas', filtro.detalle + notaIncompleto(q.datos))}>
         <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla del reporte">
           <table className="table-modern">
             <thead><tr>{['Folio', 'Fecha', 'Producto', 'Cantidad', 'Motivo', 'Sucursal', 'Costo'].map(t => <th key={t}>{t}</th>)}</tr></thead>

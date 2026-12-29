@@ -26,6 +26,10 @@ function alRegresar() {
   setTimeout(acomodar, 0)   // si quedó otra ventana abajo, vuelve a proteger
 }
 
+// Al irse a otra pantalla desde una ventana o el menú, la pantalla nueva toma el lugar de la entrada de más
+// (navigate(…, { replace: enVentana() })): si no, habría que tocar «atrás» dos veces.
+export const enVentana = () => Boolean(window.history.state?.ventana)
+
 // Regresa la función que la da de baja al cerrarse.
 export function alAtras(cerrar) {
   if (!escuchando) { window.addEventListener('popstate', alRegresar); escuchando = true }

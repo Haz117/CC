@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePersistedState } from './usePersistedState'
 import { useAuth } from '../auth/contexto'
-import { porNotificar } from '../lib/notificaciones'
-import { soportaPush, suscribirEsteEquipo, olvidarEsteEquipo, probarAvisosPush } from '../api/push'
+import { porNotificar, loQueNoMandaLaNube } from '../lib/notificaciones'
+import toast from '../utils/toast'
+import { soportaPush, EquipoQuitado, suscribirEsteEquipo, olvidarEsteEquipo, probarAvisosPush } from '../api/push'
 
 /* Notificaciones del sistema (las del teléfono o la computadora) para los avisos urgentes de la campana.
    Dos formas, según el equipo:
@@ -10,7 +11,7 @@ import { soportaPush, suscribirEsteEquipo, olvidarEsteEquipo, probarAvisosPush }
      esté cerrado (supabase/functions/avisos-push). El service worker las muestra (public/sw-notificaciones.js).
    - Locales (si push no se puede: iPhone sin instalar la app, modo demostración, no administrador): solo
      mientras el panel está abierto aunque esté minimizado.
-   Con push, las locales se apagan para no avisar dos veces lo mismo.
+   Con push, las locales solo dan lo que la nube todavía no manda, para no avisar dos veces lo mismo.
    Solo avisos tipo 'error' (falla crítica, sin señal, envíos con error, cortes con diferencia, mínimos). */
 
 export const soportaNotificaciones = () => typeof window !== 'undefined' && 'Notification' in window
@@ -43,16 +44,22 @@ export function useNotificacionesSistema(avisos, listo = true) {
       if (soportaPush() && perfil && !esAdmin) olvidarEsteEquipo()
       return
     }
-    suscribirEsteEquipo().then(() => vigente && setConPush(true), () => vigente && setConPush(false))
+    suscribirEsteEquipo({ alAbrir: true }).then(() => vigente && setConPush(true), (error) => {
+      if (error instanceof EquipoQuitado) {
+        setActivas(false)
+        toast.warning('Este equipo ya no recibe avisos', 'Lo quitaron desde la campana, en «Equipos». Si lo sigues usando, toca «Activar» ahí mismo.')
+      }
+      if (vigente) setConPush(false)
+    })
     return () => { vigente = false }
-  }, [activas, permiso, puedePush, esAdmin, perfil])
+  }, [activas, permiso, puedePush, esAdmin, perfil, setActivas])
 
   useEffect(() => {
     if (!listo) return // sin datos todavía: la lista vacía no cuenta como "lo que había"
     const { ahora, nuevos } = porNotificar(vistos.current, avisos)
     vistos.current = ahora
-    if (!activas || conPush || permiso !== 'granted' || document.visibilityState === 'visible') return
-    nuevos.forEach(mostrar)
+    if (!activas || permiso !== 'granted' || document.visibilityState === 'visible') return
+    ;(conPush ? loQueNoMandaLaNube(nuevos) : nuevos).forEach(mostrar)
   }, [avisos, listo, activas, conPush, permiso])
 
   const activar = useCallback(async () => {

@@ -29,7 +29,7 @@ export function aErrorDatos(error, status) {
   // Tabla, vista o función que la base todavía no tiene (las de ruta llegan con la migración de venta en ruta)
   if (['PGRST205', 'PGRST202', '42P01', '42883'].includes(error?.code))
     return new ErrorDatos('La nube todavía no tiene lo necesario para esta pantalla. Avisa a quien les da soporte.', 'SIN_TABLAS')
-  if (/failed to fetch|networkerror|load failed/i.test(texto))
+  if (/failed to (fetch|send a request)|networkerror|load failed|aborterror/i.test(texto))
     return new ErrorDatos('No se pudo conectar. Revisa tu conexión a internet.', 'RED')
   // Una página de error del servicio (502, 504) en lugar de datos: es como no tener conexión
   if ((status >= 502 && status <= 504) || /<html|<!doctype|bad gateway|gateway time-?out|service unavailable/i.test(texto))
@@ -57,6 +57,7 @@ const PAGINA = 1000
 
 // Trae todas las filas de una consulta. `crear(opciones)` debe regresar una consulta nueva y ordenada.
 // Se detiene en `tope` filas y lo avisa en `truncado`, para no sumar decenas de miles en el navegador.
+// Lo que se trae es lo más reciente: ver `soloLoCargado` en lib/calculos.js.
 export async function traerTodo(crear, { tope = 20000 } = {}) {
   const { data, error, count, status } = await crear({ count: 'exact' }).range(0, PAGINA - 1)
   if (error) throw aErrorDatos(error, status)
@@ -98,3 +99,5 @@ export function conCache(clave, ms, consultar) {
 }
 
 export const limpiarCache = () => cache.clear()
+// «Actualizar» trae todo de nuevo, también lo que se guarda un rato
+if (typeof window !== 'undefined') window.addEventListener?.('app:refrescar', limpiarCache)

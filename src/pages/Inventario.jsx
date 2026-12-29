@@ -11,7 +11,6 @@ import FilaDesglose from '../components/FilaDesglose'
 import TituloTarjeta from '../components/TituloTarjeta'
 import KpiBar from '../components/KpiBar'
 import Pagination from '../components/Pagination'
-import VerMas from '../components/VerMas'
 import { usePorPartes } from '../hooks/usePorPartes'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
@@ -29,7 +28,7 @@ import { usePersistedState } from '../hooks/usePersistedState'
 import { useConsulta } from '../hooks/useConsulta'
 import { useSucursales } from '../hooks/useSucursales'
 import { listarProductos, listarExistencias, listarLimites, listarOrdenesPendientes } from '../api/inventario'
-import { armarInventario, NIVEL, esBajo, faltaEn, etiquetaCodigo } from '../lib/calculos'
+import { hojaValida, armarInventario, NIVEL, esBajo, faltaEn, etiquetaCodigo } from '../lib/calculos'
 import { cantidad, plural, sinAcentos, contiene } from '../utils/fmt'
 import Promociones from '../components/Promociones'
 import Grafica from '../components/Grafica'
@@ -137,7 +136,7 @@ export default function Inventario() {
     requestAnimationFrame(() => document.getElementById('inventario-lista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
   const [sucursalId, setSucursalId] = useEstadoSesion('inventario:sucursal', '')
-  const [page, setPage] = useState(1)
+  const [hoja, setPage] = useState(1)
   const [detalle, setDetalle] = useState(null)
   const [viewMode, setViewMode] = usePersistedState('inventario-view', 'grid')
 
@@ -189,6 +188,7 @@ export default function Inventario() {
     .slice(0, 10), [productos])
 
   const porPagina = viewMode === 'grid' ? PER_PAGE_GRID : PER_PAGE
+  const page = hojaValida(hoja, filtered.length, porPagina)
   const visibles = filtered.slice((page - 1) * porPagina, page * porPagina)
 
   useEffect(() => { setPage(1) }, [debouncedSearch, cat, soloBajos, sucursalId, viewMode])
@@ -339,7 +339,7 @@ export default function Inventario() {
           <div className="section-head">
             <div className="flex items-center gap-2">
               <Truck className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
-              <span className="section-head-text"><strong>Reabastecimiento pendiente</strong></span>
+              <span className="section-head-text"><strong>Pedidos de sucursales</strong></span>
               <span className="badge" style={{ background: 'rgba(180,35,24,.1)', color: '#B42318' }}>{ordenes.length} pedido{ordenes.length !== 1 ? 's' : ''}</span>
             </div>
             <span className="hidden sm:inline text-xs" style={{ color: '#59636F' }}>El sistema los genera solo cuando un producto baja de su mínimo</span>

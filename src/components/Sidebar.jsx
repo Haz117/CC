@@ -40,7 +40,7 @@ function NavItem({ path, icon: Icon, label, globo, abierto, onClose }) {
     <NavLink
       to={path}
       // Con el menú abierto hay una entrada de más en el historial (lib/atras.js): la pantalla nueva toma su lugar
-      replace={abierto && Boolean(window.history.state?.ventana)}
+      replace={abierto}
       onClick={onClose}
       aria-current={isActive ? 'page' : undefined}
       style={{
