@@ -1,5 +1,7 @@
 import { BadgePercent } from 'lucide-react'
 import { useConsulta } from '../hooks/useConsulta'
+import { usePorPartes } from '../hooks/usePorPartes'
+import VerMas from './VerMas'
 import { listarPromociones } from '../api/inventario'
 import { pesos, plural, diaCorto, diaLocal } from '../utils/fmt'
 
@@ -10,6 +12,7 @@ export default function Promociones({ sucursalId, nombreSucursal }) {
   const hoy = diaLocal()
   const { datos } = useConsulta(() => listarPromociones({ hoy }), [hoy])
   const promos = (datos ?? []).filter(p => !sucursalId || !p.sucursal_id || p.sucursal_id === sucursalId)
+  const vistas = usePorPartes(promos, 5)
   if (promos.length === 0) return null
   return (
     <div className="card overflow-hidden" id="promociones">
@@ -21,7 +24,7 @@ export default function Promociones({ sucursalId, nombreSucursal }) {
         </div>
       </div>
       <ul>
-        {promos.map(p => (
+        {vistas.visibles.map(p => (
           <li key={p.id} className="flex items-center justify-between gap-3" style={{ padding: '12px 14px', borderTop: '1px solid #E6DED6' }}>
             <span className="min-w-0">
               <span className="block text-sm font-semibold" style={{ color: '#20242A' }}>
@@ -38,6 +41,7 @@ export default function Promociones({ sucursalId, nombreSucursal }) {
             </span>
           </li>
         ))}
+        {vistas.pieza.faltan > 0 && <li style={{ padding: '4px 14px', borderTop: '1px solid #E6DED6' }}><VerMas {...vistas.pieza} /></li>}
       </ul>
     </div>
   )

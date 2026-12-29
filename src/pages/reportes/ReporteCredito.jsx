@@ -10,7 +10,7 @@ import { descargarExcel } from '../../utils/excel'
 import { useConsulta } from '../../hooks/useConsulta'
 import { listarSaldosCredito } from '../../api/organizacion'
 import { pesos, fmtDec } from '../../utils/fmt'
-import { tooltipStyle, ejeMiles, tick, totalRow, celdaTotal } from './constantes'
+import { EN_GRAFICA, tooltipStyle, ejeMiles, tick, totalRow, celdaTotal } from './constantes'
 import { Kpis, SinDatos } from './piezas'
 import Grafica from '../../components/Grafica'
 
@@ -25,6 +25,7 @@ export default function ReporteCredito({ filtro, nombreSucursal, nombreCorto }) 
   // Sin respuesta no hay nada que resumir: solo el aviso, en vez de un reporte en ceros.
   if (q.datos === undefined) return <AvisoError error={q.error} onReintentar={q.recargar} />
   const total = saldos.reduce((s, x) => s + Math.max(0, x.saldo_centavos), 0)
+  const enGrafica = saldos.slice(0, EN_GRAFICA)
   const conAdeudo = saldos.filter(s => s.saldo_centavos > 0)
 
   return (
@@ -36,11 +37,11 @@ export default function ReporteCredito({ filtro, nombreSucursal, nombreCorto }) 
         { icon: AlertTriangle, label: 'Mayor adeudo',          value: conAdeudo[0] ? pesos(conAdeudo[0].saldo_centavos) : '—', nota: conAdeudo[0] ? nombreCorto(conAdeudo[0].sucursal_id) : 'sin adeudos' },
         { icon: CheckCircle2, label: 'Al corriente',          value: saldos.length - conAdeudo.length,                  nota: 'sin saldo pendiente' },
       ]} />
-      <ChartCard title="Saldo de crédito por sucursal" subtitle="Cargos menos abonos de los surtidos a crédito">
+      <ChartCard title="Saldo de crédito por sucursal" subtitle={`Cargos menos abonos de los surtidos a crédito${saldos.length > EN_GRAFICA ? `. Las ${EN_GRAFICA} que más deben; todas están abajo` : ''}`}>
         {saldos.length === 0 ? <SinDatos>Sin movimientos de crédito</SinDatos> : (
-          <Grafica titulo="Saldo de crédito por sucursal" datos={saldos.map(s => ({ n: nombreCorto(s.sucursal_id), v: s.saldo_centavos / 100 }))} etiqueta="n" valor="v">
+          <Grafica titulo="Saldo de crédito por sucursal" datos={enGrafica.map(s => ({ n: nombreCorto(s.sucursal_id), v: s.saldo_centavos / 100 }))} etiqueta="n" valor="v">
           <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={saldos.map(s => ({ id: s.sucursal_id, name: nombreCorto(s.sucursal_id), saldo: s.saldo_centavos / 100 }))} barCategoryGap="35%" maxBarSize={56}>
+            <BarChart data={enGrafica.map(s => ({ id: s.sucursal_id, name: nombreCorto(s.sucursal_id), saldo: s.saldo_centavos / 100 }))} barCategoryGap="35%" maxBarSize={56}>
               <CartesianGrid strokeDasharray="3 3" stroke="#F6F2EE" vertical={false} />
               <XAxis dataKey="name" tick={tick} axisLine={false} tickLine={false} />
               <YAxis tick={tick} axisLine={false} tickLine={false} tickFormatter={ejeMiles} width={52} />

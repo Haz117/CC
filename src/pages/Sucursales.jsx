@@ -12,6 +12,8 @@ import TituloTarjeta from '../components/TituloTarjeta'
 import FilaDesglose from '../components/FilaDesglose'
 import KpiBar from '../components/KpiBar'
 import Pagination from '../components/Pagination'
+import VerMas from '../components/VerMas'
+import { usePorPartes } from '../hooks/usePorPartes'
 import EmptyState from '../components/EmptyState'
 import AvisoError from '../components/AvisoError'
 import { useDebounce } from '../hooks/useDebounce'
@@ -26,6 +28,9 @@ import { pesos, pesosCorto, pesosEje, inicioDelMes, mesLargo, sinAcentos, contie
 import Grafica from '../components/Grafica'
 
 const PER_PAGE = 8
+// Con más barras que estas los nombres ya no se leen; las demás están en la lista de abajo
+const EN_GRAFICA = 8
+const corta = (nombre) => (nombre.length > 11 ? `${nombre.slice(0, 10).trimEnd()}…` : nombre)
 
 // Avance de la meta contra lo que ya debería llevar el mes a la fecha.
 function ritmoDe(avance) {
@@ -123,6 +128,9 @@ export default function Sucursales() {
     () => data.filter(s => !s.es_almacen && s.tipo !== 'RUTA').sort((a, b) => b.vendido - a.vendido),
     [data],
   )
+  const enGrafica = tiendas.slice(0, EN_GRAFICA)
+  // Primero la que va más atrasada, que es la que hay que atender
+  const metasVistas = usePorPartes(useMemo(() => tiendas.filter(s => s.meta).sort((a, b) => a.avance - b.avance), [tiendas]))
   const rango = (id) => tiendas.findIndex(s => s.id === id) + 1
 
   useEffect(() => { setPage(1) }, [debouncedSearch, filterStatus])
@@ -195,15 +203,15 @@ export default function Sucursales() {
       {tiendas.length > 1 && (
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
           <div className="card p-5 flex flex-col lg:col-span-3">
-            <TituloTarjeta icon={Store} titulo="Ventas del mes por sucursal" />
+            <TituloTarjeta icon={Store} titulo="Ventas del mes por sucursal">{tiendas.length > EN_GRAFICA ? `las ${EN_GRAFICA} que más venden` : null}</TituloTarjeta>
             {/* La gráfica ocupa el alto que le deje la tarjeta de al lado */}
             <div style={{ flex: 1, minHeight: 160, position: 'relative' }}>
             <div style={{ position: 'absolute', inset: 0 }}>
-            <Grafica titulo="Ventas del mes por sucursal" datos={tiendas.map(s => ({ n: nombreCorto(s.id), v: s.vendido / 100 }))} etiqueta="n" valor="v">
+            <Grafica titulo="Ventas del mes por sucursal" datos={enGrafica.map(s => ({ n: nombreCorto(s.id), v: s.vendido / 100 }))} etiqueta="n" valor="v">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={tiendas.map(s => ({ id: s.id, name: nombreCorto(s.id), ventas: s.vendido / 100, meta: s.meta, avance: s.avance, activa: s.activa }))} maxBarSize={32} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+              <BarChart data={enGrafica.map(s => ({ id: s.id, name: nombreCorto(s.id), ventas: s.vendido / 100, meta: s.meta, avance: s.avance, activa: s.activa }))} maxBarSize={32} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke="#E6DED6" />
-                <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#59636F' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="name" interval={window.innerWidth < 640 ? 'preserveStartEnd' : 0} tickFormatter={corta} tick={{ fontSize: 10, fill: '#59636F' }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 10, fill: '#59636F' }} axisLine={false} tickLine={false} width={46} tickCount={4} tickFormatter={pesosEje} />
                 <Tooltip
                   cursor={{ fill: '#FFF1E5' }}
@@ -216,7 +224,7 @@ export default function Sucursales() {
                   ) : null}
                 />
                 <Bar dataKey="ventas" radius={[5, 5, 0, 0]}>
-                  {tiendas.map(s => <Cell key={s.id} fill={!s.activa ? '#E6DED6' : s.meta ? ritmoDe(s.avance).color : '#B45309'} />)}
+                  {enGrafica.map(s => <Cell key={s.id} fill={!s.activa ? '#E6DED6' : s.meta ? ritmoDe(s.avance).color : '#B45309'} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -227,13 +235,14 @@ export default function Sucursales() {
 
           <div className="card p-5 flex flex-col gap-3.5 lg:col-span-2">
             <TituloTarjeta icon={Target} titulo="Avance de la meta mensual" className="mb-1" />
-            {tiendas.filter(s => s.meta).map(s => {
+            {metasVistas.visibles.map(s => {
               const r = ritmoDe(s.avance)
               return (
                 <FilaDesglose key={s.id} etiqueta={nombreCorto(s.id)} cuenta={`meta ${pesosCorto(s.meta)}`}
                   derecha={`${s.avance}%`} tonoDerecha={r.color} pct={Math.min(100, s.avance)} color={r.color} />
               )
             })}
+            <VerMas {...metasVistas.pieza} />
             {tiendas.every(s => !s.meta) && (
               <p className="text-xs" style={{ color: '#59636F' }}>No hay metas capturadas para {mes}.</p>
             )}

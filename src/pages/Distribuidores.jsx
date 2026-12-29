@@ -1,5 +1,5 @@
 ﻿import { useMemo, useState } from 'react'
-import { Users, Plus, Edit, UserX, Navigation, ShoppingCart, AlertTriangle, KeyRound, Truck, ChevronRight, ClipboardCheck, Warehouse, Route } from 'lucide-react'
+import { Users, Plus, Edit, UserX, Navigation, ShoppingCart, AlertTriangle, KeyRound, Truck, ChevronRight, Warehouse, Route } from 'lucide-react'
 import PageHeader from '../components/PageHeader'
 import EnVivo from '../components/EnVivo'
 import KpiBar from '../components/KpiBar'
@@ -8,6 +8,8 @@ import FiltroPeriodo from '../components/FiltroPeriodo'
 import SearchInput from '../components/SearchInput'
 import Segmentado from '../components/Segmentado'
 import Selector from '../components/Selector'
+import Pagination from '../components/Pagination'
+import { usePaginas } from '../hooks/usePorPartes'
 import ElegirUno from '../components/ElegirUno'
 import Badge from '../components/Badge'
 import Estado from '../components/Estado'
@@ -32,15 +34,13 @@ import { jornadasPorChofer, resumenJornadas } from '../lib/calculos'
 import { pesos, plural, rangoCorto, sinAcentos, contiene } from '../utils/fmt'
 import toast from '../utils/toast'
 
-/* Distribuidores: el personal de la app de ruta. Choferes (venden), encargados (autorizan
-   cancelaciones) y almacenistas (firman la carga y el cierre), cada uno con su PIN de 4 dígitos.
+/* Distribuidores: el personal de la app de ruta. Choferes (venden y entregan) y almacenistas (firman la carga y el cierre), cada uno con su PIN de 4 dígitos.
    Al agregar a alguien nuevo se crea también en `usuarios`, sin pasar por otra pantalla. */
 
-const ORDEN_ROL = [ROL_RUTA.CHOFER, ROL_RUTA.ENCARGADO, ROL_RUTA.ALMACEN]
-const COLOR_ROL = { CHOFER: 'orange', ENCARGADO: 'purple', ALMACEN: 'teal' }
+const ORDEN_ROL = [ROL_RUTA.CHOFER, ROL_RUTA.ALMACEN]
+const COLOR_ROL = { CHOFER: 'orange', ALMACEN: 'teal' }
 const PAPELES = [
   { valor: ROL_RUTA.CHOFER,    texto: 'Chofer',    detalle: 'Maneja y vende en la ruta',             icono: Truck },
-  { valor: ROL_RUTA.ENCARGADO, texto: 'Encargado', detalle: 'También puede salir a vender',          icono: ClipboardCheck },
   { valor: ROL_RUTA.ALMACEN,   texto: 'Almacén',   detalle: 'Entrega la carga y recibe el dinero',   icono: Warehouse },
 ]
 
@@ -129,7 +129,7 @@ function FormPersona({ persona, personal, rutas, onClose, onGuardado, onQuitar }
   )
 
   return (
-    <Modal title={nueva ? 'Agregar chofer o encargado' : persona.usuario?.nombre_completo} subtitle={nueva ? undefined : persona.usuario?.usuario} onClose={onClose}>
+    <Modal title={nueva ? 'Agregar chofer' : persona.usuario?.nombre_completo} subtitle={nueva ? undefined : persona.usuario?.usuario} onClose={onClose}>
       <div className="p-6 space-y-4">
         {/* Arriba y a la vista: en el teléfono, al fondo del formulario no se alcanzaba a ver */}
         {error && <p key={error} ref={el => el?.scrollIntoView({ block: 'center' })} className="text-sm font-semibold" role="alert" style={{ color: '#B42318' }}>{error}</p>}
@@ -219,6 +219,8 @@ export default function Distribuidores() {
         || String(a.usuario?.nombre_completo).localeCompare(String(b.usuario?.nombre_completo), 'es'))
   }, [personal.datos, rol, debouncedSearch])
 
+  const vistas = usePaginas(filas)
+
   const activos = (personal.datos ?? []).filter(p => p.activo)
   const cuantos = (rolRuta) => activos.filter(p => p.rol_ruta === rolRuta).length
   const error = personal.error || jornadas.error
@@ -252,7 +254,7 @@ export default function Distribuidores() {
       <PageHeader title="Choferes"
         estado={<EnVivo actualizando={personal.actualizando || jornadas.actualizando} error={error} />}>
         <button className="btn-primary" onClick={() => setEditando(null)} disabled={personal.datos === undefined}>
-          <Plus className="w-4 h-4" /> Agregar chofer o encargado
+          <Plus className="w-4 h-4" /> Agregar chofer
         </button>
       </PageHeader>
 
@@ -262,7 +264,7 @@ export default function Distribuidores() {
       </div>
 
       <KpiBar estado={estadoKpi} items={[
-        { icon: Users, label: 'Choferes', value: cuantos(ROL_RUTA.CHOFER), sub: `${plural(cuantos(ROL_RUTA.ENCARGADO), 'encargado')} · ${cuantos(ROL_RUTA.ALMACEN)} de almacén` },
+        { icon: Users, label: 'Choferes', value: cuantos(ROL_RUTA.CHOFER), sub: `${cuantos(ROL_RUTA.ALMACEN)} de almacén` },
         { icon: Navigation, label: 'En ruta ahora', value: r.enRuta, good: r.enRuta > 0, sub: r.sinCerrar ? `${r.sinCerrar} sin cerrar` : '—' },
         { icon: ShoppingCart, label: 'Vendido', value: pesos(r.vendido), sub: rangoCorto(dateFrom, dateTo) },
         { icon: AlertTriangle, label: 'A cargo de choferes', value: pesos(r.aCargo), alert: r.aCargo > 0, sub: r.conCargo ? plural(r.conCargo, 'jornada') : '—' },
@@ -290,9 +292,9 @@ export default function Distribuidores() {
           </div>
           {/* Celular: un renglón por persona; al tocarlo se edita (y desde ahí se quita el acceso) */}
           <ul className="sm:hidden lista-movil">
-            {filas.map(p => {
+            {vistas.visibles.map(p => {
               const stats = porChofer.get(p.usuario_id)
-              // Un encargado que también sale a vender se ve con sus ventas y lo que tiene a cargo
+              // Quien firma en el almacén y también sale a vender se ve con sus ventas y lo que tiene a cargo
               const esChofer = p.rol_ruta === ROL_RUTA.CHOFER || stats?.jornadas > 0
               return (
                 <li key={p.usuario_id} style={p.activo ? undefined : { opacity: 0.6 }}>
@@ -332,9 +334,9 @@ export default function Distribuidores() {
                 </tr>
               </thead>
               <tbody>
-                {filas.map(p => {
+                {vistas.visibles.map(p => {
                   const stats = porChofer.get(p.usuario_id)
-                  // Un encargado que también sale a vender se ve con sus ventas y lo que tiene a cargo
+                  // Quien firma en el almacén y también sale a vender se ve con sus ventas y lo que tiene a cargo
               const esChofer = p.rol_ruta === ROL_RUTA.CHOFER || stats?.jornadas > 0
                   return (
                     <tr key={p.usuario_id} style={p.activo ? undefined : { opacity: 0.6 }}>
@@ -377,12 +379,13 @@ export default function Distribuidores() {
               </tbody>
             </table>
           </div>
+          <Pagination {...vistas.pieza} />
           {personal.datos !== undefined && filas.length === 0 && (
             (personal.datos ?? []).length ? (
               <EmptyState icon={Users} title="Sin resultados" subtitle="Nadie coincide con la búsqueda o el filtro." />
             ) : (
               <EmptyState icon={Truck} title="Nadie tiene acceso todavía"
-                subtitle="Da acceso a choferes, encargados y almacenistas: en el teléfono del camión cada quien entra con su usuario y su PIN.">
+                subtitle="Da acceso a choferes y almacenistas: en el teléfono del camión cada quien entra con su usuario y su PIN.">
                 <button type="button" className="btn-primary mt-3" onClick={() => setEditando(null)}><Plus className="w-4 h-4" /> Dar el primer acceso</button>
               </EmptyState>
             )

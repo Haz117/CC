@@ -26,7 +26,7 @@ const PASOS = [
   'Abre esta página en el teléfono del camión (escanea el código QR con la cámara).',
   'Toca «Descargar la app». Si Android pregunta, permite instalar apps de esta fuente (Chrome → Instalar apps desconocidas).',
   'Abre el archivo descargado y toca «Instalar».',
-  'Entra con la cuenta del camión que te dio el administrador. Después cada quien entra con su nombre y su PIN.',
+  'Entra con la cuenta del camión que te dio el administrador. Después cada quien entra con su usuario y su PIN.',
 ]
 
 function CodigoQR({ texto, tamano = 168 }) {

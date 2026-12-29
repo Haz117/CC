@@ -10,6 +10,8 @@ import FilaDesglose from '../components/FilaDesglose'
 import TituloTarjeta from '../components/TituloTarjeta'
 import KpiBar from '../components/KpiBar'
 import Pagination from '../components/Pagination'
+import VerMas from '../components/VerMas'
+import { usePorPartes } from '../hooks/usePorPartes'
 import Modal from '../components/Modal'
 import ModalFooter from '../components/ModalFooter'
 import EmptyState from '../components/EmptyState'
@@ -77,7 +79,7 @@ function DarAcceso({ usuario, esRuta, onClose, onListo }) {
       <div className="p-6 space-y-4">
         <p className="text-sm" style={{ color: '#59636F' }}>
           {esRuta
-            ? <>Con este correo y contraseña se entra a la app en el teléfono de esta ruta. Los choferes y encargados se agregan en <strong>Choferes</strong> con su PIN.</>
+            ? <>Con este correo y contraseña se entra a la app en el teléfono de esta ruta. Los choferes se agregan en <strong>Choferes</strong> con su PIN.</>
             : <>Con este correo y contraseña {usuario.nombre.split(' ')[0]} entra a esta página. Si ya tenía una cuenta, se le cambia la contraseña.</>}
         </p>
         {errores.general && <p className="text-sm" role="alert" style={{ color: '#B42318' }}>{errores.general}</p>}
@@ -293,6 +295,7 @@ function AccesosBloqueados({ usuarios, nombreSucursal }) {
   const [dando, setDando] = useState(null)
   const [negando, setNegando] = useState(null)
   const lista = bloqueos.datos ?? []
+  const vistos = usePorPartes(lista, 5)
   if (lista.length === 0) return null
   const persona = (id) => usuarios.find(u => u.id === id)
   const dar = async (b) => {
@@ -317,7 +320,7 @@ function AccesosBloqueados({ usuarios, nombreSucursal }) {
         </div>
       </div>
       <ul className="divide-y" style={{ borderColor: '#EEF0F3' }}>
-        {lista.map(b => {
+        {vistos.visibles.map(b => {
           const u = persona(b.usuario_id)
           return (
             <li key={b.id} className="flex items-center justify-between gap-3 px-5 py-3 flex-wrap">
@@ -340,6 +343,7 @@ function AccesosBloqueados({ usuarios, nombreSucursal }) {
             </li>
           )
         })}
+        {vistos.pieza.faltan > 0 && <li className="px-5 py-1"><VerMas {...vistos.pieza} /></li>}
       </ul>
       {negando && <NoDejarEntrar bloqueo={negando} nombre={persona(negando.usuario_id)?.nombre_completo ?? 'La persona'}
         onClose={() => setNegando(null)} onListo={() => { setNegando(null); bloqueos.recargar() }} />}
@@ -406,6 +410,7 @@ export default function Usuarios() {
   useEscapeKey(() => { setSelectedUser(null); setPorVincular(null); setCreando(false); setCambiando(null) })
 
   const abrirVincular = (u) => { setSelectedUser(null); setPorVincular(u) }
+  const sucursalesVistas = usePorPartes(stats.porSucursal)
   const maxSucursal = Math.max(1, ...stats.porSucursal.map(s => s.total))
   const rolesDe = (s) => ROLES.filter(r => s.roles[r]).map(r => plural(s.roles[r], ...(PLURAL_ROL[r] ?? [etiquetaRol(r).toLowerCase()]))).join(' · ')
 
@@ -439,9 +444,10 @@ export default function Usuarios() {
         {/* Por sucursal y no por rol: los totales por rol ya están en el filtro de la tabla */}
         <div className="card p-5 flex flex-col gap-3.5 lg:col-span-3">
           <TituloTarjeta icon={Building2} titulo="Activos por sucursal" className="mb-0.5">{plural(stats.activos, 'usuario')}</TituloTarjeta>
-          {stats.porSucursal.map(s => (
+          {sucursalesVistas.visibles.map(s => (
             <FilaDesglose key={s.id ?? 'sin'} etiqueta={nombreCorto(s.id)} cuenta={rolesDe(s)} derecha={s.total} pct={Math.round(s.total / maxSucursal * 100)} color="#B45309" />
           ))}
+          <VerMas {...sucursalesVistas.pieza} />
           {stats.porSucursal.length === 0 && <p className="text-xs" style={{ color: '#59636F' }}>No hay usuarios activos.</p>}
         </div>
 

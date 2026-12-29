@@ -502,7 +502,7 @@ const PERSONAL_RUTA = [
   { usuario_id: 'usr-ruta-juan',   rol_ruta: 'CHOFER',    sucursal_id: null,               activo: true, usuario: { nombre_completo: 'Juan Pérez',    usuario: 'juan.perez',    activo: true } },
   { usuario_id: 'usr-ruta-carlos', rol_ruta: 'CHOFER',    sucursal_id: null,               activo: true, usuario: { nombre_completo: 'Carlos López',  usuario: 'carlos.lopez',  activo: true } },
   { usuario_id: 'usr-ruta-mario',  rol_ruta: 'CHOFER',    sucursal_id: 'suc-ruta-oriente', activo: true, usuario: { nombre_completo: 'Mario García',  usuario: 'mario.garcia',  activo: true } },
-  { usuario_id: 'usr-ruta-rosa',   rol_ruta: 'ENCARGADO', sucursal_id: null,               activo: true, usuario: { nombre_completo: 'Rosa Martínez', usuario: 'rosa.martinez', activo: true } },
+  { usuario_id: 'usr-ruta-rosa',   rol_ruta: 'CHOFER',    sucursal_id: null,               activo: true, usuario: { nombre_completo: 'Rosa Martínez', usuario: 'rosa.martinez', activo: true } },
   { usuario_id: 'usr-ruta-pedro',  rol_ruta: 'ALMACEN',   sucursal_id: null,               activo: true, usuario: { nombre_completo: 'Pedro Gómez',   usuario: 'pedro.gomez',   activo: true } },
 ]
 

@@ -11,6 +11,8 @@ import FilaDesglose from '../components/FilaDesglose'
 import TituloTarjeta from '../components/TituloTarjeta'
 import KpiBar from '../components/KpiBar'
 import Pagination from '../components/Pagination'
+import VerMas from '../components/VerMas'
+import { usePorPartes } from '../hooks/usePorPartes'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
 import AlertBanner from '../components/AlertBanner'
@@ -53,6 +55,7 @@ const colorDe = (color, i) => (/^#[0-9a-f]{6}$/i.test(color ?? '') ? color : COL
 /* ── Detalle: existencia por sucursal y presentaciones ─────── */
 function DetalleProducto({ producto: p, nombreSucursal, onClose }) {
   const presentaciones = (p.presentaciones ?? []).filter(x => x.activo !== false)
+  const existencias = usePorPartes(p.porSucursal, 8)
   return (
     <Modal title={p.nombre} subtitle={`Clave ${p.clave}`} maxWidth="lg" onClose={onClose}>
       <div className="p-6 space-y-5">
@@ -65,7 +68,7 @@ function DetalleProducto({ producto: p, nombreSucursal, onClose }) {
         <div>
           <p className="text-[0.8125rem] font-semibold mb-2" style={{ color: '#59636F' }}>Existencia por sucursal</p>
           <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid #E6DED6' }}>
-            {p.porSucursal.map(s => (
+            {existencias.visibles.map(s => (
               <div key={s.sucursal_id} className="flex items-center justify-between gap-3 px-4 py-2.5" style={{ borderBottom: '1px solid #E6DED6' }}>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold leading-snug" style={{ color: '#20242A' }}>{nombreSucursal(s.sucursal_id)}</p>

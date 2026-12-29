@@ -8,6 +8,8 @@ import AvisoError from '../components/AvisoError'
 import EnVivo from '../components/EnVivo'
 import { SkeletonLine } from '../components/Skeleton'
 import { useConsulta } from '../hooks/useConsulta'
+import { usePorPartes } from '../hooks/usePorPartes'
+import VerMas from '../components/VerMas'
 import { useEnfocarTitulo } from '../hooks/useEnfocarTitulo'
 import { useSucursales } from '../hooks/useSucursales'
 import { listarVentasResumen, listarUltimasVentas, listarDevoluciones } from '../api/ventas'
@@ -119,7 +121,7 @@ export default function Dashboard() {
         const vendido = delMes.get(m.sucursal_id)?.centavos ?? 0
         return { id: m.sucursal_id, vendido, meta: m.meta_centavos, avance: m.meta_centavos ? Math.round(vendido / m.meta_centavos * 100) : 0 }
       })
-      .sort((a, b) => b.avance - a.avance)
+      .sort((a, b) => a.avance - b.avance) // primero la que va más atrasada
 
     return {
       desdeDia: primera,
@@ -132,6 +134,7 @@ export default function Dashboard() {
 
   // Mientras llega la primera respuesta, o si falló, no hay cifras que mostrar: un cero se leería como dato real.
   const sinDatos = datos === undefined
+  const metasVistas = usePorPartes(r.metas)
   const abiertas = datos?.abiertas ?? []
   const ordenes  = datos?.ordenes ?? []
   const ultimas  = datos?.ultimas ?? []
@@ -222,7 +225,7 @@ export default function Dashboard() {
             </span>
             {cargando
               ? <SkeletonLine w="w-2/3" h="h-7" />
-              : <span className="kpi-cell-value" style={{ color: '#20242A' }}>{sinDatos ? '—' : value}</span>}
+              : <span className={`kpi-cell-value${String(value).length > 9 ? ' kpi-larga' : ''}`} style={{ color: '#20242A' }}>{sinDatos ? '—' : value}</span>}
             <span className="kpi-cell-sub" style={{ color: good ? '#146C34' : alert ? '#B42318' : '#59636F' }}>{sinDatos ? ' ' : sub}</span>
           </button>
         ))}
@@ -302,7 +305,7 @@ export default function Dashboard() {
         <div className="card p-5" style={tarjeta}>
           <Encabezado icon={Target} titulo={`Meta de ${mesNombre(hoy)}`} nota="Línea gris: avance esperado a hoy" accion="Ver sucursales" onAccion={ir('/sucursales')} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, flex: 1, justifyContent: 'space-around' }}>
-            {r.metas.map(m => {
+            {metasVistas.visibles.map(m => {
               const color = m.avance >= esperado ? '#146C34' : m.avance >= esperado * 0.8 ? '#8A5100' : '#B42318'
               return (
                 <div key={m.id}>
@@ -320,6 +323,7 @@ export default function Dashboard() {
                 </div>
               )
             })}
+            <VerMas {...metasVistas.pieza} />
             {!cargando && r.metas.length === 0 && <Vacio>{sinDatos ? 'No se pudieron cargar las metas.' : 'No hay metas capturadas para este mes.'}</Vacio>}
           </div>
         </div>

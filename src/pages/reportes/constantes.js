@@ -6,3 +6,6 @@ export const tooltipStyle = { borderRadius: 12, border: '1px solid #E6DED6' }
 export const tick = { fontSize: 11, fill: '#59636F' }
 export const totalRow = { background: '#FBF8F5', borderTop: '1px solid #E6DED6' }
 export const celdaTotal = 'px-4 py-3 text-sm font-bold'
+
+// Barras que caben con su nombre legible; las demás sucursales están en la tabla de abajo
+export const EN_GRAFICA = 10

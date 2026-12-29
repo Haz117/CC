@@ -435,6 +435,18 @@ export function estadoPedido(p) {
   return { texto: `En camino · ${p.ruta}`, color: 'orange' }
 }
 
+// En el mapa, un punto por ruta: el último lugar de cada camión (y el de la jornada que se está viendo).
+// Con un mes de muchas rutas serían cientos de puntos encimados. Las jornadas llegan de la más nueva a la más vieja.
+export function ultimaPorRuta(jornadas, elegida = null) {
+  const vistas = new Set()
+  return jornadas.filter(j => {
+    if (!Number.isFinite(j.lat)) return false
+    const primera = !vistas.has(j.sucursal_id)
+    vistas.add(j.sucursal_id)
+    return primera || j.jornada_id === elegida?.jornada_id
+  })
+}
+
 export function resumenJornadas(jornadas, ahora = Date.now()) {
   const r = { jornadas: jornadas.length, enRuta: 0, sinCerrar: 0, vendido: 0, ventas: 0, aCargo: 0, conCargo: 0, merma: 0 }
   for (const j of jornadas) {
@@ -521,7 +533,7 @@ const EXPLICACIONES_ENVIO = [
   [/^No existe el producto/i, 'El teléfono vendió un producto que la nube no conoce: se borró, o se dio de alta en una caja que todavía no lo sube.', 'Revisa que la caja del almacén diga «Al día» y pulsa Reintentar.'],
   [/^La (venta|jornada) .* todavía no llega/i, 'Llegó antes de tiempo: lo que va primero (la venta o la salida del camión) aún no sube del teléfono.', 'Se arregla solo: pulsa Reintentar en unos minutos.'],
   [/^(No existe el vehículo|El vehículo no existe o está inactivo)/i, 'El camión con el que salió ya no está dado de alta o está desactivado.', 'Actívalo en Rutas › Vehículos y pulsa Reintentar.'],
-  [/^(No existe la persona|La persona no existe o está desactivada)/i, 'El chofer o encargado de ese envío está dado de baja o ya no existe.', 'Revísalo en Choferes y pulsa Reintentar.'],
+  [/^(No existe la persona|La persona no existe o está desactivada)/i, 'El chofer de ese envío está dado de baja o ya no existe.', 'Revísalo en Choferes y pulsa Reintentar.'],
   [/^La presentación .* no es del producto/i, 'El teléfono tiene un catálogo viejo.', 'Pide al chofer que cierre y vuelva a abrir la app para actualizarlo, y pulsa Reintentar.'],
   [/^La jornada .* es de otra ruta/i, 'El teléfono mandó datos de un camión de otra ruta.', 'Revisa en qué ruta está registrado ese teléfono.'],
   [/^(Este teléfono|La ruta no está dada de alta)/i, 'El teléfono o la ruta está dado de baja o no registrado.', 'Revísalo en Rutas y pulsa Reintentar.'],

@@ -1194,6 +1194,9 @@ li.lista-movil-fila:active { background: #fff }
   font-size: clamp(1.3rem, 2.5vw, 1.7rem); font-weight: 700;
   letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums;
 }
+/* Millones con centavos: la cifra se achica lo justo para no salirse de su tarjeta */
+.kpi-cell, .kpi-enlace { container-type: inline-size }
+.kpi-cell-value.kpi-larga { font-size: clamp(.95rem, 14.5cqi, 1.75rem) }
 .kpi-cell-label {
   display: flex; align-items: center; gap: 7px;
   font-size: .8125rem; font-weight: 500; color: #59636F;

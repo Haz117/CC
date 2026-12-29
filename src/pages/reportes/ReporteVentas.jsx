@@ -10,7 +10,7 @@ import { listarVentasResumen, listarDevoluciones } from '../../api/ventas'
 import { Banknote, ShoppingCart, Wallet, XCircle } from 'lucide-react'
 import { resumenVentas, ventasPorDia, ventasPorSucursal, esCompletada } from '../../lib/calculos'
 import { pesos, diaCorto, fmtDec, mesLargo, diaLocal, inicioDelDia, sumarDias, plural } from '../../utils/fmt'
-import { COLORS, tooltipStyle, ejeMiles, tick, totalRow, celdaTotal } from './constantes'
+import { COLORS, EN_GRAFICA, tooltipStyle, ejeMiles, tick, totalRow, celdaTotal } from './constantes'
 import { Kpis, Parcial, SinDatos } from './piezas'
 import Grafica from '../../components/Grafica'
 
@@ -55,7 +55,7 @@ export default function ReporteVentas({ filtro, groupBy, nombreCorto }) {
   if (q.datos === undefined) return <AvisoError error={q.error} onReintentar={q.recargar} />
   const { resumen, porSucursal } = r
   const serie = groupBy === 'Sucursal'
-    ? porSucursal.map(s => ({ dia: s.sucursal_id, etiqueta: s.nombre, total: s.centavos / 100 }))
+    ? porSucursal.slice(0, EN_GRAFICA).map(s => ({ dia: s.sucursal_id, etiqueta: s.nombre, total: s.centavos / 100 }))
     : agrupar(r.dias, groupBy)
 
   return (
@@ -68,7 +68,7 @@ export default function ReporteVentas({ filtro, groupBy, nombreCorto }) {
         { icon: Wallet,       label: 'Ticket promedio',    value: pesos(resumen.ticketPromedio), nota: r.maximo ? `el más alto, ${pesos(r.maximo)}` : 'sin ventas' },
         { icon: XCircle,      label: 'Canceladas',        value: resumen.canceladas,            nota: resumen.canceladas ? pesos(resumen.cancelado) : 'sin cancelaciones', mal: resumen.canceladas > 0 },
       ]} />
-      <ChartCard title={`Ventas por ${groupBy.toLowerCase()}`} subtitle={`Total: ${pesos(resumen.vendido)}${resumen.devuelto ? ` · ya sin ${pesos(resumen.devuelto)} de devoluciones` : ''} · sin lo vendido en camiones`}>
+      <ChartCard title={`Ventas por ${groupBy.toLowerCase()}`} subtitle={`${groupBy === 'Sucursal' && porSucursal.length > EN_GRAFICA ? `Las ${EN_GRAFICA} que más venden; todas están abajo. ` : ''}Total: ${pesos(resumen.vendido)}${resumen.devuelto ? ` · ya sin ${pesos(resumen.devuelto)} de devoluciones` : ''} · sin lo vendido en camiones`}>
         {serie.every(s => !s.total) ? <SinDatos>Sin ventas en este periodo</SinDatos> : (
           <Grafica titulo="Ventas del periodo" datos={serie} etiqueta="etiqueta" valor="total">
           <ResponsiveContainer width="100%" height={280}>

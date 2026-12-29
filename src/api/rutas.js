@@ -17,10 +17,14 @@ const rpc = async (nombre, parametros) => {
 // Jornadas que salieron en el periodo, más las que siguen en ruta aunque hayan salido antes.
 export async function listarJornadas({ desde, hasta, sucursalId } = {}) {
   if (esDemo()) return (await demo()).listarJornadas({ desde, hasta, sucursalId })
-  let consulta = supabase.from('v_ruta_jornadas').select('*')
-    .or(`estado.eq.EN_RUTA,and(salida.gte."${desde}",salida.lt."${hasta}")`)
-  if (sucursalId) consulta = consulta.eq('sucursal_id', sucursalId)
-  return filas(consulta.order('salida', { ascending: false }).limit(1000))
+  // Con 15 rutas son más de 1,000 jornadas en tres meses: se piden todas, por partes
+  const { filas: jornadas } = await traerTodo(opciones => {
+    let consulta = supabase.from('v_ruta_jornadas').select('*', opciones)
+      .or(`estado.eq.EN_RUTA,and(salida.gte."${desde}",salida.lt."${hasta}")`)
+    if (sucursalId) consulta = consulta.eq('sucursal_id', sucursalId)
+    return consulta.order('salida', { ascending: false }).order('jornada_id')
+  })
+  return jornadas
 }
 
 // Ventas de una jornada, la más reciente primero, con su estado final y el ticket que se entregó.
@@ -127,11 +131,12 @@ export async function cambiarTelefono(id, activo) {
 // Vehículos, con su último chequeo.
 export async function listarVehiculos() {
   if (esDemo()) return (await demo()).listarVehiculos()
-  const [vehiculos, chequeos] = await Promise.all([
-    filas(supabase.from('vehiculos').select('id, numero_economico, placas, marca, modelo, anio, kilometraje, kilometraje_en, notas, activo').is('eliminado_en', null).order('numero_economico')),
-    filas(supabase.from('chequeos').select('id, vehiculo_id, fecha, resultado').order('fecha', { ascending: false }).limit(500)),
-  ])
-  return vehiculos.map(v => ({ ...v, ultimo_chequeo: chequeos.find(c => c.vehiculo_id === v.id) ?? null }))
+  // El último chequeo de cada uno: con los últimos 500 de todos, un camión parado salía como «Nunca»
+  const vehiculos = await filas(supabase.from('vehiculos')
+    .select('id, numero_economico, placas, marca, modelo, anio, kilometraje, kilometraje_en, notas, activo, chequeos!vehiculo_id(id, fecha, resultado)')
+    .is('eliminado_en', null).order('numero_economico')
+    .order('fecha', { referencedTable: 'chequeos', ascending: false }).limit(1, { referencedTable: 'chequeos' }))
+  return vehiculos.map(({ chequeos, ...v }) => ({ ...v, ultimo_chequeo: chequeos?.[0] ?? null }))
 }
 
 export async function guardarVehiculo({ id = null, numeroEconomico, placas, marca, modelo, anio, kilometraje, notas, activo = true }) {

@@ -47,10 +47,10 @@ export const PASOS = [
   {
     id: 'personal',
     escena: 'pin',
-    titulo: 'Da acceso a choferes y encargados',
+    titulo: 'Da acceso a los choferes',
     porque: 'En el teléfono del camión cada quien entra con su usuario y su PIN de 4 números.',
     como: [
-      'Entra a Choferes → «Agregar chofer o encargado», escribe su nombre, toca qué va a hacer y ponle un PIN.',
+      'Entra a Choferes → «Agregar chofer», escribe su nombre, toca qué va a hacer y ponle un PIN.',
       'Al terminar salen su usuario y su PIN: dáselos, con eso entra.',
       'Si la limitas a una ruta, solo podrá entrar en el teléfono de esa ruta.',
     ],
@@ -390,7 +390,7 @@ export const AYUDA = {
   },
   '/distribuidores': {
     puntos: [
-      'Aquí decides quién entra a la app del camión, con qué papel (chofer, encargado o almacén) y su PIN.',
+      'Aquí decides quién entra a la app del camión, con qué papel (chofer o almacén) y su PIN.',
       'Dos personas pueden tener el mismo PIN: en el teléfono cada quien entra con su usuario y su PIN.',
       'Dile a cada chofer su usuario (sale debajo de su nombre) y su PIN. El teléfono recuerda el último usuario.',
       '«A cargo» es el efectivo que cada chofer no ha entregado.',

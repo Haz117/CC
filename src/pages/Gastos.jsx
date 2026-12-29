@@ -11,6 +11,8 @@ import EmptyState from '../components/EmptyState'
 import FilaDesglose from '../components/FilaDesglose'
 import TituloTarjeta from '../components/TituloTarjeta'
 import Pagination from '../components/Pagination'
+import VerMas from '../components/VerMas'
+import { usePorPartes } from '../hooks/usePorPartes'
 import { SkeletonTableRows } from '../components/Skeleton'
 import { useConsulta } from '../hooks/useConsulta'
 import { useDebounce } from '../hooks/useDebounce'
@@ -62,6 +64,7 @@ export default function Gastos() {
       ? [x.concepto, CATEGORIA_GASTO[x.categoria], x.nota, nombreSucursal(x.sucursal_id)]
       : [x.nombre, nombreSucursal(x.sucursal_id)]).some(t => contiene(t ?? '', q)))
   }, [todos, buscado, enGastos, nombreSucursal])
+  const sucursalesVistas = usePorPartes(resumen.sucursales)
   const pagina = visibles.slice((page - 1) * PER_PAGE, page * PER_PAGE)
   useEffect(() => { setPage(1) }, [buscado, primerDia, sucursal, ver])
 
@@ -94,7 +97,7 @@ export default function Gastos() {
             <div className="card p-5">
               <TituloTarjeta icon={Store} titulo="En qué sucursal" />
               <div className="flex flex-col gap-3">
-                {resumen.sucursales.map(s => <FilaDesglose key={s.id} etiqueta={nombreSucursal(s.id)} derecha={pesos(s.centavos)} pct={Math.round(s.centavos / resumen.total * 100)} color="#B45309" />)}
+                {sucursalesVistas.visibles.map(s => <FilaDesglose key={s.id} etiqueta={nombreSucursal(s.id)} derecha={pesos(s.centavos)} pct={Math.round(s.centavos / resumen.total * 100)} color="#B45309" />)}
               </div>
             </div>
           )}

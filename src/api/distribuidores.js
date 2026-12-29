@@ -1,19 +1,20 @@
 import { supabase } from '../lib/supabase'
 import { esDemo, demo, filas, aErrorDatos } from './fuente'
 
-/* Personal de ruta: choferes, encargados (autorizan cancelaciones) y almacenistas (firman la carga
-   y el cierre). Son personas de `usuarios` con su fila en ruta_personal y un PIN de 4 dígitos que la
+/* Personal de ruta: choferes y almacenistas (firman la carga y el cierre). Son personas de `usuarios` con su fila en ruta_personal y un PIN de 4 dígitos que la
    app del camión revisa sin internet. El hash del PIN nunca se lee por la API. */
-export const ROL_RUTA = { CHOFER: 'CHOFER', ENCARGADO: 'ENCARGADO', ALMACEN: 'ALMACEN' }
-const ETIQUETA_ROL_RUTA = { CHOFER: 'Chofer', ENCARGADO: 'Encargado', ALMACEN: 'Almacén' }
+export const ROL_RUTA = { CHOFER: 'CHOFER', ALMACEN: 'ALMACEN' }
+const ETIQUETA_ROL_RUTA = { CHOFER: 'Chofer', ALMACEN: 'Almacén' }
 export const etiquetaRolRuta = (rol) => ETIQUETA_ROL_RUTA[rol] ?? rol ?? '—'
 
 export async function listarPersonalRuta() {
   if (esDemo()) return (await demo()).listarPersonalRuta()
-  return filas(
+  const personal = await filas(
     supabase.from('ruta_personal')
       .select('usuario_id, rol_ruta, sucursal_id, activo, actualizado_en, usuario:usuarios(nombre_completo, usuario, activo)'),
   )
+  // «Encargado» ya no se da de alta: hacía lo mismo que un chofer. Quien lo tenía sigue entrando y se ve como chofer.
+  return personal.map(p => (p.rol_ruta === 'ENCARGADO' ? { ...p, rol_ruta: ROL_RUTA.CHOFER } : p))
 }
 
 // Alta o cambio. Sin `pin` conserva el que tenía (al dar de alta es obligatorio).

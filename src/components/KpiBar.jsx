@@ -26,7 +26,7 @@ export default function KpiBar({ items = [], estado = null }) {
             </p>
             {estado === 'cargando'
               ? <SkeletonLine w="w-2/3" h="h-6" />
-              : <p className="kpi-cell-value" style={{ color: valueColor }}>{estado === 'error' ? '—' : item.value}</p>}
+              : <p className={`kpi-cell-value${String(item.value).length > 9 ? ' kpi-larga' : ''}`} style={{ color: valueColor }}>{estado === 'error' ? '—' : item.value}</p>}
             {item.sub && <p className="kpi-cell-sub">{estado ? ' ' : item.sub}</p>}
           </Caja>
         )

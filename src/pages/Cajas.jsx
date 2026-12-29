@@ -9,6 +9,7 @@ import FilaDesglose from '../components/FilaDesglose'
 import TituloTarjeta from '../components/TituloTarjeta'
 import KpiBar from '../components/KpiBar'
 import Pagination from '../components/Pagination'
+import { usePaginas } from '../hooks/usePorPartes'
 import Interruptor from '../components/Interruptor'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
@@ -166,6 +167,7 @@ function ComputadorasCaja() {
       estado: viejo ? { orden: 9, texto: 'No se sabe', color: 'gray' } : estadoDe(c) }))
     .sort((a, b) => a.estado.orden - b.estado.orden || String(a.sucursal).localeCompare(String(b.sucursal), 'es')),
   [consulta.datos, viejo, respaldos.datos])
+  const computadoras = usePaginas(lista, PER_PAGE)
   if (consulta.cargando) return <SkeletonTableRows rows={3} />
   if (consulta.error || lista.length === 0) return null
   const problemas = lista.filter(c => c.estado.orden <= 1 || c.sinRespaldo).length
@@ -192,7 +194,7 @@ function ComputadorasCaja() {
             </tr>
           </thead>
           <tbody>
-            {lista.map(c => (
+            {computadoras.visibles.map(c => (
               <tr key={c.dispositivo_id}>
                 <td>
                   <p className="text-sm font-semibold" style={{ color: '#20242A' }}>{c.nombre}</p>
@@ -211,6 +213,7 @@ function ComputadorasCaja() {
           </tbody>
         </table>
       </div>
+      <Pagination {...computadoras.pieza} />
       <p className="text-xs px-5 py-3" style={{ color: '#59636F' }}>
         «Desconectada»: lleva más de {MINUTOS_DESCONECTADA} minutos sin avisar (apagada o sin internet). Sigue vendiendo y sube todo al volver la conexión.
       </p>
@@ -283,6 +286,7 @@ export default function Cajas() {
   const porCajero = useMemo(() => diferenciasPorCajero(modelo.cortes, c => c.cajeroNombre), [modelo.cortes])
 
   const cortesVisibles = useMemo(() => soloDiferencia ? modelo.cortes.filter(c => (c.diferencia_centavos ?? 0) !== 0) : modelo.cortes, [modelo.cortes, soloDiferencia])
+  const abiertasVistas = usePaginas(modelo.abiertas, PER_PAGE)
   const paginados = useMemo(() => cortesVisibles.slice((page - 1) * PER_PAGE, page * PER_PAGE), [cortesVisibles, page])
 
   useEffect(() => { setPage(1) }, [debouncedSearch, sucursalId, desde, hasta, soloDiferencia])
@@ -334,7 +338,7 @@ export default function Cajas() {
 
           {/* Móvil: un renglón por caja; al tocarlo se abre su turno */}
           <ul className="sm:hidden lista-movil">
-            {modelo.abiertas.map(c => (
+            {abiertasVistas.visibles.map(c => (
               <li key={c.id}>
                 <button type="button" onClick={() => setDetalle(c)} className="lista-movil-fila" aria-label={`Ver turno de ${c.cajaNombre}, ${c.sucursal}`}>
                   <span className="flex items-center justify-between gap-3">
@@ -369,7 +373,7 @@ export default function Cajas() {
                 </tr>
               </thead>
               <tbody>
-                {modelo.abiertas.map(c => (
+                {abiertasVistas.visibles.map(c => (
                   <tr key={c.id}>
                     <td>
                       <p className="text-sm font-semibold" style={{ color: '#20242A' }}>{c.cajaNombre}</p>
@@ -394,6 +398,7 @@ export default function Cajas() {
             </table>
           </div>
 
+          <Pagination {...abiertasVistas.pieza} />
           {modelo.abiertas.length === 0 && abiertas.datos !== undefined && (
             <EmptyState icon={Monitor} title="Ninguna caja abierta" />
           )}

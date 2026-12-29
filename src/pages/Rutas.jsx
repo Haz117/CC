@@ -24,6 +24,10 @@ import Interruptor from '../components/Interruptor'
 import InfoCell from '../components/InfoCell'
 import EmptyState from '../components/EmptyState'
 import { SkeletonTableRows } from '../components/Skeleton'
+import Pagination from '../components/Pagination'
+import VerMas from '../components/VerMas'
+import SearchInput from '../components/SearchInput'
+import { usePaginas, usePorPartes } from '../hooks/usePorPartes'
 import { useConsulta } from '../hooks/useConsulta'
 import { usePeriodo } from '../hooks/usePeriodo'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
@@ -36,8 +40,8 @@ import {
   cancelarVentaRuta, listarPedidosSucursales, decidirCarga,
   buscarVentaRuta,
 } from '../api/rutas'
-import { resumenJornadas, resumenChequeos, estadoChequeo, enRuta, sinCerrar, sinUbicacionReciente, limitesDe, etiquetaMetodo, textoDesglose, MINUTOS_SIN_UBICACION, explicarEnvio, estadoPedido, esperaPermiso } from '../lib/calculos'
-import { pesos, hora, horario, diaCorto, fechaHora, haceCuanto, plural, rangoCorto } from '../utils/fmt'
+import { ultimaPorRuta, resumenJornadas, resumenChequeos, estadoChequeo, enRuta, sinCerrar, sinUbicacionReciente, limitesDe, etiquetaMetodo, textoDesglose, MINUTOS_SIN_UBICACION, explicarEnvio, estadoPedido, esperaPermiso } from '../lib/calculos'
+import { pesos, hora, horario, diaCorto, fechaHora, haceCuanto, plural, rangoCorto, sinAcentos, contiene } from '../utils/fmt'
 import toast from '../utils/toast'
 
 /* Ventas en ruta: lo que suben los teléfonos de los camiones (app cremeria-ruta).
@@ -110,7 +114,7 @@ function MapaRutas({ jornadas, elegida, onElegir, ahora }) {
   const puntos = deEsta(recorrido)
   const linea = (puntos ?? []).map(p => [p.lat, p.lng])
   const conVentas = (deEsta(ventas) ?? []).filter(v => Number.isFinite(v.lat))
-  const posiciones = jornadas.filter(j => Number.isFinite(j.lat))
+  const posiciones = ultimaPorRuta(jornadas, elegida)
 
   const limites = limitesDe(linea.length ? [...linea, ...conVentas.map(v => [v.lat, v.lng])] : posiciones.map(j => [j.lat, j.lng]))
   const clave = `${jornadaId}|${puntos ? 'listo' : 'cargando'}|${linea.length > 0}|${posiciones.length}`
@@ -479,6 +483,7 @@ function Jornadas({ rutas, cargandoRutas }) {
   const r = useMemo(() => resumenJornadas(jornadas, ahora), [jornadas, ahora])
   const ch = useMemo(() => resumenChequeos(jornadas), [jornadas])
   const sinSenal = jornadas.filter(j => sinUbicacionReciente(j, ahora)).length
+  const enPagina = usePaginas(jornadas)
   const elegida = jornadas.find(j => j.jornada_id === elegidaId) ?? jornadas.find(enRuta) ?? jornadas[0] ?? null
   const estadoKpi = cargando ? 'cargando' : datos === undefined ? 'error' : null
 
@@ -553,7 +558,7 @@ function Jornadas({ rutas, cargandoRutas }) {
               </div>
 
               <ul className="sm:hidden lista-movil">
-                {jornadas.map(j => {
+                {enPagina.visibles.map(j => {
                   const est = estadoDe(j, ahora)
                   const chq = estadoChequeo(j)
                   return (
@@ -595,7 +600,7 @@ function Jornadas({ rutas, cargandoRutas }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {jornadas.map(j => {
+                    {enPagina.visibles.map(j => {
                       const est = estadoDe(j, ahora)
                       const chq = estadoChequeo(j)
                       const actual = j.jornada_id === elegida?.jornada_id
@@ -640,6 +645,7 @@ function Jornadas({ rutas, cargandoRutas }) {
                   </tbody>
                 </table>
               </div>
+              <Pagination {...enPagina.pieza} />
             </div>
           )}
         </div>
@@ -782,6 +788,7 @@ function ListaRutas({ consulta, vehiculos, onIrA }) {
   const { datos, cargando, error, recargar } = consulta
   const [editando, setEditando] = useState(undefined) // undefined: cerrado · null: nueva · ruta: editar
   const rutas = datos ?? []
+  const vistas = usePaginas(rutas)
   useEscapeKey(() => setEditando(undefined))
 
   // Sin "¿Seguro?": se hace al momento y el aviso trae "Deshacer" unos segundos (dar de baja un
@@ -823,7 +830,7 @@ function ListaRutas({ consulta, vehiculos, onIrA }) {
                 </tr>
               </thead>
               <tbody>
-                {rutas.map(ru => (
+                {vistas.visibles.map(ru => (
                   <tr key={ru.sucursal_id}>
                     <td>
                       <p className="text-sm font-semibold" style={{ color: '#20242A' }}>{ru.nombre}</p>
@@ -843,6 +850,7 @@ function ListaRutas({ consulta, vehiculos, onIrA }) {
               </tbody>
             </table>
           </div>
+          <Pagination {...vistas.pieza} />
           {datos !== undefined && rutas.length === 0 && (
             vehiculos.length === 0 ? (
               <EmptyState icon={Truck} title="Primero da de alta un vehículo" subtitle="Cada ruta sale con un camión. Después regresa aquí para crear la ruta.">
@@ -940,6 +948,7 @@ function Vehiculos({ consulta }) {
   const { datos, cargando, error, recargar } = consulta
   const [editando, setEditando] = useState(undefined)
   const vehiculos = datos ?? []
+  const vistas = usePaginas(vehiculos)
   useEscapeKey(() => setEditando(undefined))
 
   return (
@@ -967,7 +976,7 @@ function Vehiculos({ consulta }) {
                 </tr>
               </thead>
               <tbody>
-                {vehiculos.map(v => {
+                {vistas.visibles.map(v => {
                   const chq = v.ultimo_chequeo ? estadoChequeo({ chequeo_resultado: v.ultimo_chequeo.resultado }) : null
                   return (
                     <tr key={v.id}>
@@ -997,6 +1006,7 @@ function Vehiculos({ consulta }) {
               </tbody>
             </table>
           </div>
+          <Pagination {...vistas.pieza} />
           {datos !== undefined && vehiculos.length === 0 && (
             <EmptyState icon={Truck} title="Aún no tienes vehículos" subtitle="Da de alta cada camión con su número económico, placas y kilometraje. Luego crea las rutas.">
               <button type="button" className="btn-primary mt-3" onClick={() => setEditando(null)}><Plus className="w-4 h-4" /> Agregar el primer vehículo</button>
@@ -1168,6 +1178,11 @@ function PedidosSucursales() {
   const { datos, cargando, error, recargar } = useConsulta(() => listarPedidosSucursales(7), [], { enVivo: ['ruta_envios'] })
   // Primero el que tiene a un chofer esperando
   const pedidos = [...(datos ?? [])].sort((a, b) => esperaPermiso(b) - esperaPermiso(a))
+  // Con muchas tiendas son cientos en una semana: se busca la que interesa
+  const [busca, setBusca] = useState('')
+  const q = sinAcentos(busca.trim())
+  const encontrados = q ? pedidos.filter(p => [p.sucursal, p.ruta, p.folio].some(x => contiene(x, q))) : pedidos
+  const vistos = usePorPartes(encontrados, 12)
   const cuenta = (f) => pedidos.filter(f).length
   return (
     <div className="space-y-4">
@@ -1184,8 +1199,11 @@ function PedidosSucursales() {
       {cargando && !datos ? <SkeletonTableRows rows={4} /> : pedidos.length === 0 ? (
         <EmptyState icon={PackageCheck} title="No hay pedidos" subtitle="Cuando el almacén surta una sucursal o un camión desde la caja, aparecerá aquí." />
       ) : (
+        <>
+        {pedidos.length > 12 && <SearchInput value={busca} onChange={setBusca} placeholder="Buscar sucursal, ruta o folio…" resultCount={q ? encontrados.length : undefined} />}
+        {encontrados.length === 0 && <EmptyState icon={PackageCheck} title="Sin resultados" subtitle="Ningún pedido coincide con la búsqueda." />}
         <ul className="space-y-2">
-          {pedidos.map(p => {
+          {vistos.visibles.map(p => {
             const est = estadoPedido(p)
             return (
               <li key={p.id} className="card p-4 flex flex-wrap items-start gap-3">
@@ -1203,7 +1221,9 @@ function PedidosSucursales() {
               </li>
             )
           })}
+          {vistos.pieza.faltan > 0 && <li><VerMas {...vistos.pieza} /></li>}
         </ul>
+        </>
       )}
     </div>
   )
