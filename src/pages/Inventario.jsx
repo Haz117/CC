@@ -235,6 +235,8 @@ export default function Inventario() {
         <div style={{ flex: 1, minWidth: 200 }}>
           <SearchInput value={search} onChange={setSearch} placeholder="Buscar por nombre o clave…" resultCount={filtered.length} />
         </div>
+        {/* La sucursal cambia toda la pantalla (indicadores, gráficas y productos): va antes que la categoría */}
+        <SelectorSucursal value={sucursalId} onChange={setSucursalId} sucursales={sucursales} />
         <Selector
           value={cat}
           onChange={setCat}
@@ -273,11 +275,6 @@ export default function Inventario() {
 
       {/* Lo que más se hace aquí es buscar un producto: va primero, y al buscar se quita lo demás de en medio */}
       <div className="card overflow-hidden">{toolbar}</div>
-
-      {/* La sucursal cambia toda la pantalla (indicadores, gráficas y productos): va arriba */}
-      <div className="barra-filtros">
-        <SelectorSucursal value={sucursalId} onChange={setSucursalId} sucursales={sucursales} />
-      </div>
 
       {!buscando && <KpiBar estado={estadoKpi} items={[
         { icon: Package, label: 'Productos', value: productos.length,                          sub: `en ${plural(categorias.length, 'categoría')}`,

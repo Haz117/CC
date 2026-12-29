@@ -1,3 +1,4 @@
+import { tranquilo } from '../lib/movimiento'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -33,7 +34,7 @@ function irASeccion(id) {
   const el = document.getElementById(id)
   if (!el) return
   if (el.tagName === 'DETAILS') el.open = true   // un tutorial: se abre
-  const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const suave = !tranquilo()
   el.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'start' })
   el.focus({ preventScroll: true })
 }

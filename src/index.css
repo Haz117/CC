@@ -168,11 +168,10 @@ button.card-glow:hover { background: #FBF8F5; border-color: #CFC5BB }
 /* Compact filter inputs used in search bars / filter rows */
 .filter-input {
   padding: 8px 12px;
-  font-size: .875rem; border: 1.5px solid #CFC5BB;
-  border-radius: 12px; background: #fff;
+  font-size: .875rem; border: 1px solid #E6DED6;
+  border-radius: 10px; background: #fff;
   color: #20242A; outline: none; font-family: inherit;
   transition: border-color .15s, box-shadow .15s, background .15s;
-  box-shadow: 0 1px 3px rgba(0,0,0,.04);
 }
 .filter-input:focus,
 .filter-input:focus-visible {
@@ -634,7 +633,7 @@ button.card-glow:hover { background: #FBF8F5; border-color: #CFC5BB }
   background: #FFFFFF;
 }
 .filter-input:hover:not(:focus) {
-  border-color: #8F8377;
+  border-color: #CFC5BB;
   background: #FFFFFF;
 }
 
@@ -656,7 +655,6 @@ kbd {
 
 /* ── ConfirmDialog icon ring ── */
 /* El anillo de la ventana de confirmación queda quieto: nada late en la app */
-.confirm-icon-ring { animation: none }
 
 /* Renglones: solo el cambio de fondo al pasar el ratón */
 .table-modern tbody tr {
@@ -819,8 +817,7 @@ input[type="checkbox"], input[type="radio"] {
   display: inline-flex; align-items: center; gap: 8px;
   height: 40px; padding: 0 12px 0 11px;
   font: inherit; font-size: .875rem; font-weight: 600; color: #20242A;
-  background: #fff; border: 1.5px solid #CFC5BB; border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0,0,0,.04);
+  background: #fff; border: 1px solid #E6DED6; border-radius: 10px;
   cursor: pointer; white-space: nowrap; text-align: left;
   -webkit-tap-highlight-color: transparent;
   transition: border-color .15s, box-shadow .15s, background .15s, transform .1s;
@@ -828,7 +825,7 @@ input[type="checkbox"], input[type="radio"] {
 .control-nativo:active { transform: scale(.98); background: #FBF8F5 }
 .control-nativo:focus-visible { outline: none; border-color: #B45309; box-shadow: 0 0 0 3.5px rgba(180,83,9,.14) }
 .control-nativo[aria-expanded="true"] { border-color: #B45309; box-shadow: 0 0 0 3.5px rgba(180,83,9,.14) }
-.control-nativo-icono { width: 16px; height: 16px; flex-shrink: 0; color: #B45309 }
+.control-nativo-icono { width: 16px; height: 16px; flex-shrink: 0; color: #59636F }
 .control-nativo-texto { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis }
 .control-nativo-flecha { width: 16px; height: 16px; flex-shrink: 0; color: #59636F; transition: transform .2s }
 .control-nativo[aria-expanded="true"] .control-nativo-flecha { transform: rotate(180deg); color: #B45309 }
@@ -836,11 +833,11 @@ input[type="checkbox"], input[type="radio"] {
 /* ── Control segmentado (atajos de periodo) ── */
 .segmentado {
   display: inline-flex; gap: 2px; padding: 3px;
-  height: 40px; border-radius: 12px;
-  background: #E6DED6;
+  height: 40px; border-radius: 10px;
+  background: #EFE8E1;
 }
 .segmentado-opcion {
-  flex: 1 1 auto; padding: 0 14px; border-radius: 9px;
+  flex: 1 1 auto; padding: 0 14px; border-radius: 8px;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   font: inherit; font-size: .8125rem; font-weight: 600; color: #475263;
   background: transparent; border: none; cursor: pointer; white-space: nowrap;
@@ -981,7 +978,7 @@ input[type="checkbox"], input[type="radio"] {
 
 /* El resaltado al pasar el puntero solo con ratón: en pantallas táctiles se queda pegado tras el toque */
 @media (hover: hover) {
-  .control-nativo:hover { border-color: #FFE0C7 }
+  .control-nativo:hover { border-color: #CFC5BB; background: #FBF8F5 }
   .segmentado-opcion:hover { color: #20242A }
   .opcion:hover { background: #FFF1E5 }
   .calendario-flecha:hover:not(:disabled) { background: #FFE0C7 }
@@ -1723,3 +1720,25 @@ h1[tabindex="-1"]:focus, h1[tabindex="-1"]:focus-visible { outline: none }
 }
 .ayuda-recorrido:hover { background: #FFE7D3 }
 .ayuda-recorrido:focus-visible { outline: 2px solid #B45309; outline-offset: 2px }
+
+/* ── Pregunta antes de hacer algo: título, qué pasa y dos botones; sin adornos ── */
+.confirmar { padding: 22px 22px 18px; text-align: left; }
+.confirmar h2 { display: flex; align-items: center; gap: 9px; font-size: 1.0625rem; font-weight: 700; letter-spacing: -.01em; color: #20242A; }
+.confirmar h2 svg { color: #B42318; flex-shrink: 0; }
+.confirmar p { margin-top: 8px; font-size: .9375rem; line-height: 1.5; color: #475263; }
+.confirmar-botones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.confirmar-peligro { background: #B42318; }
+.confirmar-peligro:hover { background: #97190F; }
+@media (max-width: 640px) {
+  .confirmar-botones > button { flex: 1; min-height: 48px; font-size: .9375rem; }
+  /* La hoja pegada a las orillas de abajo: quedaba flotando a unos puntos con las esquinas rectas */
+  .modal-overlay { padding: 2rem 0 0; }
+  .modal-card { max-width: none; padding-bottom: env(safe-area-inset-bottom); }
+}
+
+/* ── Tranquilo: lo decide lib/movimiento.js cuando el equipo no aguanta las animaciones. Los indicadores de espera sí
+   giran: si se quedan quietos parece que la página se congeló. ── */
+.tranquilo *:not(.animate-spin):not(.page-loader-spinner), .tranquilo *::before, .tranquilo *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+.tranquilo .ilus * { animation: none !important; opacity: 1 !important; stroke-dashoffset: 0 !important }
+.tranquilo .ilus .ilus-tacha, .tranquilo .ilus .ilus-reintenta { opacity: 0 !important }
+.tranquilo .recorrido-foco::after, .tranquilo .recorrido-dedo, .tranquilo .recorrido-tarjeta, .tranquilo .tutorial-paso, .tranquilo .tutorial-numero, .tranquilo .tutorial-avance span.actual { animation: none !important }

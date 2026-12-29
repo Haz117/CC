@@ -1,5 +1,5 @@
 // La pantalla de entrada vive en index.html para verse antes de que baje la app; aquí se quita al estar lista.
-const FUNDIDO_MS = 200
+const FUNDIDO_MS = 320
 
 /**
  * Cuánto falta para quitarla. En el teléfono se queda al menos un momento: si se quitaba al instante solo se veía un

@@ -10,7 +10,7 @@ import { Dato } from './piezas'
 
 /* ── Mi cuenta: lo que mi_perfil() dice de la sesión ───────── */
 export default function MiCuenta() {
-  const { perfil, cerrarSesion } = useAuth()
+  const { perfil, preguntarSalida } = useAuth()
   const [cambiarClave, setCambiarClave] = useState(false)
 
   return (
@@ -42,7 +42,7 @@ export default function MiCuenta() {
       </div>
 
       <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
-        <button className="btn-secondary" onClick={cerrarSesion}><LogOut className="w-4 h-4" /> Cerrar sesión</button>
+        <button className="btn-secondary" onClick={preguntarSalida}><LogOut className="w-4 h-4" /> Cerrar sesión</button>
         <button className="btn-primary" onClick={() => setCambiarClave(true)}><KeyRound className="w-4 h-4" /> Cambiar contraseña</button>
       </div>
 

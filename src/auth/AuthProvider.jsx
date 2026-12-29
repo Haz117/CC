@@ -5,7 +5,9 @@ import { cerrarCanales } from '../lib/tiempoReal'
 import { fijarDemo, esDemo, limpiarCache, demo } from '../api/fuente'
 import { olvidarEsteEquipo } from '../api/push'
 import { esAdmin } from '../lib/navegacion'
+import ConfirmDialog from '../components/ConfirmDialog'
 import { fijarDueno, borrarCopias } from '../lib/copiaLocal'
+import { pasarCortina } from '../lib/movimiento'
 
 // El último perfil validado, para poder abrir el panel sin señal (solo el de la sesión guardada en
 // este equipo; se borra al cerrar sesión). Al volver la conexión se valida de nuevo contra la base.
@@ -33,6 +35,17 @@ const NO_ES_ADMIN = 'Sin acceso: esta página es solo para el administrador.'
 const demoDisponible = !supabaseConfigurado || import.meta.env.VITE_MODO_DEMO === 'true'
 
 class AccesoDenegado extends Error {}
+
+// De la contraseña al panel con la animación de entrada. Al volver a abrir la página ya con sesión no hay
+// pantalla de acceso de dónde salir: se pone directo.
+const conEntrada = (poner) => {
+  const marca = document.querySelector('.acceso-marca')
+  if (!marca) return poner()
+  return pasarCortina(poner, {
+    marca, color: '#B45309',
+    lista: () => !document.querySelector('.page-loader') && document.getElementById('main-content')?.textContent.trim(),
+  })
+}
 
 // Sin internet y con la sesión vencida, Auth insiste medio minuto en renovarla antes de contestar: no se le espera.
 const conLimite = (promesa, ms = 4000) => Promise.race([
@@ -76,6 +89,8 @@ export default function AuthProvider({ children }) {
     ponerRecuperando(si)
     try { if (si) sessionStorage.setItem(RECUPERANDO, '1'); else sessionStorage.removeItem(RECUPERANDO) } catch { /* sin almacenamiento */ }
   }, [])
+  const recuperandoRef = useRef(recuperando)
+  useEffect(() => { recuperandoRef.current = recuperando }, [recuperando])
   const cuenta  = useRef(null) // id de Auth cuyo perfil ya está validado
   const enCurso = useRef(null)
   const entrarRef = useRef(null)
@@ -110,9 +125,14 @@ export default function AuthProvider({ children }) {
         fijarDueno(sesion.user.id)
         guardarPerfil(sesion.user.id, nuevo)
         // En las revalidaciones el perfil casi nunca cambia: se conserva el objeto para no repintar todo.
-        setPerfil(previo => (previo && JSON.stringify(previo) === JSON.stringify(nuevo) ? previo : nuevo))
-        setAviso(null)
-        setEstado('dentro')
+        const poner = () => {
+          if (cerrada.current) return
+          setPerfil(previo => (previo && JSON.stringify(previo) === JSON.stringify(nuevo) ? previo : nuevo))
+          setAviso(null)
+          setEstado('dentro')
+        }
+        if (recuperandoRef.current) poner() // la que sigue es escribir la contraseña nueva, no el panel
+        else await conEntrada(poner)
       } catch (error) {
         if (cerrada.current) return
         if (error instanceof AccesoDenegado) {
@@ -218,6 +238,10 @@ export default function AuthProvider({ children }) {
     salir()
   }, [salir])
 
+  // Los botones de «Cerrar sesión» preguntan: están junto a otros y un toque de más sacaba a la persona
+  const [preguntando, setPreguntando] = useState(false)
+  const preguntarSalida = useCallback(() => setPreguntando(true), [])
+
   const recuperarContrasena = useCallback(async (correo) => {
     const { error } = await supabase.auth.resetPasswordForEmail(correo, { redirectTo: window.location.origin })
     if (error) throw new Error(mensajeAuth(error))
@@ -233,9 +257,11 @@ export default function AuthProvider({ children }) {
   const entrarDemo = useCallback(async () => {
     const { PERFIL_DEMO } = await demo()
     fijarDemo(PERFIL_DEMO)
-    setPerfil({ ...PERFIL_DEMO, correo: 'demo@cremeria.mx', demo: true })
-    setAviso(null)
-    setEstado('dentro')
+    await conEntrada(() => {
+      setPerfil({ ...PERFIL_DEMO, correo: 'demo@cremeria.mx', demo: true })
+      setAviso(null)
+      setEstado('dentro')
+    })
   }, [])
 
   const valor = useMemo(() => ({
@@ -243,8 +269,19 @@ export default function AuthProvider({ children }) {
     modoDemo: Boolean(perfil?.demo),
     demoDisponible, supabaseConfigurado, errorConfiguracion,
     limpiarAviso: () => setAviso(null),
-    iniciarSesion, cerrarSesion, recuperarContrasena, cambiarContrasena, entrarDemo,
-  }), [estado, perfil, aviso, recuperando, iniciarSesion, cerrarSesion, recuperarContrasena, cambiarContrasena, entrarDemo])
+    iniciarSesion, cerrarSesion, preguntarSalida, recuperarContrasena, cambiarContrasena, entrarDemo,
+  }), [estado, perfil, aviso, recuperando, iniciarSesion, cerrarSesion, preguntarSalida, recuperarContrasena, cambiarContrasena, entrarDemo])
 
-  return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={valor}>
+      {children}
+      {preguntando && (
+        <ConfirmDialog type="normal" title="¿Cerrar sesión?"
+          message="Para volver a entrar necesitas tu usuario y tu contraseña. Este equipo deja de recibir avisos."
+          confirmLabel="Cerrar sesión" cancelLabel="Regresar"
+          onConfirm={() => { setPreguntando(false); cerrarSesion() }}
+          onCancel={() => setPreguntando(false)} />
+      )}
+    </AuthContext.Provider>
+  )
 }

@@ -2,12 +2,13 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { createPortal } from 'react-dom'
 import { Pointer } from 'lucide-react'
 import Ilustracion from './Ilustracion'
+import { tranquilo } from '../lib/movimiento'
 import { buscarObjetivo, posicionTarjeta, marcarRecorrido } from '../lib/recorridos'
 
 const HOLGURA = 8 // espacio entre el objetivo y el borde del foco
 
 const esMovil = () => window.matchMedia('(max-width: 640px)').matches
-const sinMovimiento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const sinMovimiento = tranquilo
 
 /* Recorrido guiado sobre la pantalla real (ver lib/recorridos.js). El foco se desliza de un elemento al otro y
    oscurece lo demás; la tarjeta explica cada paso. Teclado: ← → para moverse, Escape para salir; el foco del

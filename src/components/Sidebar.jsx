@@ -83,7 +83,7 @@ function NavItem({ path, icon: Icon, label, hace, globo, abierto, onClose }) {
 export default function Sidebar({ open, onClose, ancha, globos = {} }) {
   const cerrar = useRef(null)
   const regreso = useRef(null)
-  const { perfil, cerrarSesion } = useAuth()
+  const { perfil, preguntarSalida } = useAuth()
   const groups = GRUPOS
   const rol = etiquetaRol(perfil?.rol)
   const { enLinea } = useSincronizacion()
@@ -207,7 +207,7 @@ export default function Sidebar({ open, onClose, ancha, globos = {} }) {
           </div>
 
           <button
-            onClick={() => { onClose(); cerrarSesion() }}
+            onClick={() => { onClose(); preguntarSalida() }}
             style={{
               width: '100%', display: 'flex', alignItems: 'center', gap: 10,
               padding: '9px 12px', borderRadius: 10, cursor: 'pointer',

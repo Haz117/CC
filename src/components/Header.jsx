@@ -26,7 +26,7 @@ const notifStyle = {
 export default function Header({ onMenuClick, onOpenPalette, avisos = [], notificaciones }) {
   const navigate   = useNavigate()
   const location   = useLocation()
-  const { perfil, cerrarSesion } = useAuth()
+  const { perfil, preguntarSalida } = useAuth()
   const [notifOpen,    setNotifOpen]    = useState(false)
   const [profileOpen,  setProfileOpen]  = useState(false)
   const [spinning,     setSpinning]     = useState(false)
@@ -295,7 +295,7 @@ export default function Header({ onMenuClick, onOpenPalette, avisos = [], notifi
                 <div className="py-1" style={{ borderTop: '1px solid #F6F2EE' }}>
                   <button
                     role="menuitem"
-                    onClick={() => { closeAll(); cerrarSesion() }}
+                    onClick={() => { closeAll(); preguntarSalida() }}
                     className="header-menu-btn-danger"
                   >
                     <LogOut className="w-4 h-4" />
