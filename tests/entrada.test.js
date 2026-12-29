@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import { esperaDeEntrada } from '../src/lib/entrada.js'
 
 test('la pantalla de entrada se alcanza a ver en el teléfono y no hace esperar en la computadora', () => {
-  assert.equal(esperaDeEntrada(300, true), 800)
+  assert.equal(esperaDeEntrada(300, true), 200)
   assert.equal(esperaDeEntrada(4000, true), 0)
   assert.equal(esperaDeEntrada(300, false), 0)
 })

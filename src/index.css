@@ -117,16 +117,12 @@ body {
 ═══════════════════════════════════════════════════════ */
 .card {
   background: #fff;
-  border-radius: 16px;
-  border: none;
-  box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.06);
-  transition: box-shadow .22s ease, transform .22s ease;
+  border-radius: 10px;
+  border: 1px solid #E6DED6;
 }
-/* Las tarjetas no se levantan ni brillan al pasar el ratón: solo las que se pueden tocar cambian, y apenas */
-.card:hover { box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.06) }
 
 .card-glow { transition: box-shadow .28s cubic-bezier(.4,0,.2,1), transform .28s cubic-bezier(.4,0,.2,1) }
-button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(0,0,0,.08) }
+button.card-glow:hover { background: #FBF8F5; border-color: #CFC5BB }
 
 /* ═══════════════════════════════════════════════════════
    SKELETON
@@ -226,8 +222,8 @@ button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(
 ═══════════════════════════════════════════════════════ */
 .badge {
   display:inline-flex; align-items:center;
-  padding:2px 8px; font-size:.75rem; font-weight:600; line-height:1.5;
-  border-radius:6px; white-space:nowrap;
+  padding:2px 10px; font-size:.75rem; font-weight:600; line-height:1.5;
+  border-radius:999px; white-space:nowrap;
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -437,41 +433,50 @@ button.card-glow:hover { box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 6px 20px rgba(
 /* ═══════════════════════════════════════════════════════
    PANTALLAS DE ACCESO (login / recuperar / nueva contraseña)
 ═══════════════════════════════════════════════════════ */
-.acceso {
-  min-height: 100vh; min-height: 100dvh;
-  display: flex; background: #fff;
-}
+.acceso { min-height: 100vh; min-height: 100dvh; display: flex; background: #fff; color: #20242A; }
+.acceso-marca { flex: 1 1 46%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 48px; color: #fff; background: #B45309; text-align: center; }
+.acceso-queso { width: 92px; height: auto; margin-bottom: 22px; }
+.acceso-nombre { font-weight: 700; font-size: 2.25rem; letter-spacing: -.01em; line-height: 1.1; }
+.acceso-rol { font-size: 1.0625rem; margin-top: 4px; }
+.acceso-form { flex: 1 1 54%; display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 40px max(32px, calc((54vw - 380px) / 2)); }
+.acceso-titulo { font-weight: 700; font-size: 1.75rem; letter-spacing: -.02em; line-height: 1.15; }
+.acceso-subtitulo { font-size: 1rem; color: #59636F; line-height: 1.5; margin-top: 8px; }
+.acceso-form form, .acceso-form > .acceso-aviso { margin-top: 24px; }
+.acceso-campo { margin-bottom: 18px; }
+.acceso-campo label { display: block; font-size: .9375rem; font-weight: 600; margin-bottom: 7px; }
+.acceso-campo > div { position: relative; }
+.acceso-campo > div > svg { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); width: 19px; height: 19px; color: #59636F; pointer-events: none; }
+.acceso-campo > div:focus-within > svg { color: #B45309; }
+.acceso-campo .input-field { height: 52px; padding: 0 52px 0 46px; font-size: 1rem; }
+.acceso-ojo { position: absolute; right: 2px; top: 2px; width: 48px; height: 48px; display: grid; place-items: center; color: #59636F; border-radius: 10px; }
+.acceso-ojo svg { width: 20px; height: 20px; }
+.acceso-recordar { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 14px; font-size: .9375rem; cursor: pointer; user-select: none; }
+.acceso-recordar input { width: 19px; height: 19px; accent-color: #B45309; }
+.btn-primary.acceso-boton, .btn-secondary.acceso-boton { width: 100%; min-height: 52px; font-size: 1rem; }
+.acceso-boton svg { width: 18px; height: 18px; }
+.acceso-enlace { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-top: 10px; font-size: .9375rem; font-weight: 600; color: #B45309; }
+.acceso-enlace svg { width: 17px; height: 17px; }
+.acceso-olvido { font-size: .9375rem; line-height: 1.5; color: #59636F; text-align: center; }
+.acceso-olvido button { color: #B45309; font-weight: 600; text-decoration: underline; padding: 4px 0; }
+.acceso-aviso { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 16px; padding: 12px 14px; border: 1px solid; border-radius: 12px; font-size: .9375rem; line-height: 1.45; }
+.acceso-aviso svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 2px; }
+.acceso-aviso.malo { background: #FBEDEC; border-color: #EBC5C1; color: #B42318; }
+.acceso-aviso.bueno { background: #ECF6EF; border-color: #C0DFC9; color: #146C34; }
+.acceso-aviso.nota { background: #FFF1E5; border-color: #F2C7A1; color: #8A3F06; }
+.acceso-demo { margin-top: 20px; padding-top: 20px; border-top: 1px solid #E6DED6; text-align: center; font-size: .875rem; color: #59636F; }
+.acceso-demo p { margin-top: 8px; }
 
-/* ── Panel de marca (izquierda, solo escritorio) ── */
-.acceso-marca {
-  flex: 1 1 46%;
-  display: flex; flex-direction: column; justify-content: space-between; align-items: center;
-  padding: 48px;
-  color: #fff;
-  background: #B45309;
-}
-.acceso-marca-centro { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
-.acceso-marca-logo { margin-bottom: 6px; border-radius: 22%; box-shadow: 0 12px 34px rgba(67,30,3,.3); }
-.acceso-marca-nombre { font-weight: 700; font-size: 1.75rem; letter-spacing: -.01em; line-height: 1.1; }
-.acceso-marca-rol { font-size: 0.9375rem; color: #fff; max-width: 22em; line-height: 1.45; }
-.acceso-marca-pie { font-size: 0.75rem; color: #fff; }
-
-/* ── Columna del formulario (derecha) ── */
-.acceso-form { flex: 1 1 54%; display: flex; flex-direction: column; min-width: 0; }
-.acceso-form-inner {
-  flex: 1; display: flex; flex-direction: column; justify-content: center;
-  width: 100%; max-width: 400px; margin: 0 auto; padding: 48px 32px 40px;
-}
-.acceso-barra-movil { display: none; height: 4px; flex-shrink: 0; background: linear-gradient(to right,#B45309,#B45309,#F2A65A); }
-.acceso-logo-movil { display: none; align-items: center; gap: 14px; margin-bottom: 44px; }
-.acceso-pie-movil { text-align: center; font-size: 0.6875rem; color: #59636F; padding: 0 0 28px; }
-
-/* En móvil y tablet angosta: se oculta el panel de marca, queda solo el formulario */
+/* En el teléfono la marca va arriba, y el formulario empieza siempre en el mismo lugar: un aviso no lo mueve */
 @media (max-width: 900px) {
-  .acceso-marca { display: none; }
-  .acceso-barra-movil { display: block; }
-  .acceso-logo-movil { display: flex; }
+  .acceso { flex-direction: column; }
+  .acceso-marca { flex: 0 0 auto; padding: calc(32px + env(safe-area-inset-top)) 24px 28px; }
+  .acceso-queso { width: 56px; margin-bottom: 12px; }
+  .acceso-nombre { font-size: 1.625rem; }
+  .acceso-rol { font-size: 1rem; margin-top: 2px; }
+  .acceso-form { flex: 1; justify-content: flex-start; width: 100%; max-width: 440px; margin: 0 auto; padding: 28px 24px calc(28px + env(safe-area-inset-bottom)); }
 }
+/* Teléfono acostado o con el teclado abierto: que se alcancen a ver los campos */
+@media (max-width: 900px) and (max-height: 560px) { .acceso-marca { flex-direction: row; gap: 12px; padding: 12px 24px; } .acceso-queso { width: 26px; margin: 0; } .acceso-nombre { font-size: 1.125rem; } .acceso-rol { display: none; } .acceso-form { padding-top: 18px; } }
 
 /* ── Header interactive elements ── */
 .header-icon-btn {
@@ -665,9 +670,8 @@ kbd {
 
 /* ── Hero del panel (claro, a juego con los encabezados) ── */
 .panel-hero {
-  background: #fff; border-radius: 18px; padding: 22px 26px;
+  padding: 4px 2px 2px;
   display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
-  box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
   animation: llega .2s ease-out both;
 }
 .panel-hero-title { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 700; letter-spacing: -.02em; line-height: 1; color: #20242A; }
@@ -738,15 +742,12 @@ kbd {
 }
 .cancel-chip-light:hover { background: rgba(180,35,24,.18); }
 .panel-hero-metric {
-  text-align: right; flex-shrink: 0;
-  background: #FFF1E5; border: 1px solid #E6DED6;
-  border-radius: 16px; padding: 14px 22px; min-width: 190px;
+  text-align: right; flex-shrink: 0; min-width: 190px;
 }
 .panel-hero-metric-label { font-size: 0.8125rem; font-weight: 500; color: #59636F; }
 .panel-hero-metric-value { font-size: 1.95rem; font-weight: 700; letter-spacing: -.02em; line-height: 1; color: #B45309; margin-top: 9px; }
 .panel-hero-metric-sub { font-size: 0.75rem; color: #59636F; margin-top: 8px; }
 @media (max-width: 640px) {
-  .panel-hero { padding: 20px; }
   .panel-hero-metric { width: 100%; text-align: left; }
 }
 
@@ -1143,10 +1144,16 @@ li.lista-movil-fila:active { background: #fff }
   flex-shrink: 0;
 }
 
-/* ── KpiBar: responsive grid — wraps to 2 rows on narrow screens ── */
-.kpi-bar {
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 16px;
+/* ── Indicadores: un solo grupo con rayas finas entre uno y otro, no tarjetas sueltas ── */
+.kpi-bar, .kpi-grupo {
+  background: #fff; border: 1px solid #E6DED6; border-radius: 10px; overflow: hidden;
+}
+.kpi-bar { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.kpi-grupo { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.kpi-cell, .kpi-enlace {
+  /* Sin fondo propio: taparía la raya del de junto */
+  background: transparent; border: 0; border-radius: 0;
+  box-shadow: 1px 0 0 #E6DED6, 0 1px 0 #E6DED6;
 }
 .kpi-cell {
   cursor: default;
@@ -1159,9 +1166,10 @@ li.lista-movil-fila:active { background: #fff }
   width: 100%; padding: 18px 20px; text-align: left;
   font: inherit; color: inherit; cursor: pointer;
 }
-.kpi-enlace:hover { border-color: #F2C7A1 }
-.kpi-enlace:active { transform: scale(.99) }
-.kpi-cell:hover { transform: none !important; box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.06) !important }
+.kpi-enlace:hover { background: #FBF8F5 }
+.kpi-enlace:active { background: #F6F2EE }
+/* El grupo recorta lo que se sale: la marca del teclado va por dentro */
+.kpi-enlace:focus-visible { outline-offset: -3px }
 .kpi-cell-value {
   font-size: clamp(1.3rem, 2.5vw, 1.7rem); font-weight: 700;
   letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums;
@@ -1194,7 +1202,8 @@ li.lista-movil-fila:active { background: #fff }
 @media (max-width: 480px) {
   .kpi-bar { grid-template-columns: repeat(2, 1fr); }
   .kpi-cell-label { font-size: .75rem }
-  .kpi-cell:last-child:nth-child(odd) { grid-column: 1 / -1 }
+  .kpi-grupo { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .kpi-cell:last-child:nth-child(odd), .kpi-enlace:last-child:nth-child(odd) { grid-column: 1 / -1 }
 }
 
 /* ── Modal: flex-column + max-height so content never overflows viewport ── */
@@ -1277,7 +1286,6 @@ li.lista-movil-fila:active { background: #fff }
 
 /* ── KpiBar: tighter gap on mobile ── */
 @media (max-width: 480px) {
-  .kpi-bar { gap: 8px; }
   .kpi-cell { padding: 10px 12px !important; }
 }
 

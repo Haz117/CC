@@ -1,11 +1,11 @@
 // La pantalla de entrada vive en index.html para verse antes de que baje la app; aquí se quita al estar lista.
-const FUNDIDO_MS = 300
+const FUNDIDO_MS = 200
 
 /**
  * Cuánto falta para quitarla. En el teléfono se queda al menos un momento: si se quitaba al instante solo se veía un
  * destello naranja. En la computadora no se hace esperar a nadie.
  */
-export const esperaDeEntrada = (msDesdeQueAbrio, enTelefono) => enTelefono ? Math.max(0, 1100 - msDesdeQueAbrio) : 0
+export const esperaDeEntrada = (msDesdeQueAbrio, enTelefono) => enTelefono ? Math.max(0, 500 - msDesdeQueAbrio) : 0
 
 export function quitarEntrada() {
   const entrada = document.getElementById('entrada')

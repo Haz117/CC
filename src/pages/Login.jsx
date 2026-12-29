@@ -1,13 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Eye, EyeOff, Lock, Mail, User, Loader2, ArrowLeft, PlugZap } from 'lucide-react'
-import PantallaAcceso from '../components/PantallaAcceso'
+import PantallaAcceso, { AvisoAcceso, CampoAcceso } from '../components/PantallaAcceso'
 import { useAuth } from '../auth/contexto'
 import { getRecordarSesion, aCorreo } from '../lib/supabase'
 import { esCorreo } from '../utils/validar'
-
-const etiqueta   = { fontSize: 12, fontWeight: 700, color: '#59636F', letterSpacing: '.02em' }
-const iconoCampo = { position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', width: 16, height: 16, color: '#F2A65A', pointerEvents: 'none' }
-const enlace     = { fontSize: 12, fontWeight: 600, color: '#B45309', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 0 }
 
 // Solo hay inicio de sesión y recuperar contraseña: el registro libre está desactivado en la base.
 export default function Login() {
@@ -23,14 +19,22 @@ export default function Login() {
   const [loading,  setLoading]  = useState(false)
   const [error,    setError]    = useState('')
   const [enviado,  setEnviado]  = useState(false)
+  const [olvido,   setOlvido]   = useState(false)
+  const campoUsuario = useRef(null), campoClave = useRef(null)
 
   const limpiar = () => { setError(''); limpiarAviso() }
-  const cambiarVista = (v) => { limpiar(); setEnviado(false); setVista(v) }
+  const cambiarVista = (v) => { limpiar(); setEnviado(false); setOlvido(false); setVista(v) }
+
+  // No entró: queda listo para escribir la contraseña otra vez, sin tener que tocar el campo ni borrarla
+  useEffect(() => { if (error && !loading && vista === 'entrar' && email.trim()) campoClave.current?.select() }, [error, loading]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (loading) return
+    // Enter después del usuario pasa a la contraseña, sin regañar
+    if (email.trim() && !password) { campoClave.current?.focus(); return }
     limpiar()
-    if (!email.trim() || !password) { setError('Escribe tu usuario y tu contraseña.'); return }
+    if (!email.trim()) { setError('Escribe tu usuario y tu contraseña.'); campoUsuario.current?.focus(); return }
     setLoading(true)
     try {
       await iniciarSesion(aCorreo(email), password, remember)
@@ -42,8 +46,9 @@ export default function Login() {
 
   const handleRecuperar = async (e) => {
     e.preventDefault()
+    if (loading) return
     limpiar()
-    if (!esCorreo(email.trim())) { setError('Las cuentas que entran con usuario no tienen correo: pide a otro administrador que te ponga una nueva.'); return }
+    if (!esCorreo(email.trim())) { setError('Escribe el correo con el que te dieron de alta.'); return }
     setLoading(true)
     try {
       await recuperarContrasena(email.trim())
@@ -60,65 +65,27 @@ export default function Login() {
     await entrarDemo()
   }
 
-  // Se entra con usuario; el enlace de recuperación solo sirve para cuentas dadas de alta con correo.
-  const entrando = vista === 'entrar'
-  const IconoCampo = entrando ? User : Mail
-  const campoCorreo = (
-    <div style={{ marginBottom: 28 }}>
-      <label htmlFor="login-email" style={{ ...etiqueta, display: 'block', marginBottom: 10 }}>{entrando ? 'Usuario' : 'Correo electrónico'}</label>
-      <div style={{ position: 'relative' }}>
-        <IconoCampo style={iconoCampo} />
-        <input
-          id="login-email"
-          type={entrando ? 'text' : 'email'}
-          value={email}
-          onChange={e => { setEmail(e.target.value); limpiar() }}
-          placeholder={entrando ? 'tu usuario' : 'correo@ejemplo.com'}
-          autoComplete={entrando ? 'username' : 'email'}
-          autoCapitalize="none"
-          spellCheck={false}
-          autoFocus
-          disabled={!supabaseConfigurado}
-          className="input-field"
-          style={{ paddingLeft: 44, paddingTop: 15, paddingBottom: 15, fontSize: 14 }}
-        />
-      </div>
-    </div>
-  )
-
   if (vista === 'recuperar') {
     return (
-      <PantallaAcceso
-        titulo="Recupera tu acceso"
-        subtitulo="Solo para cuentas dadas de alta con correo. Si entras con usuario, pide a otro administrador que te ponga una nueva."
-        error={error}
-        exito={enviado && 'Si el correo está registrado, en unos minutos recibirás el enlace. Revisa también el correo no deseado.'}
-      >
+      <PantallaAcceso titulo="Recibir un enlace" subtitulo="Te llega al correo con el que te dieron de alta.">
         <form onSubmit={handleRecuperar} aria-label="Recuperar contraseña" noValidate>
-          {campoCorreo}
-          <button type="submit" disabled={loading || enviado} className="btn-primary w-full" style={{ padding: '16px 24px', fontSize: 15, borderRadius: 14 }}>
-            {loading
-              ? <><Loader2 style={{ width: 16, height: 16 }} className="animate-spin" /> Enviando…</>
-              : 'Enviar enlace'
-            }
+          <CampoAcceso id="login-correo" etiqueta="Correo" icono={Mail} type="email" value={email} onChange={e => { setEmail(e.target.value); limpiar() }}
+            placeholder="correo@ejemplo.com" autoComplete="email" autoCapitalize="none" spellCheck={false} autoFocus />
+          <AvisoAcceso error={error} exito={enviado && 'Si el correo está registrado, el enlace llega en unos minutos. Revisa también el correo no deseado.'} />
+          <button type="submit" disabled={loading || enviado} className="btn-primary acceso-boton">
+            {loading ? <><Loader2 className="animate-spin" aria-hidden="true" /> Enviando…</> : 'Enviar enlace'}
           </button>
         </form>
-        <button type="button" onClick={() => cambiarVista('entrar')} style={{ ...enlace, display: 'flex', alignItems: 'center', gap: 6, marginTop: 28 }}>
-          <ArrowLeft style={{ width: 14, height: 14 }} /> Volver a iniciar sesión
-        </button>
+        <button type="button" onClick={() => cambiarVista('entrar')} className="acceso-enlace"><ArrowLeft aria-hidden="true" /> Regresar</button>
       </PantallaAcceso>
     )
   }
 
   return (
-    <PantallaAcceso
-      titulo="Inicia sesión"
-      subtitulo="Entra con tu usuario y tu contraseña"
-      error={error || aviso || errorConfiguracion}
-    >
+    <PantallaAcceso titulo="Inicia sesión">
       {!supabaseConfigurado && !errorConfiguracion && (
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13, lineHeight: 1.5, padding: '13px 16px', borderRadius: 12, marginBottom: 32, background: '#FFF1E5', border: '1px solid #F2C7A1', color: '#B45309' }}>
-          <PlugZap style={{ width: 15, height: 15, flexShrink: 0, marginTop: 2 }} />
+        <div className="acceso-aviso nota">
+          <PlugZap aria-hidden="true" />
           <span>
             <strong>Falta configurar la conexión.</strong> Pon <code>VITE_SUPABASE_URL</code> y{' '}
             <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> en el archivo <code>.env.local</code> y reinicia el servidor.
@@ -127,75 +94,42 @@ export default function Login() {
       )}
 
       <form onSubmit={handleSubmit} aria-label="Inicio de sesión" noValidate>
-        {campoCorreo}
-
-        {/* Contraseña */}
-        <div style={{ marginBottom: 22 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <label htmlFor="login-password" style={etiqueta}>Contraseña</label>
-            <button type="button" style={enlace} disabled={!supabaseConfigurado} onClick={() => cambiarVista('recuperar')}>
-              ¿Olvidaste?
+        <CampoAcceso id="login-email" ref={campoUsuario} etiqueta="Usuario" icono={User} value={email} onChange={e => { setEmail(e.target.value); limpiar() }}
+          autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus enterKeyHint="next" disabled={!supabaseConfigurado} />
+        <CampoAcceso id="login-password" ref={campoClave} etiqueta="Contraseña" icono={Lock} type={showPass ? 'text' : 'password'} value={password}
+          onChange={e => { setPassword(e.target.value); limpiar() }} autoComplete="current-password" enterKeyHint="go" disabled={!supabaseConfigurado}
+          derecha={(
+            <button type="button" className="acceso-ojo" onClick={() => setShowPass(v => !v)} aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+              title={showPass ? 'Oculta lo que escribes' : 'Muestra lo que escribes'}>
+              {showPass ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
             </button>
-          </div>
-          <div style={{ position: 'relative' }}>
-            <Lock style={iconoCampo} />
-            <input
-              id="login-password"
-              type={showPass ? 'text' : 'password'}
-              value={password}
-              onChange={e => { setPassword(e.target.value); limpiar() }}
-              placeholder="tu contraseña"
-              autoComplete="current-password"
-              disabled={!supabaseConfigurado}
-              className="input-field"
-              style={{ paddingLeft: 44, paddingRight: 48, paddingTop: 15, paddingBottom: 15, fontSize: 14 }}
-            />
-            <button type="button" onClick={() => setShowPass(v => !v)} aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-              style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', color: '#59636F', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', padding: 4 }}>
-              {showPass ? <EyeOff style={{ width: 16, height: 16 }} /> : <Eye style={{ width: 16, height: 16 }} />}
-            </button>
-          </div>
-        </div>
+          )} />
 
-        {/* Recordar */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 32 }}>
-          {/* Casilla del sistema (con el color de la marca): se marca con el teclado y la lee el lector de pantalla sin trucos */}
-          <input id="login-recordar" type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)}
-            style={{ width: 18, height: 18, margin: 0, accentColor: '#B45309', cursor: 'pointer', flexShrink: 0 }} />
-          <label htmlFor="login-recordar" style={{ fontSize: 13, color: '#59636F', cursor: 'pointer', userSelect: 'none' }}>
-            Mantener sesión iniciada
-          </label>
-        </div>
+        {/* Casilla del sistema (con el color de la marca): se marca con el teclado y la lee el lector de pantalla sin trucos */}
+        <label className="acceso-recordar" title="Si la quitas, al cerrar el navegador se cierra tu sesión">
+          <input id="login-recordar" type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
+          Mantener sesión iniciada
+        </label>
 
-        <button type="submit" disabled={loading || !supabaseConfigurado} className="btn-primary w-full" style={{ padding: '16px 24px', fontSize: 15, borderRadius: 14 }}>
-          {loading
-            ? <><Loader2 style={{ width: 16, height: 16 }} className="animate-spin" /> Entrando…</>
-            : 'Iniciar sesión'
-          }
+        <AvisoAcceso error={error || aviso || errorConfiguracion} />
+        <button type="submit" disabled={loading || !supabaseConfigurado} className="btn-primary acceso-boton">
+          {loading ? <><Loader2 className="animate-spin" aria-hidden="true" /> Entrando…</> : 'Entrar'}
         </button>
       </form>
 
+      <button type="button" className="acceso-enlace" aria-expanded={olvido} onClick={() => setOlvido(v => !v)}>¿Olvidaste tu contraseña?</button>
+      {olvido && (
+        <p className="acceso-olvido">
+          Pide a otro administrador que te ponga una nueva en «Usuarios».
+          {supabaseConfigurado && <> Si te dieron de alta con un correo, <button type="button" onClick={() => cambiarVista('recuperar')}>recibe un enlace</button>.</>}
+        </p>
+      )}
+
       {demoDisponible && (
-        <>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '40px 0 24px' }}>
-            <div style={{ flex: 1, height: 1, background: '#E6DED6' }} />
-            <span style={{ fontSize: 13, fontWeight: 500, color: '#59636F' }}>Demostración</span>
-            <div style={{ flex: 1, height: 1, background: '#E6DED6' }} />
-          </div>
-          <p style={{ fontSize: 12, color: '#59636F', marginBottom: 12, lineHeight: 1.5 }}>
-            Datos de ejemplo, sin conexión a la base.
-          </p>
-          <button
-            type="button"
-            onClick={handleDemo}
-            disabled={loading}
-            style={{ width: '100%', padding: '12px 8px', borderRadius: 12, background: '#FFF1E5', color: '#B45309', border: '1px solid #F2C7A1', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', transition: 'background .15s' }}
-            onMouseEnter={e => { e.currentTarget.style.background = '#E6DED6' }}
-            onMouseLeave={e => { e.currentTarget.style.background = '#FFF1E5' }}
-          >
-            Entrar en modo demostración
-          </button>
-        </>
+        <div className="acceso-demo">
+          <button type="button" onClick={handleDemo} disabled={loading} className="btn-secondary acceso-boton">Entrar en modo demostración</button>
+          <p>Datos de ejemplo, sin conexión a la base.</p>
+        </div>
       )}
     </PantallaAcceso>
   )

@@ -203,9 +203,9 @@ export default function Dashboard() {
       )}
 
       {/* ══ KPI GRID: cada indicador lleva a su pantalla; es un botón de verdad, también con teclado ══ */}
-      <div data-recorrido="indicadores" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
+      <div data-recorrido="indicadores" className="kpi-grupo">
         {kpis.map(({ Icon, label, value, sub, good, alert, iconColor, path }) => (
-          <button key={label} type="button" className="card kpi-enlace" onClick={ir(path)}>
+          <button key={label} type="button" className="kpi-enlace" onClick={ir(path)}>
             <span className="kpi-cell-label">
               <Icon size={15} color={iconColor} aria-hidden="true" style={{ flexShrink: 0 }} />
               {label}

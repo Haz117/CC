@@ -13,7 +13,8 @@ globalThis.window = {
   },
 }
 const { alAtras } = await import('../src/lib/atras.js')
-const espera = () => new Promise(r => setTimeout(r, 30))
+// Deja pasar varias vueltas del reloj, no un tiempo fijo: con la computadora ocupada 30 ms no siempre alcanzaban
+const espera = async () => { for (let i = 0; i < 12; i++) await new Promise(r => setTimeout(r, 2)) }
 
 test('atrás cierra la ventana de hasta arriba, una por una', async () => {
   const cerradas = []

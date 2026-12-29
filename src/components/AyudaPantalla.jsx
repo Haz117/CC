@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { HelpCircle, ChevronRight, ChevronLeft, BookOpen, Footprints } from 'lucide-react'
+import { ChevronRight, ChevronLeft, BookOpen, Footprints } from 'lucide-react'
 import Modal from './Modal'
 import { enVentana } from '../lib/atras'
 import TutorialAnimado from './TutorialAnimado'
@@ -24,8 +24,8 @@ export default function AyudaPantalla() {
 
   return (
     <>
-      <button type="button" className="btn-secondary no-imprimir" data-recorrido="ayuda" onClick={() => setAbierta(true)} aria-haspopup="dialog">
-        <HelpCircle className="w-4 h-4" aria-hidden="true" />
+      <button type="button" className="btn-secondary no-imprimir" data-recorrido="ayuda" onClick={() => setAbierta(true)} aria-haspopup="dialog" title="Explica para qué sirve esta pantalla y cómo se usa">
+        <BookOpen className="w-4 h-4" aria-hidden="true" />
         <span className="solo-ancho">¿Cómo se usa?</span><span className="solo-movil">Ayuda</span>
       </button>
       {abierta && (

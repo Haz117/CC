@@ -1,61 +1,41 @@
 import { AlertCircle, CheckCircle2 } from 'lucide-react'
-import Logo from './Logo'
+import { Queso } from './Logo'
 
-// Marco de las pantallas sin sesión: inicio de sesión, recuperar y nueva contraseña.
-// Dos columnas en escritorio (marca + formulario); en móvil solo el formulario.
-export default function PantallaAcceso({ titulo, subtitulo, error, exito, children }) {
+// Marco de las pantallas sin sesión: entrar, recuperar y nueva contraseña.
+// En la computadora, la marca a la izquierda; en el teléfono, arriba. Es la misma del arranque (index.html).
+export default function PantallaAcceso({ titulo, subtitulo, children }) {
   return (
     <div className="acceso">
-
-      {/* ── Panel de marca (solo escritorio) ── */}
       <aside className="acceso-marca">
-        <div className="acceso-marca-centro">
-          <Logo size={96} className="acceso-marca-logo" />
-          <p className="acceso-marca-nombre">Cremería</p>
-          <p className="acceso-marca-rol">Administración de sucursales, cajas e inventario</p>
-        </div>
-
-        <p className="acceso-marca-pie">© 2026 Cremería</p>
+        <Queso className="acceso-queso" />
+        <p className="acceso-nombre">Cremería</p>
+        <p className="acceso-rol">Administración</p>
       </aside>
-
-      {/* ── Formulario ── */}
       <main className="acceso-form">
-        <div className="acceso-barra-movil" />
-        <div className="acceso-form-inner">
-
-          {/* Logo: solo visible cuando el panel de marca está oculto (móvil) */}
-          <div className="acceso-logo-movil">
-            <Logo size={46} />
-            <div>
-              <p style={{ fontWeight: 800, fontSize: 16, color: '#111', lineHeight: 1.2 }}>Cremería</p>
-              <p style={{ fontSize: 12, color: '#59636F', marginTop: 3 }}>Administración</p>
-            </div>
-          </div>
-
-          <div style={{ marginBottom: 36 }}>
-            <h1 style={{ fontWeight: 700, fontSize: '2rem', letterSpacing: '-.02em', color: '#111', lineHeight: 1, marginBottom: 10 }}>{titulo}</h1>
-            <p style={{ fontSize: 14, color: '#59636F', lineHeight: 1.6 }}>{subtitulo}</p>
-          </div>
-
-          {error && (
-            <div role="alert" className="animate-shake" style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13, lineHeight: 1.5, padding: '13px 16px', borderRadius: 12, marginBottom: 28, background: 'rgba(180,35,24,.08)', border: '1px solid rgba(180,35,24,.22)', color: '#B42318' }}>
-              <AlertCircle style={{ width: 15, height: 15, flexShrink: 0, marginTop: 2 }} />
-              {error}
-            </div>
-          )}
-
-          {exito && (
-            <div role="status" style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13, lineHeight: 1.5, padding: '13px 16px', borderRadius: 12, marginBottom: 28, background: 'rgba(21,128,61,.08)', border: '1px solid rgba(21,128,61,.22)', color: '#146C34' }}>
-              <CheckCircle2 style={{ width: 15, height: 15, flexShrink: 0, marginTop: 2 }} />
-              {exito}
-            </div>
-          )}
-
-          {children}
-        </div>
-
-        <p className="acceso-pie-movil">© 2026 Cremería</p>
+        <h1 className="acceso-titulo">{titulo}</h1>
+        {subtitulo && <p className="acceso-subtitulo">{subtitulo}</p>}
+        {children}
       </main>
+    </div>
+  )
+}
+
+// El aviso va junto al botón: en el teléfono, arriba del formulario quedaba tapado o fuera de la vista.
+export function AvisoAcceso({ error, exito }) {
+  if (error) return <div role="alert" className="acceso-aviso malo animate-shake"><AlertCircle aria-hidden="true" /><span>{error}</span></div>
+  if (exito) return <div role="status" className="acceso-aviso bueno"><CheckCircle2 aria-hidden="true" /><span>{exito}</span></div>
+  return null
+}
+
+export function CampoAcceso({ id, etiqueta, icono: Icono, derecha, ref, ...campo }) {
+  return (
+    <div className="acceso-campo">
+      <label htmlFor={id}>{etiqueta}</label>
+      <div>
+        <Icono aria-hidden="true" />
+        <input id={id} ref={ref} className="input-field" {...campo} />
+        {derecha}
+      </div>
     </div>
   )
 }

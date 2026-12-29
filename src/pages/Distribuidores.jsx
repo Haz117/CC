@@ -344,7 +344,7 @@ export default function Distribuidores() {
                         <p className="text-sm font-semibold" style={{ color: '#20242A' }}>{p.usuario?.nombre_completo ?? '—'}</p>
                         <p className="text-xs" style={{ color: '#59636F' }}>{p.usuario?.usuario ?? ''}{stats?.enRuta ? ' · en ruta ahora' : ''}</p>
                       </td>
-                      <td><Badge label={etiquetaRolRuta(p.rol_ruta)} color={COLOR_ROL[p.rol_ruta]} /></td>
+                      <td><Estado label={etiquetaRolRuta(p.rol_ruta)} normal /></td>
                       <td className="hidden md:table-cell"><span className="text-sm" style={{ color: '#59636F' }}>{nombreRuta(p.sucursal_id)}</span></td>
                       <td>
                         {esChofer ? (

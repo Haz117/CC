@@ -33,7 +33,7 @@ function agrupar() {
 
 const GRUPOS = agrupar()
 
-function NavItem({ path, icon: Icon, label, globo, abierto, onClose }) {
+function NavItem({ path, icon: Icon, label, hace, globo, abierto, onClose }) {
   const resolved = useResolvedPath(path)
   const isActive = !!useMatch({ path: resolved.pathname, end: true })
 
@@ -44,6 +44,7 @@ function NavItem({ path, icon: Icon, label, globo, abierto, onClose }) {
       replace={abierto}
       onClick={onClose}
       aria-current={isActive ? 'page' : undefined}
+      title={hace}
       style={{
         display: 'flex', alignItems: 'center', gap: 12,
         padding: '10px 12px', borderRadius: 10,

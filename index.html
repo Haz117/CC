@@ -35,12 +35,12 @@
     <style>
       /* Pantalla de entrada: el logo queda en el mismo lugar que en la imagen de arranque del teléfono, para que no
          brinque. Está fuera de #root: src/lib/entrada.js la quita, con un fundido, cuando la app ya está lista. */
-      #entrada { position: fixed; inset: 0; z-index: 9999; background: #B45309; color: #fff; text-align: center; font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; transition: opacity .3s ease }
+      #entrada { position: fixed; inset: 0; z-index: 9999; background: #B45309; color: #fff; text-align: center; font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; transition: opacity .2s ease }
       #entrada.fuera { opacity: 0; pointer-events: none }
       .entrada-marca { position: absolute; top: 50%; left: 50%; width: 112px; height: 128px; margin: -64px 0 0 -56px }
       .entrada-texto { position: absolute; top: calc(50% + 88px); left: 24px; right: 24px }
-      #entrada p { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.01em; animation: entrada-sube .4s ease-out .15s both }
-      #entrada small { display: block; margin-top: 6px; font-size: 16px; animation: entrada-sube .4s ease-out .3s both }
+      #entrada p { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.01em; animation: entrada-sube .25s ease-out both }
+      #entrada small { display: block; margin-top: 6px; font-size: 16px; animation: entrada-sube .25s ease-out .06s both }
       /* Solo si tarda: que se sepa que sigue trabajando y, si de plano no abre, qué revisar */
       .entrada-espera { position: absolute; left: 24px; right: 24px; bottom: calc(40px + env(safe-area-inset-bottom)); display: grid; font-size: 15px; line-height: 1.4 }
       .entrada-espera span { grid-area: 1 / 1; opacity: 0; animation: entrada-ver .3s 2s forwards }
