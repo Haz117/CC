@@ -46,7 +46,7 @@ export default function Gasolina() {
       <AvisoError error={error} onReintentar={recargar} />
 
       {cargando ? <SkeletonTableRows rows={4} /> : cargas.length === 0 ? (
-        <EmptyState icon={Fuel} title={datos ? 'Sin gasolina en este mes' : 'No se pudo cargar'}
+        <EmptyState error={!datos} icon={Fuel} title={datos ? 'Sin gasolina en este mes' : 'No se pudo cargar'}
           subtitle={datos ? 'Aparece aquí cuando se anota en la caja del almacén: «Rutas y camiones», botón «Gasolina».' : undefined} />
       ) : (
         <>

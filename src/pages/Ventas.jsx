@@ -502,7 +502,7 @@ export default function Ventas() {
           </table>
         </div>
         {filtered.length === 0 && (sinDatos
-          ? <EmptyState icon={ReceiptText} title="No se pudieron cargar las ventas" />
+          ? <EmptyState error icon={ReceiptText} title="No se pudieron cargar las ventas" />
           : <EmptyState
               icon={ventas.length === 0 ? ReceiptText : Search}
               title={ventas.length === 0 ? 'Sin ventas en este periodo' : 'Sin resultados'}

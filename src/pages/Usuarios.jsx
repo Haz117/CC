@@ -605,7 +605,7 @@ export default function Usuarios() {
         </div>
         {/* Sin usuarios en la base: no hay filtro que limpiar */}
         {sinDatos && !cargando && (
-          <EmptyState icon={Users} title="No se pudieron cargar los usuarios" />
+          <EmptyState error icon={Users} title="No se pudieron cargar los usuarios" />
         )}
         {data.length === 0 && !sinDatos && (
           <EmptyState icon={Users} title="Sin usuarios" subtitle="Se dan de alta en la caja del almacén." />

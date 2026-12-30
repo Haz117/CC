@@ -222,7 +222,7 @@ export default function Inventario() {
   // Catálogo vacío no es lo mismo que una búsqueda sin coincidencias.
   // Con error se dice que no se pudo cargar; antes no salía nada debajo de "0 productos"
   const vacio = sinDatos
-    ? <EmptyState icon={Package} title="No se pudieron cargar los productos" className="col-span-full" />
+    ? <EmptyState error icon={Package} title="No se pudieron cargar los productos" className="col-span-full" />
     : productos.length === 0
     ? <EmptyState icon={Package} title="Sin productos" className="col-span-full" />
     : <EmptyState icon={Search} title="Sin resultados" className="col-span-full" />
