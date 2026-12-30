@@ -16,6 +16,7 @@ import { cantidad, plural } from '../../utils/fmt'
 import { PAGE_SIZE, tooltipStyle, tick } from './constantes'
 import { Kpis, SinDatos } from './piezas'
 import Grafica from '../../components/Grafica'
+import { crecerBarras } from '../../lib/cifras'
 
 // La clave es opcional: sin ella, el principio del nombre
 const corto = (nombre) => (nombre.length > 11 ? `${nombre.slice(0, 10).trimEnd()}…` : nombre)
@@ -83,7 +84,7 @@ export default function ReporteInventario({ filtro, nombreCorto }) {
                 formatter={(_, __, item) => [`${cantidad(item.payload.existencia, item.payload.unidad)} de ${cantidad(item.payload.minimo, item.payload.unidad)} (${item.payload.pct}%)`, 'Existencia']}
                 contentStyle={tooltipStyle} cursor={{ fill: '#FFF1E5' }}
               />
-              <Bar dataKey="barra" radius={[4, 4, 0, 0]} minPointSize={3}>
+              <Bar {...crecerBarras()} dataKey="barra" radius={[4, 4, 0, 0]} minPointSize={3}>
                 {grafica.map(g => <Cell key={g.id} fill={esBajo(g.nivel) ? g.nivel.tono : '#B45309'} />)}
               </Bar>
             </BarChart>

@@ -14,7 +14,7 @@ export default function FilaDesglose({ etiqueta, cuenta, derecha, tonoDerecha = 
         )}
       </div>
       <div className="h-1.5 rounded-full" style={{ background: '#E6DED6' }}>
-        <div className="h-1.5 rounded-full transition-all" style={{ width: `${pct}%`, background: color }} />
+        <div className="h-1.5 progress-fill" style={{ width: `${pct}%`, background: color }} />
       </div>
     </div>
   )

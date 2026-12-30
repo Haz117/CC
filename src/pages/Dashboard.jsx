@@ -21,6 +21,8 @@ import { listarJornadas } from '../api/rutas'
 import { destinoDe, resumenVentas, ventasPorDia, ventasPorSucursal, sumarPorDia, sumarPorSucursal, esCancelada, resumenJornadas } from '../lib/calculos'
 import { pesos, pesosCorto, pesosEje, plural, hora, fmtDec, inicioDelDia, inicioDelMes, sumarDias, diaLargo, diaCorto, mesNombre, diaLocal } from '../utils/fmt'
 import Grafica from '../components/Grafica'
+import Cifra from '../components/Cifra'
+import { crecerBarras } from '../lib/cifras'
 
 const UN_DIA = 24 * 60 * 60 * 1000
 
@@ -172,7 +174,7 @@ export default function Dashboard() {
         {/* Primero lo de hoy; el mes en segundo renglón. No se repiten en los indicadores */}
         <div className="panel-hero-metric">
           <p className="panel-hero-metric-label">Ventas de hoy</p>
-          <p className="panel-hero-metric-value">{sinDatos ? '—' : pesosCorto(r.hoy.vendido)}</p>
+          <p className="panel-hero-metric-value">{sinDatos ? '—' : <Cifra>{pesosCorto(r.hoy.vendido)}</Cifra>}</p>
           <p className="panel-hero-metric-sub" style={{ color: sinDatos || r.delta == null || !r.hoy.completadas ? undefined : r.delta >= 0 ? '#146C34' : '#B42318' }}>
             {sinDatos ? ' ' : !r.hoy.completadas ? 'aún sin ventas' : r.delta == null ? 'sin canceladas ni devoluciones' : `${r.delta >= 0 ? '+' : '−'}${Math.abs(r.delta)}% vs ayer a esta hora`}
           </p>
@@ -212,7 +214,7 @@ export default function Dashboard() {
             </span>
             {cargando
               ? <SkeletonLine w="w-2/3" h="h-7" />
-              : <span className={`kpi-cell-value${String(value).length > 9 ? ' kpi-larga' : ''}`} style={{ color: '#20242A' }}>{sinDatos ? '—' : value}</span>}
+              : <span className={`kpi-cell-value${String(value).length > 9 ? ' kpi-larga' : ''}`} style={{ color: '#20242A' }}>{sinDatos ? '—' : <Cifra>{value}</Cifra>}</span>}
             <span className="kpi-cell-sub" style={{ color: good ? '#146C34' : alert ? '#B42318' : '#59636F' }}>{sinDatos ? ' ' : sub}</span>
           </button>
         ))}
@@ -246,7 +248,7 @@ export default function Dashboard() {
                   {/* Eje con montos para leer la gráfica sin pasar el mouse */}
                   <YAxis tick={{ fontSize: 10, fill: '#59636F' }} axisLine={false} tickLine={false} width={46} tickFormatter={pesosEje} />
                   <Tooltip content={props => <ChartTooltip {...props} format={fmtDec} />} cursor={{ fill: 'rgba(180,83,9,.06)' }} />
-                  <Bar dataKey="total" radius={[7, 7, 2, 2]}>
+                  <Bar {...crecerBarras()} dataKey="total" radius={[7, 7, 2, 2]}>
                     {r.semana.map(d => <Cell key={d.dia} fill={d.dia === diaLocal(hoy) ? '#B45309' : '#F2C7A1'} />)}
                   </Bar>
                 </BarChart>

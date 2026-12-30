@@ -26,6 +26,7 @@ import { listarMetas, listarSaldosCredito, listarUsuariosSlim } from '../api/org
 import { ventasPorSucursal, sumarPorSucursal, soloLoCargado, hojaValida } from '../lib/calculos'
 import { pesos, pesosCorto, pesosEje, inicioDelMes, mesLargo, sinAcentos, contiene } from '../utils/fmt'
 import Grafica from '../components/Grafica'
+import { crecerBarras } from '../lib/cifras'
 
 const PER_PAGE = 8
 // Con más barras que estas los nombres ya no se leen; las demás están en la lista de abajo
@@ -227,7 +228,7 @@ export default function Sucursales() {
                     </div>
                   ) : null}
                 />
-                <Bar dataKey="ventas" radius={[5, 5, 0, 0]}>
+                <Bar {...crecerBarras()} dataKey="ventas" radius={[5, 5, 0, 0]}>
                   {enGrafica.map(s => <Cell key={s.id} fill={s.activa ? '#B45309' : '#E6DED6'} />)}
                 </Bar>
               </BarChart>

@@ -16,6 +16,7 @@ import { pesos, fecha, hora, diaCorto, fmtDec, diaLocal, plural } from '../../ut
 import { PAGE_SIZE, tooltipStyle, ejeMiles, tick } from './constantes'
 import { Kpis, SinDatos } from './piezas'
 import Grafica from '../../components/Grafica'
+import { crecerBarras } from '../../lib/cifras'
 
 /* ── CORTES DE CAJA ──────────────────────────────────────── */
 export default function ReporteCortes({ filtro, nombreCorto }) {
@@ -77,7 +78,7 @@ export default function ReporteCortes({ filtro, nombreCorto }) {
               {/* El eje siempre incluye el cero (sin él, una barra de −$12.50 parecía enorme) y conserva marcas redondas */}
               <ReferenceLine y={0} stroke="#CFC5BB" ifOverflow="extendDomain" />
               <Tooltip separator=": " formatter={v => [fmtDec(v), 'Diferencia']} contentStyle={tooltipStyle} cursor={{ fill: '#FFF1E5' }} />
-              <Bar dataKey="diferencia" radius={[4, 4, 4, 4]} minPointSize={3}>
+              <Bar {...crecerBarras()} dataKey="diferencia" radius={[4, 4, 4, 4]} minPointSize={3}>
                 {dias.map(d => <Cell key={d.dia} fill={d.diferencia < 0 ? '#B42318' : d.diferencia > 0 ? '#8A5100' : '#146C34'} />)}
               </Bar>
             </BarChart>

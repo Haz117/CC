@@ -37,6 +37,7 @@ import { pesos, pesosEje, plural, cantidad, fecha, hora, fechaHora, diaCorto, ra
 import Grafica from '../components/Grafica'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
 import Logo from '../components/Logo'
+import { crecerBarras } from '../lib/cifras'
 
 const PER_PAGE = 10
 const metodoIcon = { Efectivo: DollarSign, Tarjeta: CreditCard, Transferencia: Smartphone, Mixto: Wallet }
@@ -292,7 +293,7 @@ export default function Ventas() {
                 {/* Eje con montos para leer la gráfica sin pasar el ratón */}
                 <YAxis tick={{ fontSize: 10, fill: '#59636F' }} axisLine={false} tickLine={false} width={46} tickCount={4} tickFormatter={pesosEje} />
                 <Tooltip cursor={{ fill: '#FFF1E5' }} content={props => <ChartTooltip {...props} format={fmtDec} />} />
-                <Bar dataKey="total" radius={[5, 5, 0, 0]} fill="#B45309" />
+                <Bar {...crecerBarras()} dataKey="total" radius={[5, 5, 0, 0]} fill="#B45309" />
               </BarChart>
             </ResponsiveContainer>
             </Grafica>

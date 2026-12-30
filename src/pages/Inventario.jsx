@@ -36,6 +36,7 @@ import Promociones from '../components/Promociones'
 import Grafica from '../components/Grafica'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
 import IconoProducto from '../components/IconoProducto'
+import { crecerBarras } from '../lib/cifras'
 
 const PER_PAGE = 10
 const PER_PAGE_GRID = 12
@@ -311,7 +312,7 @@ export default function Inventario() {
                       </div>
                     ) : null}
                   />
-                  <Bar dataKey="barra" radius={[5, 5, 0, 0]} minPointSize={3}>
+                  <Bar {...crecerBarras()} dataKey="barra" radius={[5, 5, 0, 0]} minPointSize={3}>
                     {masBajos.map(p => <Cell key={p.id} fill={tono(p.nivel)} />)}
                   </Bar>
                 </BarChart>

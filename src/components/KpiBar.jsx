@@ -1,4 +1,5 @@
 import { SkeletonLine } from './Skeleton'
+import Cifra from './Cifra'
 
 // Indicadores de una pantalla, juntos en un solo grupo. Cada `item` lleva { label, value, sub, icon, good, alert }.
 // Con `onClick` (y `ayuda`, lo que hace) el indicador es un botón: por ejemplo, filtra la lista de abajo.
@@ -25,7 +26,7 @@ export default function KpiBar({ items = [], estado = null }) {
             </p>
             {estado === 'cargando'
               ? <SkeletonLine w="w-2/3" h="h-6" />
-              : <p className={`kpi-cell-value${String(item.value).length > 9 ? ' kpi-larga' : ''}`} style={{ color: valueColor }}>{estado === 'error' ? '—' : item.value}</p>}
+              : <p className={`kpi-cell-value${String(item.value).length > 9 ? ' kpi-larga' : ''}`} style={{ color: valueColor }}>{estado === 'error' ? '—' : <Cifra>{item.value}</Cifra>}</p>}
             {item.sub && <p className="kpi-cell-sub">{estado ? ' ' : item.sub}</p>}
           </Caja>
         )

@@ -13,6 +13,7 @@ import { pesos, fmtDec } from '../../utils/fmt'
 import { EN_GRAFICA, tooltipStyle, ejeMiles, tick, totalRow, celdaTotal } from './constantes'
 import { Kpis, SinDatos } from './piezas'
 import Grafica from '../../components/Grafica'
+import { crecerBarras } from '../../lib/cifras'
 
 /* ── CRÉDITO CON EL ALMACÉN ──────────────────────────────── */
 export default function ReporteCredito({ filtro, nombreSucursal, nombreCorto }) {
@@ -46,7 +47,7 @@ export default function ReporteCredito({ filtro, nombreSucursal, nombreCorto }) 
               <XAxis dataKey="name" tick={tick} axisLine={false} tickLine={false} />
               <YAxis tick={tick} axisLine={false} tickLine={false} tickFormatter={ejeMiles} width={52} />
               <Tooltip separator=": " formatter={v => [fmtDec(v), 'Saldo']} contentStyle={tooltipStyle} cursor={{ fill: '#FFF1E5' }} />
-              <Bar dataKey="saldo" fill="#8A5100" radius={[4, 4, 0, 0]} />
+              <Bar {...crecerBarras()} dataKey="saldo" fill="#8A5100" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
           </Grafica>

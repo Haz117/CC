@@ -12,6 +12,7 @@ import { pesos, fmtDec, plural } from '../../utils/fmt'
 import { tooltipStyle, ejeMiles, tick, totalRow, celdaTotal } from './constantes'
 import { Kpis, Parcial, SinDatos, Leyenda } from './piezas'
 import Grafica from '../../components/Grafica'
+import { crecerBarras } from '../../lib/cifras'
 
 /* ── MÉTODOS DE PAGO ─────────────────────────────────────── */
 export default function ReportePagos({ filtro }) {
@@ -56,7 +57,7 @@ export default function ReportePagos({ filtro }) {
                 <YAxis tick={tick} axisLine={false} tickLine={false} tickFormatter={ejeMiles} width={52} />
                 <Tooltip separator=": " formatter={(v, m) => [fmtDec(v), etiquetaMetodo(m)]} contentStyle={tooltipStyle} cursor={{ fill: '#FFF1E5' }} />
                 {/* El borde blanco separa los tramos de cada barra */}
-                {tiempo.metodos.map(m => <Bar key={m} dataKey={m} stackId="cobrado" fill={colorMetodo(m)} stroke="#fff" strokeWidth={1} />)}
+                {tiempo.metodos.map(m => <Bar key={m} {...crecerBarras()} dataKey={m} stackId="cobrado" fill={colorMetodo(m)} stroke="#fff" strokeWidth={1} />)}
               </BarChart>
             </ResponsiveContainer>
             <Leyenda series={tiempo.metodos.map(m => ({ nombre: etiquetaMetodo(m), color: colorMetodo(m) }))} />

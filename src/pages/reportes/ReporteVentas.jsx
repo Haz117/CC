@@ -13,6 +13,7 @@ import { pesos, diaCorto, fmtDec, mesLargo, diaLocal, inicioDelDia, sumarDias, p
 import { COLORS, EN_GRAFICA, tooltipStyle, ejeMiles, tick, totalRow, celdaTotal } from './constantes'
 import { Kpis, Parcial, SinDatos } from './piezas'
 import Grafica from '../../components/Grafica'
+import { crecerBarras } from '../../lib/cifras'
 
 // Junta los días en semanas (de lunes a domingo) o meses.
 function agrupar(dias, groupBy) {
@@ -80,7 +81,7 @@ export default function ReporteVentas({ filtro, groupBy, nombreCorto }) {
               <XAxis dataKey="etiqueta" tick={tick} axisLine={false} tickLine={false} minTickGap={10} />
               <YAxis tick={tick} axisLine={false} tickLine={false} tickFormatter={ejeMiles} width={52} />
               <Tooltip separator=": " formatter={v => [fmtDec(v), 'Ventas']} contentStyle={tooltipStyle} cursor={{ fill: '#FFF1E5' }} />
-              <Bar dataKey="total" radius={[4, 4, 0, 0]}>
+              <Bar {...crecerBarras()} dataKey="total" radius={[4, 4, 0, 0]}>
                 {serie.map((s, i) => <Cell key={s.dia} fill={groupBy === 'Sucursal' ? COLORS[i % COLORS.length] : '#B45309'} />)}
               </Bar>
             </BarChart>
