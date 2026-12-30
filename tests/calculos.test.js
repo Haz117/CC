@@ -199,6 +199,15 @@ test('pedidosQueFaltan: solo lo que todavía hace falta, igual que en la caja', 
     [['bajo', 27], ['caducado', 30], ['resto', 13], ['sinLimite', 25], ['nuncaLlego', 30]])
 })
 
+test('pedidosQueFaltan: dos cajas que pidieron lo mismo son un solo pedido, el primero', () => {
+  const orden = (id, producto_id, sucursal_id, hora) =>
+    ({ id, producto_id, sucursal_id, existencia: 3, minimo: 10, maximo: 30, cantidad_sugerida: 27, creado_en: `2026-12-28T${hora}:00Z` })
+  const quedan = pedidosQueFaltan({
+    ordenes: [orden('b', 'queso', 's1', '20:10'), orden('a', 'queso', 's1', '20:00'), orden('c', 'queso', 's2', '20:05'), orden('d', 'crema', 's1', '20:01')],
+  })
+  assert.deepEqual(quedan.map(o => o.id).sort(), ['a', 'c', 'd'])
+})
+
 test('pedidosQueFaltan: el resto que ya se cumplió no vuelve por vender una pieza', () => {
   const orden = { id: 'o', producto_id: 'p', sucursal_id: 's1', existencia: 20, minimo: 10, maximo: 30, creado_en: '2026-12-01T10:00:00.500Z' }
   const mov = (fecha, cantidad, sucursal_id = 's1') => ({ producto_id: 'p', sucursal_id, fecha, cantidad })

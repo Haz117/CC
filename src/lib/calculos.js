@@ -374,7 +374,14 @@ export function pedidosQueFaltan({ ordenes = [], limites = [], existencias = [],
       .sort((a, b) => Date.parse(b.fecha) - Date.parse(a.fecha))
       .some(m => redondo(habia -= Number(m.cantidad) || 0) >= maximo)
   }
-  return ordenes.flatMap(o => {
+  // Dos cajas de una tienda pueden pedir lo mismo antes de verse: es un solo pedido, el primero, como en la caja.
+  const primero = new Map()
+  for (const o of ordenes) {
+    const otro = primero.get(clave(o))
+    const antes = otro && (Date.parse(o.creado_en) - Date.parse(otro.creado_en) || (o.id < otro.id ? -1 : 1))
+    if (!otro || antes < 0) primero.set(clave(o), o)
+  }
+  return [...primero.values()].flatMap(o => {
     const limite = limiteDe.get(clave(o))
     if (!limite) return [o]
     const hay = redondo(tiene.get(clave(o)) ?? 0)
