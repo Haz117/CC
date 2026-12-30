@@ -4,8 +4,12 @@ const CLAVE = 'movimiento'
 const TRABADO_MS = 45      // más de esto entre un cuadro y otro ya se ve a brincos
 const TRABADAS = 2         // una vez puede ser casualidad; dos seguidas, ya no
 const DIAS_PARA_PROBAR = 14
-const CERRAR_MS = 280
-const ABRIR_MS = 380
+const CERRAR_MS = 340
+const ABRIR_MS = 440
+const SUAVE = 'cubic-bezier(.45,.05,.25,1)' // arranca y frena despacio
+const QUIETO_MS = 36       // un cuadro así de rápido dice que el equipo ya no está ocupado
+const CALMA_MS = 130       // tanto rato seguido así, que la pantalla nueva ya acabó de armarse
+const ESPERA_MS = 1600     // lo más que se espera: nadie se queda viendo lo naranja
 const DIA_MS = 86400000
 
 /* ── La decisión (sin pantalla, para poder probarla) ── */
@@ -19,6 +23,9 @@ export function convieneTranquilo({ pideMenos = false, memoria, nucleos, medido,
   if (memoria <= 2 || nucleos <= 2) return true // sin el dato (iPhone) la comparación da falso
   return (medido?.trabadas ?? 0) >= TRABADAS && ahora - medido.cuando < DIAS_PARA_PROBAR * DIA_MS
 }
+
+/** Cuánto rato lleva sin trabarse; un cuadro lento o la pantalla a medio cargar empiezan la cuenta otra vez. */
+export const contarCalma = (van, ms, lista) => lista && ms <= QUIETO_MS ? van + ms : 0
 
 /* ── En la pantalla ── */
 const medido = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) } catch { return null } }
@@ -54,23 +61,27 @@ export async function pasarCortina(poner, { marca, color, lista = () => true }) 
   if (tranquilo() || document.hidden || !document.body.animate) return poner()
   const capa = document.createElement('div')
   capa.setAttribute('aria-hidden', 'true')
-  capa.style.cssText = `position:fixed;inset:0;z-index:9990;background:${color};color:#fff;overflow:hidden;will-change:opacity`
-  const opciones = { duration: CERRAR_MS, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }
+  capa.style.cssText = 'position:fixed;inset:0;z-index:9990;color:#fff;overflow:hidden;will-change:opacity'
+  // Solo se mueve, se estira o se aclara: eso lo hace la tarjeta gráfica y no se corta aunque el equipo esté ocupado
+  const opciones = { duration: CERRAR_MS, easing: SUAVE, fill: 'both' }
   let cerrar
   try {
     if (typeof marca === 'string') {
       capa.innerHTML = marca
+      capa.style.background = color
       capa.style.boxShadow = `0 0 0 50vmax ${color}` // si la barra del navegador cambia de tamaño, no asoma una franja
       document.body.append(capa)
       cerrar = capa.animate([{ opacity: 0 }, { opacity: 1 }], opciones)
     } else {
       const r = marca.getBoundingClientRect(), ancho = window.innerWidth, alto = window.innerHeight
+      const fondo = document.createElement('div')
+      fondo.style.cssText = `position:absolute;inset:0;background:${color};transform-origin:0 0;will-change:transform`
       const copia = marca.cloneNode(true)
-      copia.style.cssText = `position:absolute;box-sizing:border-box;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background:none`
-      capa.append(copia)
+      copia.style.cssText = `position:absolute;box-sizing:border-box;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background:none;will-change:transform,opacity`
+      capa.append(fondo, copia)
       document.body.append(capa)
-      cerrar = capa.animate([
-        { clipPath: `inset(${r.top}px ${ancho - r.right}px ${alto - r.bottom}px ${r.left}px)` }, { clipPath: 'inset(0px)' },
+      cerrar = fondo.animate([
+        { transform: `translate(${r.left}px, ${r.top}px) scale(${r.width / ancho}, ${r.height / alto})` }, { transform: 'none' },
       ], opciones)
       copia.animate([{ transform: 'none' }, { transform: `translate(${(ancho - r.width) / 2 - r.left}px, ${(alto - r.height) / 2 - r.top}px)` }], opciones)
     }
@@ -83,14 +94,32 @@ export async function pasarCortina(poner, { marca, color, lista = () => true }) 
   aclarar(capa, lista)
 }
 
+/** Espera a que la pantalla nueva esté puesta y ya no tenga ocupado al equipo; con un tope. */
+function quieta(lista) {
+  return Promise.race([esperar(ESPERA_MS), new Promise(listo => {
+    let antes = performance.now(), van = 0
+    const inicio = antes
+    const cuadro = () => {
+      const ahora = performance.now()
+      van = contarCalma(van, ahora - antes, lista())
+      antes = ahora
+      if (van >= CALMA_MS || ahora - inicio > ESPERA_MS) listo()
+      else requestAnimationFrame(cuadro)
+    }
+    requestAnimationFrame(cuadro)
+  })])
+}
+
 async function aclarar(capa, lista) {
   capa.style.pointerEvents = 'none'
   try {
     // Lo que tarda en armarse no se ve, pero tampoco se hace esperar a nadie
-    for (const inicio = performance.now(); performance.now() - inicio < 1200;) { await esperar(40); if (lista()) break }
+    await quieta(lista)
     let cuadros = 0, primero = 0, ultimo = 0, midiendo = !document.hidden
     const cuadro = (t) => { if (!primero) primero = t; else cuadros++; ultimo = t; if (midiendo) requestAnimationFrame(cuadro) }
     requestAnimationFrame(cuadro)
+    // El logo se va primero: encima de los letreros de la pantalla nueva se veía encimado
+    capa.lastElementChild?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ABRIR_MS * .45, easing: 'ease-out', fill: 'forwards' })
     await acabe(capa.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ABRIR_MS, easing: 'ease-in-out', fill: 'both' }), ABRIR_MS)
     if (midiendo && !document.hidden) {
       midiendo = false

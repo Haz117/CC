@@ -16,3 +16,22 @@ test('las mermas suman también lo caducado y lo dañado, igual que en la caja',
   assert.equal(r.total, 3)
   assert.equal(r.truncado, false)
 })
+
+test('lo que faltó al contar cuenta como pérdida, menos lo que apareció después', () => {
+  const ajuste = (id, producto_id, motivo, costo_centavos, sucursal_id = 's1') =>
+    ({ id, producto_id, sucursal_id, motivo, cantidad: Math.sign(costo_centavos), costo_centavos, fecha: '2026-12-20T10:00:00+00:00' })
+  const suma = (filas) => juntarMermas({ filas: [], total: 0 }, { filas, total: filas.length }).filas.reduce((s, m) => s + m.costo_centavos, 0)
+  assert.equal(suma([ajuste('a', 'p', 'FALTANTE', -500), ajuste('b', 'p', 'SOBRANTE', 200)]), 300)
+  // Apareció todo (o más): no se perdió nada. Lo de otra sucursal no lo compensa.
+  assert.equal(suma([ajuste('a', 'p', 'FALTANTE', -500), ajuste('b', 'p', 'SOBRANTE', 900)]), 0)
+  assert.equal(suma([ajuste('a', 'p', 'FALTANTE', -500), ajuste('b', 'p', 'SOBRANTE', 900, 's2')]), 500)
+})
+
+test('también cuenta lo perdido en el camino y lo que la sucursal regresó dañado', () => {
+  const vacio = { filas: [], total: 0 }
+  const r = juntarMermas(vacio, vacio,
+    { filas: [{ id: 'c', folio: 'ACL-1', fecha: '2026-12-21T10:00:00+00:00', cantidad: 2, detalle: { productos: { nombre: 'Queso' }, lotes: { costo_unitario_centavos: 700 }, recepcion: { sucursal_id: 's1' } } }], total: 1 },
+    { filas: [{ id: 'd', cantidad: 1, costo_centavos: 300, estado_producto: 'CADUCADO', productos: { nombre: 'Crema' }, devolucion: { folio: 'DEV-1', fecha: '2026-12-22T10:00:00+00:00', sucursal_id: 's2' } }], total: 1 })
+  assert.deepEqual(r.filas.map(m => [m.id, m.folio, m.motivo, m.sucursal_id, m.costo_centavos]),
+    [['d', 'DEV-1', 'Caducidad', 's2', 300], ['c', 'ACL-1', 'Se perdió en el camino', 's1', 1400]])
+})

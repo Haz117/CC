@@ -81,7 +81,7 @@ export default function ReporteMermas({ filtro, nombreCorto }) {
             <thead><tr>{['Folio', 'Fecha', 'Producto', 'Cantidad', 'Motivo', 'Sucursal', 'Costo'].map(t => <th key={t}>{t}</th>)}</tr></thead>
             <tbody>
               {(imprimiendo ? filas : filas.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)).map(m => (
-                <tr key={m.folio}>
+                <tr key={m.id}>
                   <td data-label="Folio"><span className="folio">{m.folio}</span></td>
                   <td data-label="Fecha" className="text-xs" style={{ color: '#59636F' }}>{fecha(m.fecha)}</td>
                   <td data-label="Producto" className="font-medium" style={{ color: '#20242A' }}>{m.productos?.nombre ?? '—'}</td>

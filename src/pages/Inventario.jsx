@@ -58,7 +58,7 @@ function DetalleProducto({ producto: p, nombreSucursal, onClose }) {
   const presentaciones = (p.presentaciones ?? []).filter(x => x.activo !== false)
   const existencias = usePorPartes(p.porSucursal, 8)
   return (
-    <Modal title={p.nombre} subtitle={`Clave ${p.clave}`} maxWidth="lg" onClose={onClose}>
+    <Modal title={p.nombre} subtitle={p.clave ? `Clave ${p.clave}` : undefined} maxWidth="lg" onClose={onClose}>
       <div className="p-6 space-y-5">
         <div className="grid grid-cols-3 gap-3">
           <InfoCell label="Categoría" value={p.categoria} center />

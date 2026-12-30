@@ -91,23 +91,41 @@ export async function listarOrdenesPendientes() {
   return pedidosQueFaltan({ ...datos, movimientos })
 }
 
-// Producto perdido o dañado, con su costo: las mermas y los ajustes por caducado o dañado, como en la caja.
+// Producto perdido o dañado, con su costo, contado como en la caja (ver utils/mermas.js).
 // Regresa { filas, total }.
 export async function listarMermas({ sucursalId, desde, hasta } = {}) {
   if (esDemo()) return (await demo()).listarMermas({ sucursalId, desde, hasta, pagina: 0, porPagina: 100000 })
   const traer = (tabla, filtrar = c => c) => traerTodo(opciones => {
     let consulta = filtrar(supabase.from(tabla)
-      .select('id, folio, fecha, cantidad, costo_centavos, motivo, sucursal_id, productos(nombre, unidad)', opciones))
+      .select('id, folio, fecha, cantidad, costo_centavos, motivo, sucursal_id, producto_id, productos(nombre, unidad)', opciones))
     if (sucursalId) consulta = consulta.eq('sucursal_id', sucursalId)
     if (desde) consulta = consulta.gte('fecha', desde)
     if (hasta) consulta = consulta.lt('fecha', hasta)
     return consulta.order('fecha', { ascending: false }).order('id')
   })
-  const [mermas, ajustes] = await Promise.all([
+  const [mermas, ajustes, camino, regresos] = await Promise.all([
     traer('mermas'),
     traer('ajustes_inventario', c => c.in('motivo', MOTIVOS_DE_PERDIDA)),
+    traerTodo(opciones => {
+      let c = supabase.from('aclaraciones_surtido')
+        .select('id, folio, fecha, cantidad, detalle:recepcion_surtido_detalle!inner(productos(nombre, unidad), lotes(costo_unitario_centavos), recepcion:recepciones_surtido!inner(sucursal_id))', opciones)
+        .eq('decision', 'PERDIDA')
+      if (sucursalId) c = c.eq('detalle.recepcion.sucursal_id', sucursalId)
+      if (desde) c = c.gte('fecha', desde)
+      if (hasta) c = c.lt('fecha', hasta)
+      return c.order('fecha', { ascending: false }).order('id')
+    }),
+    traerTodo(opciones => {
+      let c = supabase.from('devolucion_sucursal_detalle')
+        .select('id, cantidad, costo_centavos, estado_producto, productos(nombre, unidad), devolucion:devoluciones_sucursal!inner(folio, fecha, sucursal_id)', opciones)
+        .neq('estado_producto', 'VENDIBLE')
+      if (sucursalId) c = c.eq('devolucion.sucursal_id', sucursalId)
+      if (desde) c = c.gte('devolucion.fecha', desde)
+      if (hasta) c = c.lt('devolucion.fecha', hasta)
+      return c.order('id')
+    }),
   ])
-  return juntarMermas(mermas, ajustes)
+  return juntarMermas(mermas, ajustes, camino, regresos)
 }
 
 // Promociones de hoy y las que vienen. La caja las guarda como un mayoreo que empieza desde la primera pieza (0.001).

@@ -17,6 +17,9 @@ import { PAGE_SIZE, tooltipStyle, tick } from './constantes'
 import { Kpis, SinDatos } from './piezas'
 import Grafica from '../../components/Grafica'
 
+// La clave es opcional: sin ella, el principio del nombre
+const corto = (nombre) => (nombre.length > 11 ? `${nombre.slice(0, 10).trimEnd()}…` : nombre)
+
 /* ── INVENTARIO ──────────────────────────────────────────── */
 export default function ReporteInventario({ filtro, nombreCorto }) {
   const [page, setPage] = useState(1)
@@ -45,7 +48,7 @@ export default function ReporteInventario({ filtro, nombreCorto }) {
   const categorias = new Set(productos.map(p => p.categoria)).size
   // En % de su mínimo: kilos y piezas no se pueden comparar en el mismo eje
   const grafica = productos.filter(p => p.peor).slice(0, 10).map(p => ({
-    id: p.id, clave: p.clave, nombre: p.nombre, unidad: p.unidad, ...p.peor,
+    id: p.id, clave: p.clave || corto(p.nombre), nombre: p.nombre, unidad: p.unidad, ...p.peor,
     pct: Math.round(p.peor.existencia / p.peor.minimo * 100),
   }))
   // Marcas redondas (0, 50, 100… o de 100 en 100) hasta un techo de 300 %; el mínimo (100 %) siempre se ve
@@ -65,7 +68,7 @@ export default function ReporteInventario({ filtro, nombreCorto }) {
       ]} />
       <ChartCard title="Existencia contra el mínimo" subtitle="Los 10 más cerca de su mínimo (% en la sucursal donde peor están)">
         {grafica.length === 0 ? <SinDatos>No hay mínimos configurados</SinDatos> : (
-          <Grafica titulo="Existencia contra mínimo" resumen={`Existencia contra mínimo. ${grafica.map(g => `${g.clave}: ${cantidad(g.existencia, g.unidad)} de ${cantidad(g.minimo, g.unidad)} de mínimo (${g.pct}%)`).join('; ')}.`}>
+          <Grafica titulo="Existencia contra mínimo" resumen={`Existencia contra mínimo. ${grafica.map(g => `${g.nombre}: ${cantidad(g.existencia, g.unidad)} de ${cantidad(g.minimo, g.unidad)} de mínimo (${g.pct}%)`).join('; ')}.`}>
           <ResponsiveContainer width="100%" height={280}>
             <BarChart data={grafica.map(g => ({ ...g, barra: Math.min(g.pct, 300) }))} barCategoryGap="30%" maxBarSize={48}>
               <CartesianGrid strokeDasharray="3 3" stroke="#F6F2EE" vertical={false} />
@@ -73,8 +76,8 @@ export default function ReporteInventario({ filtro, nombreCorto }) {
               <YAxis tick={tick} axisLine={false} tickLine={false} width={44} tickFormatter={v => `${v}%`} domain={[0, techo]} ticks={marcas} />
               <ReferenceLine y={100} stroke="#146C34" strokeDasharray="5 3" label={{ value: 'Mínimo', position: 'insideTopLeft', fontSize: 11, fill: '#146C34', fontWeight: 600 }} />
               <Tooltip separator=": "
-                labelFormatter={(clave) => {
-                  const p = grafica.find(x => x.clave === clave)
+                labelFormatter={(clave, puntos) => {
+                  const p = puntos?.[0]?.payload
                   return p ? `${p.nombre} · ${nombreCorto(p.sucursal_id)}` : clave
                 }}
                 formatter={(_, __, item) => [`${cantidad(item.payload.existencia, item.payload.unidad)} de ${cantidad(item.payload.minimo, item.payload.unidad)} (${item.payload.pct}%)`, 'Existencia']}

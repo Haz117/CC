@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { anotar, convieneTranquilo, vaTrabado } from '../src/lib/movimiento.js'
+import { anotar, convieneTranquilo, vaTrabado, contarCalma } from '../src/lib/movimiento.js'
 
 const HOY = Date.UTC(2026, 11, 29), DIA = 86400000
 
@@ -30,4 +30,11 @@ test('se respeta el ajuste del equipo y su fuerza; sin ese dato (iPhone) hay ani
   assert.equal(convieneTranquilo({ memoria: 4, nucleos: 2 }), true)
   assert.equal(convieneTranquilo({ memoria: 4, nucleos: 4 }), false)
   assert.equal(convieneTranquilo({}), false)
+})
+
+test('la entrada no se aclara mientras la pantalla nueva tenga ocupado al equipo', () => {
+  assert.equal(contarCalma(100, 16, true), 116)
+  assert.equal(contarCalma(100, 33, true), 133) // un teléfono modesto que va parejo también cuenta como quieto
+  assert.equal(contarCalma(100, 128, true), 0)
+  assert.equal(contarCalma(100, 16, ''), 0)
 })
