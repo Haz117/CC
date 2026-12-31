@@ -75,7 +75,7 @@ export default function ReportePagos({ filtro }) {
                     <span className="inline-block w-2.5 h-2.5 rounded-sm mr-2" style={{ background: colorMetodo(m.metodo) }} aria-hidden="true" />
                     <span className="font-semibold" style={{ color: '#20242A' }}>{etiquetaMetodo(m.metodo)}</span>
                   </td>
-                  <td style={{ color: '#20242A' }}>{m.pagos}</td>
+                  <td style={{ color: '#20242A' }}>{m.pagos.toLocaleString('es-MX')}</td>
                   <td className="font-bold" style={{ color: '#20242A' }}>{pesos(m.centavos)}</td>
                   <td style={{ color: '#20242A' }}>{pct(m.centavos)}%</td>
                 </tr>

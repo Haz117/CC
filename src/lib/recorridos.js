@@ -129,7 +129,6 @@ export const RECORRIDOS = {
         objetivo: '[data-recorrido="app-chofer"]',
         titulo: 'La app de los choferes',
         texto: 'La versión publicada, con su botón de descarga y el código QR: el chofer lo escanea con la cámara y la instala.',
-        escena: 'descarga',
       },
       {
         objetivo: '[data-recorrido="publicar"]',
@@ -192,7 +191,7 @@ export const RECORRIDOS = {
         texto: 'Cuántas cajas están abiertas y cuántas cerraron con faltante o sobrante.',
       },
       {
-        objetivo: ['main table', 'main .lista-movil'],
+        objetivo: ['main table tbody tr', 'main .lista-movil > li'],
         titulo: 'Cada turno de caja',
         texto: 'Cada renglón es un turno. «Con faltante»: faltó dinero al contar. «Con sobrante»: sobró. «Sin corte»: cerraron sin contar. Toca uno para ver el detalle.',
         toca: true,
@@ -250,7 +249,7 @@ export const RECORRIDOS = {
         toca: true,
       },
       {
-        objetivo: ['main table', 'main .lista-movil'],
+        objetivo: ['main table tbody tr', 'main .lista-movil > li'],
         titulo: 'Ver el ticket',
         texto: 'Toca cualquier venta para ver su ticket completo: qué se vendió, cuánto y cómo pagaron.',
         toca: true,
@@ -258,6 +257,35 @@ export const RECORRIDOS = {
       {
         titulo: '¿Y las ventas de los camiones?',
         texto: 'No están aquí: las encuentras en Rutas → Jornadas.',
+      },
+      AYUDA,
+    ],
+  },
+
+  '/compras': {
+    id: 'compras',
+    pasos: [
+      {
+        titulo: '¿Para qué sirve esta pantalla?',
+        texto: 'Para ver qué se le compró a cada proveedor y cuánto costó. Se captura en la caja del almacén; aquí se consulta.',
+        escena: 'flujo',
+      },
+      {
+        objetivo: 'main .filtro-periodo',
+        titulo: 'Elige las fechas',
+        texto: 'Empieza en este mes. Puedes ver un día, una semana u otras fechas.',
+        toca: true,
+      },
+      {
+        objetivo: 'main .kpi-bar',
+        titulo: 'Cuánto se compró',
+        texto: 'El total del periodo, en cuántas compras y a cuántos proveedores.',
+      },
+      {
+        objetivo: ['main table tbody tr', 'main .lista-movil > li'],
+        titulo: 'Cada compra',
+        texto: 'Toca una para ver sus productos, cuánto costó cada uno y lo que vino de regalo. Arriba buscas por proveedor, folio o nota.',
+        toca: true,
       },
       AYUDA,
     ],
@@ -277,7 +305,7 @@ export const RECORRIDOS = {
         texto: '«Bajo mínimo» y «Críticos» te dicen qué hay que surtir primero. Empieza por ahí.',
       },
       {
-        objetivo: 'main .barra-filtros',
+        objetivo: 'main input[placeholder^="Buscar"]',
         titulo: 'Busca un producto',
         texto: 'Escribe el nombre del producto o elige una sucursal para ver solo esa.',
       },
@@ -316,7 +344,7 @@ export const RECORRIDOS = {
         toca: true,
       },
       {
-        objetivo: ['main table', 'main .lista-movil'],
+        objetivo: ['main table tbody tr', 'main .lista-movil > li'],
         titulo: 'Corregir o dar acceso',
         texto: 'El lápiz cambia su puesto o su sucursal. El botón de la cadena sale en administradores y rutas: les crea su cuenta con un correo y una contraseña.',
       },
@@ -365,7 +393,7 @@ export const RECORRIDOS = {
         escena: 'flujo',
       },
       {
-        objetivo: ['main nav', 'main [role="tablist"]', 'main .segmentado-ancho'],
+        objetivo: '[data-recorrido="secciones"]',
         titulo: 'Las secciones',
         texto: 'Elige una sección. «Mi cuenta» es para cambiar tu contraseña. «Historial» te dice quién hizo qué y cuándo.',
         toca: true,
@@ -411,5 +439,8 @@ export function posicionTarjeta(rect, { ancho, alto, movil, tarjeta = { ancho: 3
   const left = Math.min(Math.max(rect.left, margen), ancho - tarjeta.ancho - margen)
   if (rect.bottom + margen + tarjeta.alto <= alto) return { modo: 'flotante', top: rect.bottom + margen, left }
   if (rect.top - margen - tarjeta.alto >= 0) return { modo: 'flotante', top: rect.top - margen - tarjeta.alto, left }
-  return { modo: 'flotante', top: Math.max(margen, alto - tarjeta.alto - margen), left }
+  // Ni arriba ni abajo: a su derecha si cabe (p. ej. el menú), antes que taparlo
+  const abajoDelTodo = Math.max(margen, alto - tarjeta.alto - margen)
+  if (rect.right + margen * 2 + tarjeta.ancho <= ancho) return { modo: 'flotante', top: Math.min(Math.max(rect.top, margen), abajoDelTodo), left: rect.right + margen }
+  return { modo: 'flotante', top: abajoDelTodo, left }
 }

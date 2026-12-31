@@ -577,12 +577,11 @@ button.card-glow:hover { background: #FBF8F5; border-color: #CFC5BB }
   .solo-impresion { display: block !important; }
   /* Los fondos de color salen aunque el navegador no los imprima por su cuenta */
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .impresion-marca { display: block; font-size: 1.1rem; color: #B45309; margin-bottom: 2px; }
   /* La gráfica se ajusta al ancho de la hoja: con el de la pantalla salía cortada */
   .recharts-responsive-container, .recharts-responsive-container > div, .recharts-wrapper { width: 100% !important; height: auto !important; }
   .kpi-cell-value { font-size: 1.05rem !important; }
   .recharts-surface { width: 100% !important; height: auto !important; }
-  .card:has(.table-modern) { break-inside: auto; }
+  .card:has(.table-modern tbody tr:nth-child(12)) { break-inside: auto; } /* las cortas van enteras en una hoja */
   .table-modern { white-space: normal; }
   .table-modern tfoot { display: table-row-group; break-before: avoid; } /* el total, solo al final y nunca solo en otra hoja */
   .table-modern tbody:not(:only-of-type) tr:last-child { break-after: avoid; }
@@ -590,12 +589,18 @@ button.card-glow:hover { background: #FBF8F5; border-color: #CFC5BB }
   #reporte-activo .grid:not(.kpi-bar) > * + * { margin-top: 1.25rem; }
   .table-modern thead { display: table-header-group; } /* los títulos, en cada hoja */
   .table-modern thead th { position: static; background: #B45309; color: #fff; border-bottom: none; padding: 7px 10px; }
-  .table-modern tbody td { padding: 6px 10px; border-bottom: 1px solid #DDD5CC; }
+  .table-modern tbody td { padding: 6px 8px; font-size: .75rem; border-bottom: 1px solid #DDD5CC; }
   .table-modern tbody tr { break-inside: avoid; }
   .table-modern tbody tr:nth-child(even) td { background: #FBF5EF; }
   * { animation: none !important; transition: none !important; }
 }
 .solo-impresion { display: none }
+
+/* ── Botones de página ── */
+.boton-pagina { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 10px; border: 1px solid #E6DED6; background: transparent; color: #59636F; font-size: .75rem; font-weight: 500; transition: background .15s, color .15s, border-color .15s }
+.boton-pagina:hover:not(:disabled, [aria-current]) { background: #F6F2EE; color: #20242A; border-color: #CFC5BB }
+.boton-pagina:disabled { opacity: .35 }
+.boton-pagina[aria-current] { background: #B45309; color: #fff; border-color: #B45309; font-weight: 800 }
 
 /* ═══════════════════════════════════════════════════════
    ROUND F — PREMIUM UX/UI
@@ -1502,6 +1507,7 @@ nav[aria-label="Navegación principal"] {
 /* ── Overscroll: contain to prevent pull-to-refresh on main ── */
 main#main-content {
   overscroll-behavior-y: contain;
+  scroll-padding-top: 16px; /* lo que señala un recorrido no queda pegado a la barra de arriba */
 }
 
 /* ── Tap highlight: remove on interactive elements ── */

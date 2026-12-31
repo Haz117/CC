@@ -19,7 +19,7 @@ import { listarOrdenesPendientes } from '../api/inventario'
 import { listarMetas } from '../api/organizacion'
 import { listarJornadas } from '../api/rutas'
 import { destinoDe, resumenVentas, ventasPorDia, ventasPorSucursal, sumarPorDia, sumarPorSucursal, esCancelada, resumenJornadas } from '../lib/calculos'
-import { pesos, pesosCorto, pesosEje, plural, hora, fmtDec, inicioDelDia, inicioDelMes, sumarDias, diaLargo, diaCorto, mesNombre, diaLocal } from '../utils/fmt'
+import { pesos, pesosCorto, pesosEje, plural, hora, fmtDec, inicioDelDia, inicioDelMes, sumarDias, diaLargo, diaCorto, mesNombre, diaLocal, deCuando } from '../utils/fmt'
 import Grafica from '../components/Grafica'
 import Cifra from '../components/Cifra'
 import { crecerBarras } from '../lib/cifras'
@@ -145,13 +145,13 @@ export default function Dashboard() {
         : r.mesMeta ? `meta ${pesosCorto(r.mesMeta)} · ${Math.round(r.mesVendido / r.mesMeta * 100)}%` : 'sin meta este mes',
       iconColor: '#59636F', path: '/ventas' },
     { Icon: Receipt,  label: 'Tickets hoy',    value: r.hoy.completadas,         sub: r.hoy.completadas ? `promedio ${pesos(r.hoy.ticketPromedio)}` : 'aún sin ventas', iconColor: '#59636F', path: '/ventas' },
-    { Icon: Monitor,  label: 'Cajas abiertas', value: abiertas.length,           sub: primeraAbierta ? `la primera desde las ${hora(primeraAbierta)}` : 'ninguna en este momento', iconColor: '#146C34', path: '/cajas' },
+    { Icon: Monitor,  label: 'Cajas abiertas', value: abiertas.length,           sub: primeraAbierta ? `la primera desde ${deCuando(primeraAbierta)}` : 'ninguna en este momento', iconColor: '#146C34', path: '/cajas' },
     { Icon: Navigation, label: 'En ruta hoy',
       value: ruta.datos ? pesosCorto(rRuta.hoy.vendido) : '—',
       sub: ruta.error ? 'no disponible' : ruta.datos ? `${plural(rRuta.ahora.enRuta, 'camión', 'camiones')} en ruta` : ' ',
       iconColor: '#B45309', path: '/rutas' },
     // Son pedidos, no productos: en Inventario "Bajo mínimo" cuenta productos y daría otra cifra
-    { Icon: Truck,    label: 'Por reabastecer', value: ordenes.length,           sub: ordenes.length ? `pedidos en ${plural(sucursalesPorSurtir, 'sucursal', 'sucursales')}` : 'inventario en orden', alert: ordenes.length > 0, iconColor: ordenes.length ? '#B42318' : '#59636F', path: '/inventario?ver=por-surtir' },
+    { Icon: Truck,    label: 'Lo que piden', value: ordenes.length,           sub: ordenes.length ? `pedidos en ${plural(sucursalesPorSurtir, 'sucursal', 'sucursales')}` : 'inventario en orden', alert: ordenes.length > 0, iconColor: ordenes.length ? '#B42318' : '#59636F', path: '/inventario?ver=por-surtir' },
   ]
 
   return (

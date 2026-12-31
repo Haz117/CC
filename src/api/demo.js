@@ -408,12 +408,12 @@ export async function listarSaldosCredito() {
 const BITACORA = [
   ['VENTA_CANCELADA',  'Canceló una venta de $185.00',               'usr-ana',     'suc-centro',  0.4],
   ['CORTE_CAJA',       'Cerró el turno de Caja 1 sin diferencia',     'usr-ana',     'suc-centro',  13],
-  ['SURTIDO_RECIBIDO', 'Recibió surtido del almacén a crédito',       'usr-roberto', 'suc-norte',   20],
+  ['RECEPCION_SURTIDO', 'Recibió surtido del almacén a crédito',       'usr-roberto', 'suc-norte',   20],
   ['MERMA',            'Registró merma: Crema Ácida 1 L × 3',         'usr-maria',   'suc-centro',  26],
-  ['USUARIO_ALTA',     'Dio de alta a Elena Vargas como cajera',      'usr-carlos',  'suc-almacen', 49],
-  ['PRECIO_CAMBIO',    'Cambió el precio de Queso Oaxaca',            'usr-carlos',  'suc-almacen', 52],
+  ['USUARIO_CREADO',     'Dio de alta a Elena Vargas como cajera',      'usr-carlos',  'suc-almacen', 49],
+  ['PRECIO_EN_TIENDA',    'Cambió el precio de Queso Oaxaca',            'usr-carlos',  'suc-almacen', 52],
   ['CORTE_CAJA',       'Cerró el turno de Caja 1 con faltante',       'usr-lucia',   'suc-sur',     61],
-  ['RETIRO_EFECTIVO',  'Retiro a caja fuerte por $1,500.00',          'usr-pedro',   'suc-sur',     68],
+  ['MOVIMIENTO_CAJA',  'Retiro a caja fuerte por $1,500.00',          'usr-pedro',   'suc-sur',     68],
 ]
 
 export async function listarBitacora({ pagina: n = 0, porPagina = 25, sucursalId, acciones } = {}) {

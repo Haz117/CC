@@ -277,12 +277,14 @@ export function nominaPorPersona(nomina = [], pagos = null) {
 
 // Lo que es de la tienda es el resto: así las dos partes siempre suman la ganancia, igual que en la caja.
 export function resumenQuienGana(datos = [], sucursalId) {
-  const filas = datos.filter(d => !sucursalId || d.sucursal_id === sucursalId).map(d => ({
+  const todas = datos.filter(d => !sucursalId || d.sucursal_id === sucursalId).map(d => ({
     id: d.sucursal_id, sucursal: d.sucursal, venta: d.venta_centavos, ganancia: d.ganancia_centavos,
     almacen: d.almacen_centavos, tienda: d.ganancia_centavos - d.almacen_centavos, recibido: d.recibido_centavos,
   }))
+  // Las que no vendieron ni recibieron nada solo alargan la hoja: se dice cuántas son
+  const filas = todas.filter(f => f.venta || f.ganancia || f.almacen || f.recibido)
   const suma = (campo) => filas.reduce((s, f) => s + f[campo], 0)
-  return { filas, venta: suma('venta'), ganancia: suma('ganancia'), almacen: suma('almacen'), tienda: suma('tienda'), recibido: suma('recibido') }
+  return { filas, sinVentas: todas.length - filas.length, venta: suma('venta'), ganancia: suma('ganancia'), almacen: suma('almacen'), tienda: suma('tienda'), recibido: suma('recibido') }
 }
 
 /* ── Compras a proveedores ───────────────────────────────── */
@@ -416,18 +418,21 @@ export function pedidosQueFaltan({ ordenes = [], limites = [], existencias = [],
    Regresa un renglón por producto con el desglose por sucursal. Viendo varias sucursales a la vez:
    - `existencia`, `minimo` y `nivelTotal` son la suma: el almacén puede tapar el faltante de una tienda.
    - `nivel` es el de la sucursal que peor está, y `peor` es esa sucursal. */
-export function armarInventario({ productos = [], existencias = [], limites = [] }) {
+// Lo caducado no cuenta como que hay (igual que en la caja): no se puede vender. Va aparte, en `caducado`.
+export function armarInventario({ productos = [], existencias = [], limites = [], caducado = [] }) {
+  const caducadoDe = new Map(caducado.map(c => [`${c.producto_id}|${c.sucursal_id}`, Number(c.existencia) || 0]))
   const limiteDe = new Map(limites.map(l => [`${l.producto_id}|${l.sucursal_id}`, l]))
   const porProducto = new Map()
   for (const e of existencias) {
     const limite = limiteDe.get(`${e.producto_id}|${e.sucursal_id}`)
-    const existencia = Number(e.existencia) || 0
+    const malo = Math.max(0, caducadoDe.get(`${e.producto_id}|${e.sucursal_id}`) ?? 0)
+    const existencia = Math.round(((Number(e.existencia) || 0) - malo) * 1000) / 1000
     // Con máximo en cero la sucursal no maneja el producto: para la caja tampoco tiene mínimo
     const conLimite = limite && Number(limite.maximo) > 0
     const minimo = conLimite ? Number(limite.minimo) : null
     const lista = porProducto.get(e.producto_id) ?? []
     lista.push({
-      sucursal_id: e.sucursal_id, existencia, minimo,
+      sucursal_id: e.sucursal_id, existencia, caducado: malo, minimo,
       maximo: conLimite ? Number(limite.maximo) : null,
       nivel: nivelDe(existencia, minimo),
     })
@@ -444,6 +449,7 @@ export function armarInventario({ productos = [], existencias = [], limites = []
       ...p,
       categoria: p.categorias?.nombre ?? 'Sin categoría',
       existencia,
+      caducado: Math.round(porSucursal.reduce((s, x) => s + x.caducado, 0) * 1000) / 1000,
       minimo,
       maximo: conMinimo.length ? conMinimo.reduce((s, x) => s + (x.maximo ?? 0), 0) : null,
       bajos: porSucursal.filter(s => esBajo(s.nivel)).length,

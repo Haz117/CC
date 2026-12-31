@@ -66,7 +66,6 @@ export const PASOS = [
       'En la caja del almacén abre «Rutas y camiones», pestaña «Rutas», y toca el celular en el renglón de esa ruta.',
       'Ponle un correo (por ejemplo ruta-norte@cremerias.local) y una contraseña. Con esos entra el teléfono del camión.',
     ],
-    ir: { path: '/usuarios', texto: 'Ir a Usuarios' },
   },
   {
     id: 'app',
@@ -166,7 +165,7 @@ export const TUTORIALES = [
       'En la caja del almacén surte la sucursal como siempre (Nuevo surtido). Al terminar sale el QR del pedido.',
       'El chofer, al empezar el día, escanea ese QR con su teléfono: el pedido queda a su nombre.',
       'Rutas → Entregas: ves qué pedidos esperan en el almacén, cuáles van en camino y en qué camión.',
-      'En la sucursal escanean los códigos de barras que enseña el teléfono del chofer (Recibir surtido → Verificar con escáner).',
+      'En la sucursal escanean los códigos de barras que enseña el teléfono del chofer (Recepción → «Recibir»).',
       'Cuando la sucursal confirma, el pedido pasa a «Recibido». Si faltó o llegó dañado algo, sale «Con diferencias».',
     ],
   },
@@ -176,7 +175,7 @@ export const TUTORIALES = [
     titulo: 'Cancelar una venta de un camión',
     pasos: [
       'El chofer no puede cancelar ventas en el teléfono: si hubo un error, te avisa.',
-      'Rutas → Jornadas: en «Buscar una venta por folio» escanea el código de barras que enseña el teléfono del chofer (o escribe el folio). Se abre su jornada con la venta marcada.',
+      'Rutas → Jornadas: en «Buscar venta por folio» escanea el código de barras que enseña el teléfono del chofer (o escribe el folio). Se abre su jornada con la venta marcada.',
       'Toca «Cancelar venta», escribe el motivo y confirma.',
       'La mercancía regresa al camión y lo vendido y el efectivo esperado de la jornada se recalculan.',
     ],
@@ -298,7 +297,7 @@ export const PANTALLAS_GUIA = [
   { path: '/rutas', texto: 'Jornadas de los camiones (mapa, ventas, chequeo, efectivo), rutas, vehículos, puntos del chequeo y gasolina.' },
   { path: '/distribuidores', texto: 'Quién entra a la app del camión, con qué papel y PIN, y cuánto tiene a cargo cada chofer.' },
   { path: '/descarga-choferes', texto: 'Publicar la app de los choferes y compartir la página de descarga.' },
-  { path: '/usuarios', texto: 'Personas del sistema y su cuenta para esta página. Se dan de alta en la caja del almacén.' },
+  { path: '/usuarios', texto: 'Personas del sistema y su cuenta para esta página. Con «Nuevo usuario» se dan de alta.' },
   { path: '/gastos', texto: 'Renta, servicios y sueldos de cada mes: cuánto se fue, en qué y en qué sucursal.' },
   { path: '/reportes', texto: 'Ventas, quién gana, cortes, inventario, mermas, métodos de pago y crédito, para revisar y exportar.' },
   { path: '/configuracion', texto: 'Tu cuenta y contraseña, y el historial de quién hizo qué.' },
@@ -333,7 +332,7 @@ export const AYUDA = {
   },
   '/cajas': {
     puntos: [
-      '«Computadoras de caja» dice cuál está en línea, cuál lleva más de una hora sin avisar («Desconectada») y cuál tiene ventas por subir. Se actualiza cada minuto.',
+      '«Estado de las cajas» dice cuál está en línea, cuál lleva más de una hora sin avisar («Desconectada») y cuál tiene ventas por subir. Se actualiza cada minuto.',
       'Si una caja lleva 3 días sin poder guardar su respaldo, lo dice en rojo ahí mismo, con qué hacer. Se quita solo.',
       'Cada turno muestra el fondo, las entradas, los retiros y el efectivo esperado contra el contado.',
       '«Con faltante» o «Con sobrante» es la diferencia al hacer el corte. Ábrelo para ver el detalle.',

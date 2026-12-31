@@ -195,7 +195,10 @@ export default function AuthProvider({ children }) {
       // Se difiere: llamar a supabase dentro de este callback bloquea al cliente de Auth.
       setTimeout(() => {
         if (evento === 'SIGNED_OUT') {
-          if (!esDemo()) salir()
+          if (esDemo()) return
+          // Venció sola: se dice por qué volvió al inicio (si ya hay otro aviso, manda ese)
+          if (!cerrada.current) setAviso(a => a ?? 'Tu sesión terminó. Vuelve a entrar.')
+          salir()
           return
         }
         if (evento === 'PASSWORD_RECOVERY') { cerrada.current = false; setRecuperando(true) }

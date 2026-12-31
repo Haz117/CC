@@ -5,7 +5,7 @@ export default function FilaDesglose({ etiqueta, cuenta, derecha, tonoDerecha = 
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3 mb-1.5">
-        <span className="text-[0.8125rem] truncate" style={{ color: '#20242A' }}>
+        <span className="text-[0.8125rem] min-w-0 wrap-break-word" style={{ color: '#20242A' }}>
           <span className="font-semibold">{etiqueta}</span>
           {cuenta != null && <span style={{ color: '#59636F' }}> · {cuenta}</span>}
         </span>

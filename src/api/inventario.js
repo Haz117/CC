@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import { esDemo, demo, filas, traerTodo, SIN_TOPE } from './fuente'
+import { esDemo, demo, filas, traerTodo, siExiste, SIN_TOPE } from './fuente'
 import { listarSucursales } from './organizacion'
 import { pedidosQueFaltan } from '../lib/calculos'
 import { diaLocal } from '../utils/fmt'
@@ -31,6 +31,27 @@ export async function listarExistencias({ sucursalId } = {}) {
   return existencias
 }
 
+// Lo que ya caducó y sigue ahí, por producto y sucursal.
+export async function listarCaducadoPorSucursal({ sucursalId } = {}) {
+  if (esDemo()) return []
+  const r = await siExiste(traerTodo(opciones => {
+    let consulta = supabase.from('v_caducado').select('producto_id, sucursal_id, existencia', opciones)
+    if (sucursalId) consulta = consulta.eq('sucursal_id', sucursalId)
+    return consulta.order('producto_id').order('sucursal_id')
+  }, SIN_TOPE))
+  return r?.filas ?? []
+}
+
+// Lo que una tienda dejó de vender: conserva su mínimo, pero ya no se le surte.
+async function listarSuspendidos(sucursalId) {
+  const r = await siExiste(traerTodo(opciones => {
+    let consulta = supabase.from('suspensiones_sucursal').select('producto_id, sucursal_id', opciones).not('suspendido_en', 'is', null)
+    if (sucursalId) consulta = consulta.eq('sucursal_id', sucursalId)
+    return consulta.order('id')
+  }, SIN_TOPE))
+  return new Set((r?.filas ?? []).map(s => `${s.producto_id}|${s.sucursal_id}`))
+}
+
 // Mínimo y máximo por producto y sucursal, para marcar lo que está bajo el mínimo.
 export async function listarLimites({ sucursalId } = {}) {
   if (esDemo()) return (await demo()).listarLimites({ sucursalId })
@@ -40,8 +61,9 @@ export async function listarLimites({ sucursalId } = {}) {
     return consulta.order('producto_id').order('sucursal_id')
   }, SIN_TOPE)
   // Una sucursal cerrada conserva sus mínimos: sin quitarlos, todo lo suyo salía «Crítico»
-  const abiertas = new Set((await listarSucursales()).filter(s => s.activo !== false).map(s => s.id))
-  return limites.filter(l => abiertas.has(l.sucursal_id)) // esta tabla no tiene borrado lógico (ni `activo` ni `eliminado_en`)
+  const [sucursales, suspendidos] = await Promise.all([listarSucursales(), listarSuspendidos(sucursalId)])
+  const abiertas = new Set(sucursales.filter(s => s.activo !== false).map(s => s.id))
+  return limites.filter(l => abiertas.has(l.sucursal_id) && !suspendidos.has(`${l.producto_id}|${l.sucursal_id}`)) // esta tabla no tiene borrado lógico (ni `activo` ni `eliminado_en`)
 }
 
 // De 100 en 100: los identificadores van en la dirección de la consulta y muchos no caben.

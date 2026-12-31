@@ -265,7 +265,7 @@ export default function Distribuidores() {
 
       <KpiBar estado={estadoKpi} items={[
         { icon: Users, label: 'Choferes', value: cuantos(ROL_RUTA.CHOFER), sub: `${cuantos(ROL_RUTA.ALMACEN)} de almacén` },
-        { icon: Navigation, label: 'En ruta ahora', value: r.enRuta, good: r.enRuta > 0, sub: r.sinCerrar ? `${r.sinCerrar} sin cerrar` : '—' },
+        { icon: Navigation, label: 'En ruta ahora', value: r.enRuta, good: r.enRuta > 0, sub: r.sinCerrar ? `${r.sinCerrar} sin cerrar` : r.enRuta ? 'vendiendo' : 'ninguno' },
         { icon: ShoppingCart, label: 'Vendido', value: pesos(r.vendido), sub: rangoCorto(dateFrom, dateTo) },
         { icon: AlertTriangle, label: 'A cargo de choferes', value: pesos(r.aCargo), alert: r.aCargo > 0, sub: r.conCargo ? plural(r.conCargo, 'jornada') : '—' },
       ]} />
@@ -301,7 +301,10 @@ export default function Distribuidores() {
                   <button type="button" onClick={() => setEditando(p)} className="lista-movil-fila">
                     <span className="flex items-center justify-between gap-3">
                       <span className="text-sm font-semibold truncate" style={{ color: '#20242A' }}>{p.usuario?.nombre_completo ?? '—'}</span>
-                      <Badge label={etiquetaRolRuta(p.rol_ruta)} color={COLOR_ROL[p.rol_ruta]} />
+                      {/* Lo que debe va arriba: en el renglón de abajo se cortaba. Ser chofer es lo normal y no se repite */}
+                      {esChofer && stats?.aCargo > 0
+                        ? <Badge label={`Debe ${pesos(stats.aCargo)}`} color="red" />
+                        : p.rol_ruta !== ROL_RUTA.CHOFER && <Badge label={etiquetaRolRuta(p.rol_ruta)} color={COLOR_ROL[p.rol_ruta]} />}
                     </span>
                     <span className="flex items-center justify-between gap-3 mt-1">
                       <span className="text-xs truncate" style={{ color: '#59636F' }}>
@@ -309,7 +312,6 @@ export default function Distribuidores() {
                           !p.activo && 'Dado de baja',
                           stats?.enRuta && 'en ruta ahora',
                           esChofer && `${pesos(stats?.vendido ?? 0)} en ${plural(stats?.jornadas ?? 0, 'jornada')}`,
-                          esChofer && stats?.aCargo > 0 && `a cargo ${pesos(stats.aCargo)}`,
                           !esChofer && nombreRuta(p.sucursal_id),
                         ].filter(Boolean).join(' · ')}
                       </span>

@@ -19,6 +19,7 @@ export default function Recorrido({ recorrido, onTerminar }) {
   const [elemento, setElemento] = useState(null)
   const [rect, setRect] = useState(null)
   const [listo, setListo] = useState(false) // ya se sabe dónde va este paso (evita que la tarjeta brinque)
+  const [altoTarjeta, setAltoTarjeta] = useState(240)
   const direccion = useRef(1)
   const tarjeta = useRef(null)
   const siguiente = useRef(null)
@@ -46,7 +47,7 @@ export default function Recorrido({ recorrido, onTerminar }) {
       if (!paso.objetivo) { setElemento(null); setRect(null); setListo(true); return }
       const el = buscarObjetivo(paso.objetivo)
       if (el) {
-        el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: sinMovimiento() ? 'auto' : 'smooth' })
+        el.scrollIntoView({ block: esMovil() ? 'start' : 'center', inline: 'nearest', behavior: sinMovimiento() ? 'auto' : 'smooth' })
         setElemento(el)
         setListo(true)
       } else if (intentos++ < 10) setTimeout(buscar, 150)
@@ -74,6 +75,9 @@ export default function Recorrido({ recorrido, onTerminar }) {
     return () => cancelAnimationFrame(cuadro)
   }, [elemento])
 
+  // Las que llevan dibujo son más altas: con su alto real nunca queda «Siguiente» fuera de la pantalla.
+  useLayoutEffect(() => { if (listo && tarjeta.current) setAltoTarjeta(tarjeta.current.offsetHeight) }, [i, listo])
+
   // El foco del teclado va al botón principal en cada paso.
   useEffect(() => { if (listo) siguiente.current?.focus({ preventScroll: true }) }, [i, listo])
 
@@ -91,7 +95,7 @@ export default function Recorrido({ recorrido, onTerminar }) {
   }
 
   const conObjetivo = Boolean(paso.objetivo && rect)
-  const pos = posicionTarjeta(conObjetivo ? rect : null, { ancho: window.innerWidth, alto: window.innerHeight, movil })
+  const pos = posicionTarjeta(conObjetivo ? rect : null, { ancho: window.innerWidth, alto: window.innerHeight, movil, tarjeta: { ancho: 360, alto: altoTarjeta } })
   const estiloTarjeta = pos.modo === 'flotante' ? { top: pos.top, left: pos.left } : undefined
   const texto = (movil && paso.textoMovil) || paso.texto
 

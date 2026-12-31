@@ -57,7 +57,7 @@ const TIPO_ENVIO = {
   MERMA: 'Merma', UBICACIONES: 'Ubicaciones', JORNADA_CIERRE: 'Cierre',
   CARGA_PEDIDO: 'Revisión de la carga', PEDIDO_NO_ENTREGADO: 'Pedido no entregado',
 }
-const kilometros = (km) => (km == null ? '—' : `${Number(km).toLocaleString('es-MX')} km`)
+const kilometros = (km) => (km == null ? '—' : `${Number(km).toLocaleString('es-MX')}\u00a0km`)
 const nombreVehiculo = (v) => (v ? [v.numero_economico, v.placas].filter(Boolean).join(' · ') : '—')
 
 function estadoDe(jornada, ahora) {
@@ -67,7 +67,7 @@ function estadoDe(jornada, ahora) {
     const desde = jornada.ultima_ubicacion_en ? haceCuanto(new Date(jornada.ultima_ubicacion_en).getTime(), ahora) : 'nunca'
     return { label: `Sin ubicación · ${desde}`, color: 'red', normal: false, punto: COLOR.sinSenal }
   }
-  return { label: 'En ruta', color: 'amber', normal: false, punto: COLOR.enRuta }
+  return { label: 'En ruta', color: 'amber', normal: true, punto: COLOR.enRuta }
 }
 
 // Encuadra el mapa solo cuando cambia `clave` (otra jornada, o llegó su recorrido): si se reencuadrara con
@@ -312,7 +312,7 @@ function DetalleJornada({ jornada, onClose, alCambiar, resaltar = null }) {
               {mermas.datos.map(m => (
                 <li key={m.id} className="rounded-xl px-3 py-2 flex items-center justify-between gap-3" style={{ background: 'rgba(201,138,20,.08)' }}>
                   <span className="min-w-0">
-                    <span className="block text-sm font-semibold truncate" style={{ color: '#20242A' }}>{m.cantidad}{m.unidad === 'KG' ? ' kg' : ''} · {m.descripcion ?? 'Producto'}</span>
+                    <span className="block text-sm font-semibold min-w-0 wrap-break-word" style={{ color: '#20242A' }}>{m.cantidad}{m.unidad === 'KG' ? ' kg' : ''} · {m.descripcion ?? 'Producto'}</span>
                     <span className="block text-xs" style={{ color: '#59636F' }}>{hora(m.fecha)} · {m.motivo}</span>
                   </span>
                   <span className="text-sm font-bold flex-shrink-0" style={{ color: '#8A5100', fontVariantNumeric: 'tabular-nums' }}>
@@ -428,7 +428,7 @@ function EnviosConError() {
         {vistos.visibles.map(e => {
           const x = explicarEnvio(e.error)
           return (
-            <li key={e.id} className="flex items-center justify-between gap-3 px-5 py-2.5" style={{ borderTop: '1px solid #E6DED6' }}>
+            <li key={e.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 px-5 py-2.5" style={{ borderTop: '1px solid #E6DED6' }}>
               <span className="min-w-0">
                 <span className="block text-sm font-semibold" style={{ color: '#20242A' }}>{TIPO_ENVIO[e.tipo] ?? e.tipo} · {e.sucursal?.nombre ?? '—'}</span>
                 <span className="block text-xs" style={{ color: '#B42318' }}>{x.que}</span>
@@ -525,13 +525,13 @@ function Jornadas({ rutas, cargandoRutas }) {
         <Selector value={sucursalId} onChange={setSucursalId} opciones={opcionesRuta} etiqueta="Ruta" icono={Route} />
       </div>
 
-      <form role="search" aria-label="Buscar una venta de ruta" onSubmit={buscarFolio} className="card p-3 mb-4" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-        <label style={{ flex: '1 1 220px' }}>
-          <span className="text-sm font-semibold" style={{ display: 'block', marginBottom: 4 }}>Buscar una venta por folio</span>
-          <input className="input-field w-full" value={folio} onChange={e => { setFolio(e.target.value); setHallazgos(null) }} placeholder="Escanea o escribe el folio" autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="search" />
+      <form role="search" aria-label="Buscar una venta de ruta" onSubmit={buscarFolio} className="mb-4" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <label style={{ flex: '1 1 0', minWidth: 0 }}>
+          <span className="sr-only">Buscar una venta por folio</span>
+          <input className="input-field w-full" value={folio} onChange={e => { setFolio(e.target.value); setHallazgos(null) }} placeholder="Buscar venta por folio" autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="search" />
         </label>
         <button type="submit" className="btn-secondary" disabled={buscando || !folio.trim()}>{buscando ? 'Buscando…' : 'Buscar'}</button>
-        <div role="status" style={{ flexBasis: '100%' }}>
+        <div role="status" className="empty:hidden" style={{ flexBasis: '100%' }}>
           {hallazgos && (hallazgos.length === 0
             ? <p className="text-sm">No hay ninguna venta de ruta con ese folio.</p>
             : <ul style={{ display: 'grid', gap: 6 }}>
@@ -549,7 +549,7 @@ function Jornadas({ rutas, cargandoRutas }) {
           sub: [
             r.sinCerrar && `${r.sinCerrar} sin cerrar`,
             sinSenal && `${sinSenal} sin ubicación`,
-          ].filter(Boolean).join(', ') || (r.enRuta ? 'con ubicación' : '—') },
+          ].filter(Boolean).join(', ') || (r.enRuta ? 'con ubicación' : 'ninguno') },
         { icon: ShoppingCart, label: 'Vendido', value: pesos(r.vendido), sub: `${plural(r.ventas, 'venta')}${r.merma ? ` · merma ${pesos(r.merma)}` : ''}` },
         { icon: ClipboardCheck, label: 'Chequeos', value: r.jornadas - ch.criticos - ch.conFallas - ch.sinChequeo, alert: ch.criticos > 0, good: r.jornadas > 0 && !ch.criticos && !ch.sinChequeo,
           sub: [ch.criticos && `${ch.criticos} con falla crítica`, ch.conFallas && `${ch.conFallas} con fallas`, ch.sinChequeo && `${ch.sinChequeo} sin chequeo`].filter(Boolean).join(', ') || (r.jornadas ? 'todos bien' : '—') },
@@ -593,11 +593,11 @@ function Jornadas({ rutas, cargandoRutas }) {
                     <li key={j.jornada_id}>
                       <button type="button" onClick={() => setDetalle(j)} className="lista-movil-fila" aria-label={`Ver jornada de ${j.ruta}, ${j.chofer ?? ''}: ${est.label}, vendido ${pesos(j.vendido_centavos)}${j.a_cargo_centavos > 0 ? `, debe ${pesos(j.a_cargo_centavos)}` : ''}${chq.normal ? '' : `, ${chq.label}`}`}>
                         <span className="flex items-center justify-between gap-3">
-                          <span className="text-sm font-semibold truncate" style={{ color: '#20242A' }}>{j.ruta} · {j.chofer ?? '—'}</span>
+                          <span className="text-sm font-semibold min-w-0 wrap-break-word" style={{ color: '#20242A' }}>{j.ruta} · {j.chofer ?? '—'}</span>
                           <span className="text-sm font-semibold flex-shrink-0" style={{ color: '#20242A', fontVariantNumeric: 'tabular-nums' }}>{pesos(j.vendido_centavos)}</span>
                         </span>
                         <span className="flex items-center justify-between gap-3 mt-1">
-                          <span className="text-xs truncate" style={{ color: '#59636F' }}>{diaCorto(j.salida)} · {horario(j.salida, j.cierre)} · {j.vehiculo}</span>
+                          <span className="text-xs truncate" style={{ color: '#59636F' }}>{diaCorto(j.salida)} · {horario(j.salida, j.cierre)} · {j.vehiculo?.split(' · ')[0]}</span>
                           <Estado label={est.label} color={est.color} normal={est.normal} />
                           <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#CFC5BB' }} aria-hidden="true" />
                         </span>
@@ -1175,7 +1175,11 @@ function CargaDelPedido({ pedido: p, alCambiar }) {
       await decidirCarga(p.carga.id, si, nota.trim())
       toast.success(si ? 'Listo: el chofer ya puede salir.' : 'Listo: el chofer la cuenta otra vez.')
       alCambiar()
-    } catch (e) { toast.error(e.message) } finally { setGuardando(false) }
+    } catch (e) {
+      // Se trae cómo quedó: con los botones a la vista se volvía a intentar
+      toast.error(/ya cambió/.test(e.message) ? 'Alguien ya contestó, o el chofer la contó otra vez. Aquí está cómo quedó.' : e.message)
+      alCambiar()
+    } finally { setGuardando(false) }
   }
   if (p.recibido_en || (!distinto.length && !p.fallo)) return null
   const cuanto = (n, unidad) => (unidad === 'KG' ? `${Number(n)} kg` : `${Number(n)} pz`)

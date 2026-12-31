@@ -9,7 +9,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'],
+      includeAssets: ['apple-touch-icon.png', 'icon-192.png', 'icon-512.png'],
       manifest: {
         name: 'Cremería',
         short_name: 'Cremería',
@@ -26,7 +26,7 @@ export default defineConfig({
         ],
         categories: ['business', 'productivity'],
         shortcuts: [
-          { name: 'Dashboard', url: '/dashboard', description: 'Panel principal' },
+          { name: 'Inicio', url: '/dashboard', description: 'Panel principal' },
           { name: 'Ventas', url: '/ventas', description: 'Registro de ventas' },
           { name: 'Inventario', url: '/inventario', description: 'Control de inventario' },
         ],

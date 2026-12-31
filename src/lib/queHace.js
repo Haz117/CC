@@ -2,7 +2,7 @@
 // solos; «Guardar» o «Cerrar» no lo necesitan. Lo que ya trae su propio `title` manda sobre esto.
 export const QUE_HACE = {
   // Números
-  'Por reabastecer': 'Pedidos de las tiendas que el almacén todavía no manda',
+  'Lo que piden': 'Pedidos de las tiendas que el almacén todavía no manda',
   'Bajo mínimo': 'Productos que ya bajaron de lo menos que debe tener la tienda',
   'Críticos': 'Les queda la mitad del mínimo o menos: son los más urgentes',
   'Lo que deben': 'Lo que las tiendas le deben al almacén por la mercancía que se les mandó',

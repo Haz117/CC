@@ -21,7 +21,7 @@ export const sinAcentos = (texto) => String(texto ?? '').normalize('NFD').replac
 export const contiene = (texto, q) => sinAcentos(texto).includes(q)
 
 // "1 corte", "3 cortes"; el plural irregular va como tercer argumento.
-export const plural = (n, uno, varios = `${uno}s`) => `${n} ${n === 1 ? uno : varios}`
+export const plural = (n, uno, varios = `${uno}s`) => `${typeof n === 'number' ? n.toLocaleString('es-MX') : n} ${n === 1 ? uno : varios}`
 
 /* ── Cantidades ──────────────────────────────────────────────
    numeric(14,3) en la unidad base del producto: piezas, o kilos con 3 decimales (0.250 = 250 g). */

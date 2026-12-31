@@ -11,32 +11,13 @@ import { useSucursales } from '../../hooks/useSucursales'
 import { listarBitacora } from '../../api/sistema'
 import { listarUsuarios } from '../../api/organizacion'
 import { etiquetaCodigo } from '../../lib/calculos'
+import { ACCIONES, TEMAS } from '../../lib/historial'
 import { fecha, hora } from '../../utils/fmt'
 
 const BITACORA_POR_PAGINA = 15
 
-// Nombre de las acciones que ya conocemos; las demás se arman con el código ("VENTA_CANCELADA" → "Venta cancelada")
-const ACCIONES = {
-  CORTE_CAJA: "Corte de caja",
-  USUARIO_ALTA: "Alta de usuario",
-  USUARIO_BAJA: "Baja de usuario",
-  PRECIO_CAMBIO: "Cambio de precio",
-  RETIRO_EFECTIVO: "Retiro de efectivo",
-  ENTRADA_EFECTIVO: "Entrada de efectivo",
-}
+// Una acción nueva que aquí todavía no se conoce se arma con su código ("VENTA_CANCELADA" → "Venta cancelada")
 const nombreAccion = (codigo) => ACCIONES[codigo] ?? etiquetaCodigo(codigo)
-
-// Lo que se quiere averiguar, con palabras de la tienda; cada uno junta sus acciones
-const TEMAS = [
-  { valor: 'precios', texto: 'Precios', acciones: ['PRECIO_CAMBIO', 'PRECIO_EN_TIENDA', 'REGLA_PRECIO_GUARDADA', 'REGLA_PRECIO_DESACTIVADA', 'ESCALA_PRECIO_GUARDADA', 'ESCALA_PRECIO_DESACTIVADA'] },
-  { valor: 'canceladas', texto: 'Canceladas y devoluciones', acciones: ['VENTA_CANCELADA', 'DEVOLUCION_VENTA'] },
-  { valor: 'caja', texto: 'Cortes y efectivo', acciones: ['CORTE_CAJA', 'MOVIMIENTO_CAJA', 'RETIRO_EFECTIVO', 'ENTRADA_EFECTIVO'] },
-  { valor: 'inventario', texto: 'Ajustes, conteos y mermas', acciones: ['AJUSTE_INVENTARIO', 'CONTEO', 'INICIAL_DISTINTO', 'TRANSFORMACION', 'MERMA'] },
-  { valor: 'surtidos', texto: 'Compras y surtidos', acciones: ['ENTRADA_ALMACEN', 'COMPRA', 'DEVOLUCION_PROVEEDOR', 'SURTIDO', 'RECEPCION_SURTIDO', 'ACLARACION_SURTIDO', 'CANCELACION_SURTIDO', 'DEVOLUCION_SUCURSAL', 'ORDEN_GENERADA', 'ORDEN_RECHAZADA'] },
-  { valor: 'productos', texto: 'Productos', acciones: ['PRODUCTO_CREADO', 'PRODUCTO_EDITADO', 'PRODUCTO_HABILITADO', 'PRODUCTO_DESHABILITADO', 'PRODUCTO_ELIMINADO', 'LIMITES_ACTUALIZADOS'] },
-  { valor: 'usuarios', texto: 'Usuarios y entradas', acciones: ['USUARIO_ALTA', 'USUARIO_BAJA', 'USUARIO_CREADO', 'USUARIO_EDITADO', 'USUARIO_PASSWORD', 'USUARIO_HABILITADO', 'USUARIO_DESHABILITADO', 'USUARIO_ELIMINADO', 'HORARIO_ACTUALIZADO', 'ACCESO_BLOQUEADO', 'ACCESO_AUTORIZADO', 'ACCESO_RECHAZADO'] },
-  { valor: 'pagos', texto: 'Gastos, sueldos y créditos', acciones: ['GASTO_CREADO', 'GASTO_EDITADO', 'GASTO_ELIMINADO', 'COMBUSTIBLE', 'NOMINA_CAPTURADA', 'NOMINA_EDITADA', 'PAGO_MARCADO', 'PAGO_QUITADO', 'REGLA_COMISION_CREADA', 'REGLA_COMISION_EDITADA', 'REGLA_COMISION_ELIMINADA', 'ABONO_CREDITO', 'NOTA_CREDITO'] },
-]
 
 /* ── Bitácora: auditoría de cada acción (tabla bitacora) ───── */
 export default function Bitacora() {
@@ -58,7 +39,7 @@ export default function Bitacora() {
         <div className="card-header">
           <div>
             <p className="section-title">Historial</p>
-            <p className="section-sub">{datos ? `${datos.total.toLocaleString('es-MX')} registros · del más reciente al más antiguo` : 'Auditoría de lo que se hace en las cajas'}</p>
+            <p className="section-sub">{datos ? `${datos.total.toLocaleString('es-MX')} registros · del más reciente al más antiguo` : 'Lo que se hace en las cajas'}</p>
           </div>
         </div>
         <div className="barra-filtros pb-4">
@@ -97,7 +78,7 @@ export default function Bitacora() {
                 fecha: f => <span className="whitespace-nowrap"><span className="block" style={{ color: '#20242A' }}>{hora(f)}</span><span className="block text-xs">{fecha(f)}</span></span>,
               }}
             /></div></>
-          : !error && <p className="px-6 pb-6 text-sm" style={{ color: '#59636F' }}>{sucursalId || tema ? 'Nada con esos filtros.' : 'Sin registros en la bitácora.'}</p>}
+          : !error && <p className="px-6 pb-6 text-sm" style={{ color: '#59636F' }}>{sucursalId || tema ? 'Nada con esos filtros.' : 'Todavía no hay nada en el historial.'}</p>}
       <Pagination total={datos?.total ?? 0} page={page} perPage={BITACORA_POR_PAGINA} onChange={setPage} />
     </div>
   )

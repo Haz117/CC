@@ -1,6 +1,6 @@
 # Cremerías Admin
 
-App web de consulta para la cadena de cremerías. Lee directo de Supabase, la misma base en la nube con la que se sincronizan las cajas de escritorio; no hay backend propio.
+App web del administrador de la cadena de cremerías: consulta tiendas y camiones, y maneja lo de las rutas y los accesos. Lee directo de Supabase, la misma base en la nube con la que se sincronizan las cajas de escritorio; no hay backend propio.
 
 La referencia de la base es `Nueva carpeta/Guía de conexión.pdf` (la escribe y mantiene Luis Alberto). Este README resume cómo la usa la web.
 
@@ -39,7 +39,7 @@ Dar acceso a alguien: que exista en `usuarios` con rol `ADMINISTRADOR` (alta des
 
 ## Reglas que respeta el código
 
-- **Solo consulta.** La web no registra ventas, turnos ni inventario. Solo escribe con funciones que revisan que quien llama sea una persona administradora: `vincular_usuario` y, para la venta en ruta, `ruta_guardar`, `ruta_guardar_vehiculo`, `ruta_guardar_punto_chequeo`, `ruta_configurar_chequeo`, `ruta_cambiar_telefono`, `ruta_guardar_personal`, `ruta_quitar_personal` y `ruta_reprocesar`.
+- **No registra ventas de mostrador, turnos ni inventario.** Lo que sí cambia, siempre como administrador: el puesto y el acceso de las personas, cancelar una venta de ruta, autorizar la carga de un camión, los avisos al celular y, para la venta en ruta, `ruta_guardar`, `ruta_guardar_vehiculo`, `ruta_guardar_punto_chequeo`, `ruta_configurar_chequeo`, `ruta_cambiar_telefono`, `ruta_guardar_personal`, `ruta_quitar_personal` y `ruta_reprocesar`.
 - **Dinero en centavos** (`*_centavos`): se divide entre 100 solo al mostrar (`pesos()` en `src/utils/fmt.js`).
 - **Fechas en UTC**: se muestran en hora local, y "hoy" es de la medianoche local a la siguiente (`rangoISO()`).
 - **Se filtra y ordena por `fecha`**, no por `sincronizado_en`: una caja sin internet sube después ventas con su fecha original.

@@ -17,22 +17,15 @@ export default function Pagination({ total, page, perPage, onChange }) {
     }
   }
 
-  const btnBase = {
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    width: 32, height: 32, borderRadius: 10,
-    border: '1px solid #E6DED6', background: 'transparent',
-    cursor: 'pointer', fontFamily: 'inherit', transition: 'all .15s',
-  }
-
   return (
     <div
-      className="flex items-center justify-between px-5 py-3 no-imprimir"
+      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-5 py-3 no-imprimir"
       style={{ borderTop: '1px solid #E6DED6', background: '#fff' }}
     >
-      <p className="text-xs font-medium" style={{ color: '#59636F' }}>
+      <p className="text-xs font-medium whitespace-nowrap" style={{ color: '#59636F' }}>
         {start}–{end}{' '}
         <span style={{ color: '#59636F' }}>de</span>{' '}
-        <strong style={{ color: '#59636F' }}>{total}</strong>
+        <strong style={{ color: '#59636F' }}>{total.toLocaleString('es-MX')}</strong>
       </p>
 
       <div className="flex items-center gap-1">
@@ -41,15 +34,16 @@ export default function Pagination({ total, page, perPage, onChange }) {
           disabled={page === 1}
           onClick={() => onChange(page - 1)}
           aria-label="Página anterior"
-          className="boton-toque"
-          style={{ ...btnBase, opacity: page === 1 ? .35 : 1, color: '#59636F' }}
-          onMouseEnter={e => { if (page > 1) { e.currentTarget.style.background = '#F6F2EE'; e.currentTarget.style.color = '#20242A'; e.currentTarget.style.borderColor = '#CFC5BB' } }}
-          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#59636F'; e.currentTarget.style.borderColor = '#E6DED6' }}
+          className="boton-pagina boton-toque"
         >
           <ChevronLeft size={15} aria-hidden="true" />
         </button>
 
+        {/* En el teléfono no caben todos los números: «siguiente» se salía de la orilla */}
+        <span className="sm:hidden text-xs font-semibold whitespace-nowrap px-2" style={{ color: '#20242A' }}>Pág. {page} de {totalPages}</span>
+
         {/* Pages */}
+        <div className="hidden sm:flex items-center gap-1">
         {range.map((p, i) =>
           p === '…'
             ? <span key={`ellipsis-${i}`} style={{ width: 28, textAlign: 'center', fontSize: '.7rem', color: '#59636F' }}>…</span>
@@ -57,32 +51,20 @@ export default function Pagination({ total, page, perPage, onChange }) {
                 key={p}
                 onClick={() => onChange(p)}
                 aria-label={`Página ${p}`}
-                className="boton-toque"
+                className="boton-pagina boton-toque"
                 aria-current={p === page ? 'page' : undefined}
-                style={{
-                  ...btnBase,
-                  fontSize: '.75rem', fontWeight: p === page ? 800 : 500,
-                  ...(p === page
-                    ? { background: '#B45309', color: '#fff', borderColor: '#B45309' }
-                    : { color: '#59636F' }
-                  ),
-                }}
-                onMouseEnter={e => { if (p !== page) { e.currentTarget.style.background = '#F6F2EE'; e.currentTarget.style.color = '#20242A'; e.currentTarget.style.borderColor = '#CFC5BB' } }}
-                onMouseLeave={e => { if (p !== page) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#59636F'; e.currentTarget.style.borderColor = '#E6DED6' } }}
               >
                 {p}
               </button>
         )}
+        </div>
 
         {/* Next */}
         <button
           disabled={page === totalPages}
           onClick={() => onChange(page + 1)}
           aria-label="Página siguiente"
-          className="boton-toque"
-          style={{ ...btnBase, opacity: page === totalPages ? .35 : 1, color: '#59636F' }}
-          onMouseEnter={e => { if (page < totalPages) { e.currentTarget.style.background = '#F6F2EE'; e.currentTarget.style.color = '#20242A'; e.currentTarget.style.borderColor = '#CFC5BB' } }}
-          onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#59636F'; e.currentTarget.style.borderColor = '#E6DED6' }}
+          className="boton-pagina boton-toque"
         >
           <ChevronRight size={15} aria-hidden="true" />
         </button>

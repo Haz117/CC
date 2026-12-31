@@ -1,5 +1,5 @@
 import { Fragment, useState, useEffect, useMemo } from 'react'
-import { ShoppingCart, Search, Eye, XCircle, Download, DollarSign, CreditCard, Smartphone, AlertTriangle, CheckCircle2, Banknote, Clock, CalendarDays, Wallet, Info, ChevronRight, ReceiptText, Printer } from 'lucide-react'
+import { ShoppingCart, Search, Eye, XCircle, Download, DollarSign, CreditCard, Smartphone, CheckCircle2, Banknote, Clock, CalendarDays, Wallet, Info, ChevronRight, ReceiptText, Printer } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { descargarExcel } from '../utils/excel'
 import Modal from '../components/Modal'
@@ -14,7 +14,6 @@ import FilaDesglose from '../components/FilaDesglose'
 import TituloTarjeta from '../components/TituloTarjeta'
 import KpiBar from '../components/KpiBar'
 import EmptyState from '../components/EmptyState'
-import AlertBanner from '../components/AlertBanner'
 import AvisoError from '../components/AvisoError'
 import EnVivo from '../components/EnVivo'
 import SelectorSucursal from '../components/SelectorSucursal'
@@ -208,7 +207,6 @@ export default function Ventas() {
   const resumen   = useMemo(() => resumenVentas(ventas, devoluciones), [ventas, devoluciones])
   const filtrado  = useMemo(() => resumenVentas(filtered), [filtered])
   const metodos   = useMemo(() => pagosPorMetodo(ventas), [ventas])
-  const canceladas = useMemo(() => ventas.filter(esCancelada), [ventas])
   // Para las notas de los indicadores: en cuántas sucursales hubo venta y el ticket más alto
   const notas = useMemo(() => {
     const completadas = ventas.filter(esCompletada)
@@ -308,15 +306,6 @@ export default function Ventas() {
         </div>
       </div>}
 
-      {/* ══ Alerta de cancelaciones ══════════════════════════════ */}
-      {canceladas.length > 0 && (
-        <AlertBanner
-          icon={AlertTriangle}
-          title={`${canceladas.length} venta${canceladas.length > 1 ? 's' : ''} cancelada${canceladas.length > 1 ? 's' : ''} en el periodo`}
-          accion={{ texto: 'Ver canceladas', onClick: verCanceladas }}
-        />
-      )}
-
       {/* ══ Data Section ══════════════════════════════════════════ */}
       {cargando ? <SkeletonTableRows /> : <div className="card overflow-hidden" id="ventas-lista">
 
@@ -357,7 +346,6 @@ export default function Ventas() {
           <div className="flex items-center gap-2">
             <ReceiptText className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
             <span className="section-head-text"><strong>Transacciones</strong></span>
-            {canceladas.length > 0 && <span className="badge" style={{ background: 'rgba(180,35,24,.1)', color: '#B42318' }}>{canceladas.length} cancelada{canceladas.length !== 1 ? 's' : ''}</span>}
           </div>
         </div>
 

@@ -6,7 +6,7 @@ export const validarContrasena = (nueva, repetida) => {
   return ''
 }
 
-export const esCorreo = (texto) => /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/.test(texto.trim())
+export const esCorreo = (texto) => /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(texto.trim())
 
 // Las mismas reglas que la caja: ni corta, ni demasiado larga, ni fácil de adivinar.
 export function problemaDeContrasena(clave, usuario, minimo) {

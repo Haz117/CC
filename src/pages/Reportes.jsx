@@ -60,7 +60,7 @@ export default function Reportes() {
   return (
     <div className="space-y-6">
 
-      <PageHeader title="Reportes"
+      <PageHeader title={<><span className="no-imprimir">Reportes</span><span className="solo-impresion">Cremería · {tipo.label}</span></>}
         subtitle={`${tipo.desc}${tipo.conFechas ? ` · ${rangoCorto(dateFrom, dateTo)}` : ' · al día de hoy'}`}>
         {/* Imprime solo el reporte: el menú, la barra de arriba y este botón no salen en papel */}
         <button type="button" className="btn-secondary no-imprimir" onClick={() => window.print()}>
@@ -90,7 +90,6 @@ export default function Reportes() {
 
       {/* En papel no van los controles: el subtítulo dice el periodo y esta línea, la sucursal y cuándo se imprimió */}
       <p className="solo-impresion text-xs" style={{ color: '#475263' }}>
-        <strong className="impresion-marca">Cremería · {tipo.label}</strong>
         {sucursalId ? nombreSucursal(sucursalId) : 'Todas las sucursales'} · impreso el {fechaHora(new Date().toISOString())}
       </p>
 

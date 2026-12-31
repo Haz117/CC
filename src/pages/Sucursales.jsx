@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useState, useEffect, useMemo } from 'react'
-import { Building2, MapPin, Monitor, Banknote, LayoutGrid, LayoutList, Search, Target, Warehouse, HandCoins, Store, Users, Truck } from 'lucide-react'
+import { Building2, MapPin, Monitor, Banknote, LayoutGrid, LayoutList, Search, Target, Warehouse, HandCoins, Store, Truck } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import { SkeletonCardGrid } from '../components/Skeleton'
 import Badge from '../components/Badge'

@@ -36,9 +36,13 @@ const GRUPOS = agrupar()
 function NavItem({ path, icon: Icon, label, hace, globo, abierto, onClose }) {
   const resolved = useResolvedPath(path)
   const isActive = !!useMatch({ path: resolved.pathname, end: true })
+  // En pantallas bajitas el menú no cabe entero: la pantalla abierta siempre queda a la vista
+  const renglon = useRef(null)
+  useEffect(() => { if (isActive) renglon.current?.scrollIntoView({ block: 'nearest' }) }, [isActive])
 
   return (
     <NavLink
+      ref={renglon}
       to={path}
       // Con el menú abierto hay una entrada de más en el historial (lib/atras.js): la pantalla nueva toma su lugar
       replace={abierto}
@@ -181,8 +185,9 @@ export default function Sidebar({ open, onClose, ancha, globos = {} }) {
           borderTop: `1px solid ${C.border}`,
           display: 'flex', flexDirection: 'column', gap: 8,
         }}>
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 10,
+          {/* En la computadora la persona ya sale arriba a la derecha */}
+          <div className="flex lg:hidden" style={{
+            alignItems: 'center', gap: 10,
             padding: '10px 12px', borderRadius: 10,
             background: C.chip, border: `1px solid ${C.border}`,
           }}>

@@ -85,8 +85,8 @@ function DetalleTurno({ turno, onClose }) {
             {[
               { label: 'Con lo que empezó', value: pesos(turno.fondo_inicial_centavos), color: '#59636F', icon: DollarSign },
               !abierto && { label: 'Ventas en efectivo (+)', value: pesos(turno.efectivo_esperado_centavos - turno.fondo_inicial_centavos - turno.entradas + turno.retiros), color: '#59636F', icon: Banknote },
-              { label: 'Entradas (+)',      value: conSigno(turno.entradas, '+'),       color: turno.entradas ? '#B45309' : '#59636F', icon: ArrowUpCircle },
-              { label: 'Retiros (−)',       value: conSigno(turno.retiros, '−'),        color: turno.retiros ? '#B42318' : '#59636F', icon: ArrowDownCircle },
+              { label: 'Entradas (+)',      value: conSigno(turno.entradas, '+'),       color: '#59636F', icon: ArrowUpCircle },
+              { label: 'Retiros (−)',       value: conSigno(turno.retiros, '−'),        color: '#59636F', icon: ArrowDownCircle },
               !abierto && { label: 'Efectivo esperado', value: pesos(turno.efectivo_esperado_centavos), color: '#20242A', icon: TrendingUp },
               !abierto && { label: 'Efectivo contado',  value: pesos(turno.efectivo_contado_centavos),  color: '#20242A', icon: Scissors },
             ].filter(Boolean).map(item => (
@@ -123,10 +123,10 @@ function DetalleTurno({ turno, onClose }) {
                 return (
                   <div key={`${m.fecha}-${i}`} className="flex items-center justify-between gap-3 rounded-xl px-3 py-2" style={{ background: '#F6F2EE' }}>
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold truncate" style={{ color: '#20242A' }}>{m.concepto || (retiro ? 'Retiro' : 'Entrada')}</p>
+                      <p className="text-xs font-semibold wrap-break-word" style={{ color: '#20242A' }}>{m.concepto || (retiro ? 'Retiro' : 'Entrada')}</p>
                       <p className="text-xs" style={{ color: '#59636F' }}>{hora(m.fecha)}</p>
                     </div>
-                    <span className="text-sm font-bold flex-shrink-0" style={{ color: retiro ? '#B42318' : '#B45309' }}>
+                    <span className="text-sm font-bold flex-shrink-0" style={{ color: '#20242A' }}>
                       {retiro ? '−' : '+'}{pesos(m.monto_centavos)}
                     </span>
                   </div>
@@ -178,7 +178,7 @@ function ComputadorasCaja() {
       <div className="section-head">
         <div className="flex items-center gap-2 flex-wrap">
           <Monitor className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
-          <span className="section-head-text"><strong>Computadoras de caja</strong></span>
+          <span className="section-head-text"><strong>Estado de las cajas</strong></span>
           <span style={{ fontSize: '.75rem', color: problemas ? '#B42318' : '#59636F' }}>
             {viejo ? `sin conexión: es lo de ${deCuando(consulta.copiaDe)}` : `${problemas ? `${plural(problemas, 'necesita', 'necesitan')} revisión` : 'todas bien'} · cada una avisa cada minuto`}
           </span>
@@ -326,7 +326,7 @@ export default function Cajas() {
       </div>
 
       <KpiBar estado={estadoKpi} items={[
-        { icon: Monitor, label: 'Abiertas ahora', value: modelo.abiertas.length, good: modelo.abiertas.length > 0, sub: stats.primeraAbierta ? `la primera desde las ${hora(stats.primeraAbierta)}` : 'ninguna en este momento' },
+        { icon: Monitor, label: 'Abiertas ahora', value: modelo.abiertas.length, good: modelo.abiertas.length > 0, sub: stats.primeraAbierta ? `la primera desde ${deCuando(stats.primeraAbierta)}` : 'ninguna en este momento' },
         { icon: Scissors, label: 'Cortes', value: modelo.cortes.length,                                     sub: modelo.cortes.length ? `${pesos(stats.contado)} contados` : 'ninguno en el periodo' },
         { icon: AlertTriangle, label: 'Con diferencia', value: conDiferencia, alert: conDiferencia > 0,                  sub: `${plural(stats.faltantes, 'faltante')} · ${plural(stats.sobrantes, 'sobrante')}`,
           onClick: conDiferencia > 0 ? verDiferencias : undefined, ayuda: 'Ver solo los cortes que no cuadraron' },
@@ -365,11 +365,12 @@ export default function Cajas() {
                   <button type="button" onClick={() => setDetalle(c)} className="lista-movil-fila"
                     style={c.diferencia_centavos < 0 ? { background: 'rgba(180,35,24,.04)' } : undefined}>
                     <span className="flex items-center justify-between gap-3">
-                      <span className="text-sm font-semibold truncate" style={{ color: '#20242A' }}>{c.cajaNombre} · {c.sucursal}</span>
+                      <span className="text-sm font-semibold min-w-0 wrap-break-word" style={{ color: '#20242A' }}>{c.cajaNombre} · {c.sucursal}</span>
                       <Estado label={dif.label} color={dif.color} normal={c.diferencia_centavos === 0} />
                     </span>
                     <span className="flex items-center justify-between gap-3 mt-1">
-                      <span className="text-xs truncate" style={{ color: '#59636F' }}>{c.cajeroNombre} · {horario(c.abierto_en, c.cerrado_en)}, {diaCorto(c.cerrado_en)}</span>
+                      {/* Si cerró otro día, el horario ya trae los dos días */}
+                      <span className="text-xs min-w-0" style={{ color: '#59636F' }}>{c.cajeroNombre} · <span className="whitespace-nowrap">{horario(c.abierto_en, c.cerrado_en)}{diaLocal(c.abierto_en) === diaLocal(c.cerrado_en) && `, ${diaCorto(c.cerrado_en)}`}</span></span>
                       <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#CFC5BB' }} aria-hidden="true" />
                     </span>
                   </button>
@@ -443,14 +444,14 @@ export default function Cajas() {
               <li key={c.id}>
                 <button type="button" onClick={() => setDetalle(c)} className="lista-movil-fila">
                   <span className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-semibold truncate" style={{ color: '#20242A' }}>{c.cajaNombre} · {c.sucursal}</span>
+                    <span className="text-sm font-semibold min-w-0 wrap-break-word" style={{ color: '#20242A' }}>{c.cajaNombre} · {c.sucursal}</span>
                   </span>
                   <span className="flex items-center justify-between gap-3 mt-1">
-                    <span className="text-xs truncate" style={{ color: '#59636F' }}>{c.cajeroNombre} · desde {hora(c.abierto_en)}, {tiempoAbierta(c.abierto_en)}</span>
+                    <span className="text-xs min-w-0 wrap-break-word" style={{ color: '#59636F' }}>{c.cajeroNombre} · desde {hora(c.abierto_en)}, {tiempoAbierta(c.abierto_en)}</span>
                     <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#CFC5BB' }} aria-hidden="true" />
                   </span>
                   <span className="block text-xs mt-1" style={{ color: '#59636F' }}>
-                      {[`empezó con ${pesos(c.fondo_inicial_centavos)}`, c.entradas > 0 && `entradas ${conSigno(c.entradas, '+')}`, c.retiros > 0 && `retiros ${conSigno(c.retiros, '−')}`].filter(Boolean).join(' · ')}
+                      {[`empezó con ${pesos(c.fondo_inicial_centavos)}`, c.entradas > 0 && `entradas ${conSigno(c.entradas, '+')}`, c.retiros > 0 && `retiros ${conSigno(c.retiros, '−')}`].filter(Boolean).map((t, i) => <span key={t}>{i > 0 && ' · '}<span className="whitespace-nowrap">{t}</span></span>)}
                   </span>
                 </button>
               </li>
@@ -464,7 +465,7 @@ export default function Cajas() {
                   <th>Caja</th>
                   <th>Cajero</th>
                   <th>Abierta desde</th>
-                  <th>Fondo</th>
+                  <th>Empezó con</th>
                   <th className="hidden lg:table-cell">Entradas</th>
                   <th className="hidden lg:table-cell">Retiros</th>
                   <th>Detalle</th>

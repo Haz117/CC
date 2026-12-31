@@ -450,51 +450,12 @@ export default function Usuarios() {
         { icon: UserCheck, label: 'Activos', value: stats.activos,                                 sub: 'pueden operar' },
         { icon: Link2, label: 'Entran a esta página', value: stats.vinculados,                              sub: `de ${stats.activos} activos` },
         { icon: Unlink, label: 'Solo en la caja', value: stats.sinVincular,                           sub: 'no necesitan cuenta aquí' },
-        { icon: UserX, label: 'Inactivos', value: stats.inactivos,   alert: stats.inactivos > 0, sub: 'dados de baja' },
+        { icon: UserX, label: 'Inactivos', value: stats.inactivos, sub: 'dados de baja' },
       ]} />
 
       <AvisoError error={error} onReintentar={recargar} />
 
       <AccesosBloqueados usuarios={data} nombreSucursal={nombreSucursal} />
-
-      {/* ══ Resumen visual ════════════════════════════════════════ */}
-      {!sinDatos && <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-        {/* Por sucursal y no por rol: los totales por rol ya están en el filtro de la tabla */}
-        <div className="card p-5 flex flex-col gap-3.5 lg:col-span-3">
-          <TituloTarjeta icon={Building2} titulo="Activos por sucursal" className="mb-0.5">{plural(stats.activos, 'usuario')}</TituloTarjeta>
-          {sucursalesVistas.visibles.map(s => (
-            <FilaDesglose key={s.id ?? 'sin'} etiqueta={nombreCorto(s.id)} cuenta={rolesDe(s)} derecha={s.total} pct={Math.round(s.total / maxSucursal * 100)} color="#B45309" />
-          ))}
-          <VerMas {...sucursalesVistas.pieza} />
-          {stats.porSucursal.length === 0 && <p className="text-xs" style={{ color: '#59636F' }}>No hay usuarios activos.</p>}
-        </div>
-
-        <div className="card p-5 flex flex-col gap-3.5 lg:col-span-2">
-          <TituloTarjeta icon={Link2} titulo="Cuenta para esta página" className="mb-0.5" />
-          {[
-            { label: 'Con cuenta', count: stats.vinculados,  color: '#146C34' },
-            { label: 'Sin cuenta',   count: stats.sinVincular, color: '#6B7480' },
-          ].map(s => {
-            const pct = stats.activos ? Math.round(s.count / stats.activos * 100) : 0
-            return <FilaDesglose key={s.label} etiqueta={s.label} cuenta={plural(s.count, 'usuario')} derecha={`${pct}%`} pct={pct} color={s.color} />
-          })}
-          {/* Quién tiene cuenta para entrar a la web: lo que un administrador revisa de vez en cuando */}
-          {stats.conCuenta.length > 0 && (
-            <div className="mt-1 pt-3" style={{ borderTop: '1px solid #E6DED6' }}>
-              <p className="text-xs font-semibold mb-1.5" style={{ color: '#59636F' }}>Quiénes tienen cuenta</p>
-              <ul className="lista-cajeros">
-                {stats.conCuenta.slice(0, 5).map(u => (
-                  <li key={u.id} style={{ padding: '6px 0' }}>
-                    <span className="text-[0.8125rem] font-medium truncate" style={{ color: '#20242A' }}>{u.nombre}</span>
-                    <span className="text-xs flex-shrink-0" style={{ color: '#59636F' }}>{etiquetaRol(u.rol)} · {u.sucursal}</span>
-                  </li>
-                ))}
-              </ul>
-              {stats.conCuenta.length > 5 && <p className="text-xs mt-1" style={{ color: '#59636F' }}>Y {stats.conCuenta.length - 5} más en la tabla.</p>}
-            </div>
-          )}
-        </div>
-      </div>}
 
       {cargando ? <SkeletonTableRows rows={6} /> : <>
       {/* Table */}
@@ -518,7 +479,6 @@ export default function Usuarios() {
             <Users className="w-4 h-4 flex-shrink-0" style={{ color: '#59636F' }} aria-hidden="true" />
             <span className="section-head-text"><strong>Usuarios del sistema</strong></span>
             <span style={{ fontSize: '.7rem', color: '#59636F' }}>{filtered.length} usuario{filtered.length !== 1 ? 's' : ''}</span>
-            {stats.inactivos > 0 && <span className="badge" style={{ background: 'rgba(180,35,24,.1)', color: '#B42318' }}>{stats.inactivos} inactivo{stats.inactivos !== 1 ? 's' : ''}</span>}
           </div>
           <span className="hidden md:inline text-xs" style={{ color: '#59636F' }}>Para dar de baja a alguien, usa la caja del almacén</span>
         </div>
@@ -535,7 +495,7 @@ export default function Usuarios() {
                       {u.activo ? iniciales(u.nombre) : <UserX className="w-3.5 h-3.5" />}
                     </span>
                     <span className="flex-1 min-w-0">
-                      <span className="block text-sm font-semibold truncate" style={{ color: u.activo ? '#20242A' : '#B42318' }}>{u.nombre}</span>
+                      <span className="block text-sm font-semibold min-w-0 wrap-break-word" style={{ color: u.activo ? '#20242A' : '#B42318' }}>{u.nombre}</span>
                       <span className="block text-xs truncate" style={{ color: '#59636F' }}>{u.sucursal} · {u.usuario ?? 'Sin usuario'}</span>
                     </span>
                     <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#CFC5BB' }} />
@@ -608,7 +568,7 @@ export default function Usuarios() {
           <EmptyState error icon={Users} title="No se pudieron cargar los usuarios" />
         )}
         {data.length === 0 && !sinDatos && (
-          <EmptyState icon={Users} title="Sin usuarios" subtitle="Se dan de alta en la caja del almacén." />
+          <EmptyState icon={Users} title="Sin usuarios" subtitle="Toca «Nuevo usuario» para dar de alta a alguien." />
         )}
         {data.length > 0 && filtered.length === 0 && (
           <EmptyState icon={Search} title="Sin resultados">
@@ -620,6 +580,37 @@ export default function Usuarios() {
         <Pagination total={filtered.length} page={page} perPage={PER_PAGE} onChange={setPage} />
       </div>
       </>}
+
+      {/* El resumen va después de la lista: a esta pantalla se entra a buscar a una persona */}
+      {!sinDatos && <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
+        {/* Por sucursal y no por rol: los totales por rol ya están en el filtro de la tabla */}
+        <div className="card p-5 flex flex-col gap-3.5 lg:col-span-3">
+          <TituloTarjeta icon={Building2} titulo="Activos por sucursal" className="mb-0.5">{plural(stats.activos, 'usuario')}</TituloTarjeta>
+          {sucursalesVistas.visibles.map(s => (
+            <FilaDesglose key={s.id ?? 'sin'} etiqueta={nombreCorto(s.id)} cuenta={rolesDe(s)} derecha={s.total} pct={Math.round(s.total / maxSucursal * 100)} color="#B45309" />
+          ))}
+          <VerMas {...sucursalesVistas.pieza} />
+          {stats.porSucursal.length === 0 && <p className="text-xs" style={{ color: '#59636F' }}>No hay usuarios activos.</p>}
+        </div>
+
+        <div className="card p-5 flex flex-col gap-3.5 lg:col-span-2">
+          <TituloTarjeta icon={Link2} titulo="Quiénes entran a esta página" className="mb-0.5">{stats.vinculados}</TituloTarjeta>
+          {/* Quién tiene cuenta para entrar a la web: lo que un administrador revisa de vez en cuando */}
+          {stats.conCuenta.length > 0 && (
+            <div>
+              <ul className="lista-cajeros">
+                {stats.conCuenta.slice(0, 5).map(u => (
+                  <li key={u.id} style={{ padding: '6px 0' }}>
+                    <span className="text-[0.8125rem] font-medium min-w-0 wrap-break-word" style={{ color: '#20242A' }}>{u.nombre}</span>
+                    <span className="text-xs flex-shrink-0" style={{ color: '#59636F' }}>{etiquetaRol(u.rol)} · {u.sucursal}</span>
+                  </li>
+                ))}
+              </ul>
+              {stats.conCuenta.length > 5 && <p className="text-xs mt-1" style={{ color: '#59636F' }}>Y {stats.conCuenta.length - 5} más en la tabla.</p>}
+            </div>
+          )}
+        </div>
+      </div>}
 
       {/* Modal perfil de usuario */}
       {selectedUser && (() => {

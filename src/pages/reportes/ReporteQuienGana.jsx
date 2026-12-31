@@ -64,7 +64,8 @@ export default function ReporteQuienGana({ filtro }) {
             <td className={celdaTotal}>{pesos(r.almacen)}</td><td className={celdaTotal}>{pesos(r.ganancia)}</td>
           </tr></tfoot>
         </table></div>
-        {r.filas.length === 0 && <SinDatos>No hay sucursales que mostrar</SinDatos>}
+        {r.filas.length === 0 && <SinDatos>Sin ventas en este periodo</SinDatos>}
+        {r.filas.length > 0 && r.sinVentas > 0 && <p className="text-sm px-5 py-3" style={{ color: '#59636F' }}>{r.sinVentas === 1 ? '1 sucursal o ruta' : `${r.sinVentas} sucursales y rutas`} sin ventas en este periodo.</p>}
       </TableCard>
     </>
   )

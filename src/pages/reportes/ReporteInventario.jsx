@@ -10,7 +10,7 @@ import AvisoError from '../../components/AvisoError'
 import { descargarExcel } from '../../utils/excel'
 import { useConsulta } from '../../hooks/useConsulta'
 import { useImprimiendo } from '../../hooks/useImprimiendo'
-import { listarProductos, listarExistencias, listarLimites } from '../../api/inventario'
+import { listarProductos, listarExistencias, listarLimites, listarCaducadoPorSucursal } from '../../api/inventario'
 import { armarInventario, NIVEL, esBajo, faltaEn } from '../../lib/calculos'
 import { cantidad, plural } from '../../utils/fmt'
 import { PAGE_SIZE, tooltipStyle, tick } from './constantes'
@@ -27,8 +27,10 @@ export default function ReporteInventario({ filtro, nombreCorto }) {
   const imprimiendo = useImprimiendo()
   const q = useConsulta(async () => {
     const alcance = { sucursalId: filtro.sucursalId }
-    const [productos, existencias, limites] = await Promise.all([listarProductos(), listarExistencias(alcance), listarLimites(alcance)])
-    return { productos, existencias, limites }
+    const [productos, existencias, limites, caducado] = await Promise.all([
+      listarProductos(), listarExistencias(alcance), listarLimites(alcance), listarCaducadoPorSucursal(alcance),
+    ])
+    return { productos, existencias, limites, caducado }
   }, [filtro.sucursalId])
 
   // Primero lo más urgente: lo que está más abajo de su mínimo en alguna sucursal.

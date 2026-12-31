@@ -9,12 +9,18 @@ export function escucharTabla(tabla, alCambiar) {
   let entrada = canales.get(tabla)
   if (!entrada) {
     const oyentes = new Set()
+    let yaEstuvo = false
     const canal = supabase
       .channel(`web-${tabla}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: tabla }, (cambio) => {
         oyentes.forEach(fn => fn(cambio))
       })
-      .subscribe()
+      .subscribe(estado => {
+        // Si el aviso se cortó y volvió, lo que pasó mientras tanto no llega: se consulta otra vez
+        if (estado !== 'SUBSCRIBED') return
+        if (yaEstuvo) oyentes.forEach(fn => fn())
+        yaEstuvo = true
+      })
     entrada = { canal, oyentes, cierre: null }
     canales.set(tabla, entrada)
   }

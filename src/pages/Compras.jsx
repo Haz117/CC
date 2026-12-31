@@ -128,7 +128,7 @@ export default function Compras() {
               <li key={c.id}>
                 <button type="button" className="lista-movil-fila" onClick={() => setAbierta(c)}>
                   <span className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-semibold truncate" style={{ color: '#20242A' }}>{proveedorDe(c)}</span>
+                    <span className="text-sm font-semibold min-w-0 wrap-break-word" style={{ color: '#20242A' }}>{proveedorDe(c)}</span>
                     <span className="text-base font-bold flex-shrink-0" style={{ color: '#20242A' }}>{pesos(c.total_centavos)}</span>
                   </span>
                   <span className="flex items-center justify-between gap-3 mt-2">

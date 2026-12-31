@@ -95,10 +95,10 @@ export default function ReporteCortes({ filtro, nombreCorto }) {
                 const d = c.diferencia_centavos ?? 0
                 return (
                   <tr key={c.id}>
-                    <td data-label="Caja" className="font-semibold" style={{ color: '#20242A' }}>{c.caja?.nombre ?? 'Caja'}</td>
+                    <td data-label="Caja" className="font-semibold whitespace-nowrap" style={{ color: '#20242A' }}>{c.caja?.nombre ?? 'Caja'}</td>
                     <td data-label="Sucursal" style={{ color: '#59636F' }}>{nombreCorto(c.sucursal_id)}</td>
                     <td data-label="Cajero" style={{ color: '#59636F' }}>{c.cajero?.nombre_completo ?? '—'}</td>
-                    <td data-label="Cierre" className="text-xs" style={{ color: '#59636F' }}>{fecha(c.cerrado_en)} · {hora(c.cerrado_en)}</td>
+                    <td data-label="Cierre" className="text-xs" style={{ color: '#59636F' }}><span className="whitespace-nowrap">{fecha(c.cerrado_en)}</span> <span className="whitespace-nowrap">· {hora(c.cerrado_en)}</span></td>
                     <td data-label="Esperado" style={{ color: '#59636F' }}>{pesos(c.efectivo_esperado_centavos)}</td>
                     <td data-label="Contado" className="font-semibold" style={{ color: '#20242A' }}>{pesos(c.efectivo_contado_centavos)}</td>
                     <td data-label="Diferencia">

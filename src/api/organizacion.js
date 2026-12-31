@@ -155,6 +155,9 @@ export async function noDejarEntrar(bloqueo, motivo) {
   if (yo.id === bloqueo.usuario_id) throw new Error('No puedes decidir sobre tu propio acceso.')
   const actual = await filas(supabase.from('bloqueos_acceso').select('id').eq('id', bloqueo.id).eq('estado', 'PENDIENTE'))
   if (!actual.length) throw new Error('Ese acceso ya lo había resuelto alguien más.')
+  // Si otro administrador ya lo negó, vale su motivo: es el que esa persona ya leyó
+  const negado = await filas(supabase.from('rechazos_acceso').select('usuario_id').eq('id', bloqueo.id))
+  if (negado.some(n => n.usuario_id !== yo.id)) throw new Error('Alguien más ya decidió que hoy no entra.')
   const ahora = new Date().toISOString()
   const { error } = await supabase.from('rechazos_acceso')
     .upsert({ id: bloqueo.id, motivo: motivo.trim(), rechazado_en: ahora, usuario_id: yo.id, actualizado_en: ahora })

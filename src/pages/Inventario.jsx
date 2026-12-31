@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Package, Search, AlertTriangle, AlertCircle, LayoutGrid, List, Gauge, Download, Eye, Truck, Barcode, Tags } from 'lucide-react'
 import { descargarExcel } from '../utils/excel'
-import { BarChart, Bar, XAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, ReferenceLine } from 'recharts'
 import { SkeletonCardGrid } from '../components/Skeleton'
 import Badge from '../components/Badge'
 import Estado from '../components/Estado'
@@ -29,14 +28,12 @@ import { useSearchParams } from 'react-router-dom'
 import { useVer } from '../hooks/useVer'
 import { useConsulta } from '../hooks/useConsulta'
 import { useSucursales } from '../hooks/useSucursales'
-import { listarProductos, listarExistencias, listarLimites, listarOrdenesPendientes } from '../api/inventario'
+import { listarProductos, listarExistencias, listarLimites, listarCaducadoPorSucursal, listarOrdenesPendientes } from '../api/inventario'
 import { hojaValida, armarInventario, NIVEL, esBajo, faltaEn, etiquetaCodigo } from '../lib/calculos'
 import { cantidad, plural, sinAcentos, contiene } from '../utils/fmt'
 import Promociones from '../components/Promociones'
-import Grafica from '../components/Grafica'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
 import IconoProducto from '../components/IconoProducto'
-import { crecerBarras } from '../lib/cifras'
 
 const PER_PAGE = 10
 const PER_PAGE_GRID = 12
@@ -76,6 +73,7 @@ function DetalleProducto({ producto: p, nombreSucursal, onClose }) {
                   <p className="text-sm font-semibold leading-snug" style={{ color: '#20242A' }}>{nombreSucursal(s.sucursal_id)}</p>
                   <p className="text-xs" style={{ color: '#59636F' }}>
                     {s.minimo == null ? 'Sin mínimo configurado' : `mín ${cantidad(s.minimo)} · máx ${cantidad(s.maximo)}`}
+                    {s.caducado > 0 && <span style={{ color: '#B42318' }}> · {cantidad(s.caducado, p.unidad)} caducado</span>}
                   </p>
                 </div>
                 <div className="flex items-center gap-3 flex-shrink-0">
@@ -153,10 +151,10 @@ export default function Inventario() {
   // La existencia cambia con cada venta, pero la base solo avisa en vivo de los pedidos de reabastecimiento.
   const { datos, cargando, error, recargar } = useConsulta(async () => {
     const filtro = { sucursalId: sucursalId || undefined }
-    const [productos, existencias, limites, ordenes] = await Promise.all([
-      listarProductos(), listarExistencias(filtro), listarLimites(filtro), listarOrdenesPendientes(),
+    const [productos, existencias, limites, ordenes, caducado] = await Promise.all([
+      listarProductos(), listarExistencias(filtro), listarLimites(filtro), listarOrdenesPendientes(), listarCaducadoPorSucursal(filtro),
     ])
-    return { productos, existencias, limites, ordenes }
+    return { productos, existencias, limites, ordenes, caducado }
   }, [sucursalId], { enVivo: ['ordenes_reabastecimiento'] })
 
   const productos = useMemo(() => (datos ? armarInventario(datos) : []), [datos])
@@ -194,9 +192,9 @@ export default function Inventario() {
   // Cada producto entra con la sucursal donde peor está, para que el almacén no tape a una tienda.
   const masBajos = useMemo(() => productos
     .filter(p => p.peor)
-    .map(p => ({ id: p.id, nombre: p.nombre, corto: p.nombre.length > 11 ? p.nombre.slice(0, 10).trimEnd() + '…' : p.nombre, clave: p.clave, unidad: p.unidad, ...p.peor, pct: Math.round(p.peor.existencia / p.peor.minimo * 100) }))
+    .map(p => ({ id: p.id, nombre: p.nombre, clave: p.clave, unidad: p.unidad, ...p.peor, pct: Math.round(p.peor.existencia / p.peor.minimo * 100) }))
     .sort((a, b) => a.pct - b.pct)
-    .slice(0, 10), [productos])
+    .slice(0, 5), [productos])
 
   const porPagina = viewMode === 'grid' ? PER_PAGE_GRID : PER_PAGE
   const page = hojaValida(hoja, filtered.length, porPagina)
@@ -212,6 +210,7 @@ export default function Inventario() {
     categoria: p.categoria,
     unidad: p.unidad,
     existencia: p.existencia,
+    ...(productos.some(x => x.caducado > 0) ? { caducado: p.caducado || '' } : {}),
     minimo: p.minimo ?? '',
     maximo: p.maximo ?? '',
     estado: p.nivel.label,
@@ -286,7 +285,7 @@ export default function Inventario() {
         { icon: AlertTriangle, label: 'Bajo mínimo', value: bajos.length, alert: bajos.length > 0,     sub: bajos.length ? 'productos en alguna sucursal' : 'todo arriba del mínimo',
           onClick: bajos.length ? () => verLista(true) : undefined, ayuda: 'Ver solo los que están bajo el mínimo' },
         { icon: AlertCircle, label: 'Críticos', value: criticos, alert: criticos > 0,             sub: 'a la mitad del mínimo o menos' },
-        { icon: Truck, label: 'Por reabastecer', value: ordenes.length, alert: ordenes.length > 0, sub: ordenes.length ? `pedidos en ${plural(new Set(ordenes.map(o => o.sucursal_id)).size, 'sucursal', 'sucursales')}` : 'sin pedidos pendientes' },
+        { icon: Truck, label: 'Lo que piden', value: ordenes.length, alert: ordenes.length > 0, sub: ordenes.length ? `pedidos en ${plural(new Set(ordenes.map(o => o.sucursal_id)).size, 'sucursal', 'sucursales')}` : 'sin pedidos pendientes' },
       ]} />}
 
       <AvisoError error={error} onReintentar={recargar} />
@@ -296,32 +295,13 @@ export default function Inventario() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           {/* En el teléfono los nombres no caben y la lista ya empieza por lo más bajo */}
           <div className="hidden sm:block card p-5 lg:col-span-2">
-            <TituloTarjeta icon={Gauge} titulo="Existencia contra el mínimo">{masBajos.length === 1 ? 'el más bajo' : `los ${masBajos.length} más bajos`} · % del mínimo de su sucursal</TituloTarjeta>
+            <TituloTarjeta icon={Gauge} titulo="Existencia contra el mínimo">{masBajos.length === 1 ? 'el más bajo' : `los ${masBajos.length} más bajos`}</TituloTarjeta>
             {masBajos.length === 0 ? (
               <p className="text-xs text-center py-14" style={{ color: '#59636F' }}>No hay mínimos configurados para estas sucursales</p>
             ) : (
-              <Grafica titulo="Productos más bajos, en porcentaje de su mínimo" datos={masBajos} etiqueta="nombre" valor="pct" unidad="porcentaje">
-              <ResponsiveContainer width="100%" height={148}>
-                <BarChart data={masBajos.map(p => ({ ...p, barra: Math.min(p.pct, 300) }))} maxBarSize={28} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke="#E6DED6" />
-                  <XAxis dataKey="corto" interval={typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches ? 0 : 'preserveStartEnd'} tick={{ fontSize: 10, fill: '#59636F' }} axisLine={false} tickLine={false} minTickGap={6} />
-                  <ReferenceLine y={100} stroke="#15803D" strokeDasharray="5 3" label={{ value: 'Mínimo', position: 'insideBottomLeft', fontSize: 9, fill: '#146C34', fontWeight: 700 }} />
-                  <Tooltip
-                    cursor={{ fill: '#FFF1E5' }}
-                    content={({ active, payload }) => active && payload?.length ? (
-                      <div style={{ background: '#fff', border: '1px solid #E6DED6', borderRadius: 10, padding: '6px 12px', boxShadow: '0 4px 16px rgba(180,83,9,.12)' }}>
-                        <p style={{ fontSize: 11, color: '#59636F', fontWeight: 700 }}>{payload[0].payload.nombre} · {nombreSucursal(payload[0].payload.sucursal_id)}</p>
-                        <p style={{ fontSize: 13, fontWeight: 800, color: tono(payload[0].payload.nivel) }}>{cantidad(payload[0].payload.existencia, payload[0].payload.unidad)} · {payload[0].payload.pct}%</p>
-                        <p style={{ fontSize: 11, color: '#59636F' }}>Mínimo: {cantidad(payload[0].payload.minimo, payload[0].payload.unidad)}</p>
-                      </div>
-                    ) : null}
-                  />
-                  <Bar {...crecerBarras()} dataKey="barra" radius={[5, 5, 0, 0]} minPointSize={3}>
-                    {masBajos.map(p => <Cell key={p.id} fill={tono(p.nivel)} />)}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-              </Grafica>
+              <div className="flex flex-col gap-3">
+                {masBajos.map(p => <FilaDesglose key={p.id} etiqueta={p.nombre} cuenta={nombreSucursal(p.sucursal_id)} derecha={`${cantidad(p.existencia, p.unidad)} de ${cantidad(p.minimo, p.unidad)}`} tonoDerecha={tono(p.nivel)} pct={Math.max(0, Math.min(p.pct, 100))} color={tono(p.nivel)} />)}
+              </div>
             )}
           </div>
 
@@ -426,6 +406,7 @@ export default function Inventario() {
                   Bajo en <strong>{nombreSucursal(p.peor.sucursal_id)}</strong>: {cantidad(p.peor.existencia, p.unidad)} / mín {cantidad(p.peor.minimo)}
                 </p>
               )}
+              {p.caducado > 0 && <p className="text-xs mb-2" style={{ color: '#B42318' }}>Aparte, {cantidad(p.caducado, p.unidad)} ya caducó</p>}
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs" style={{ color: '#59636F' }}>{p.categoria}</span>
                 {p.porSucursal.length > 1 && p.bajos > 0 && (
