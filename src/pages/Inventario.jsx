@@ -12,9 +12,9 @@ import TituloTarjeta from '../components/TituloTarjeta'
 import KpiBar from '../components/KpiBar'
 import Pagination from '../components/Pagination'
 import { usePorPartes } from '../hooks/usePorPartes'
+import VerMas from '../components/VerMas'
 import Modal from '../components/Modal'
 import EmptyState from '../components/EmptyState'
-import AlertBanner from '../components/AlertBanner'
 import AvisoError from '../components/AvisoError'
 import InfoCell from '../components/InfoCell'
 import SelectorSucursal from '../components/SelectorSucursal'
@@ -132,7 +132,7 @@ export default function Inventario() {
   const [search, setSearch] = useEstadoSesion('inventario:buscar', '')
   // La lupa de arriba manda aquí lo que se escribió
   const [parametros] = useSearchParams()
-  useVer()
+  const { ver, key } = useVer()
   const pedido = parametros.get('buscar')
   useEffect(() => { if (pedido) setSearch(pedido) }, [pedido]) // eslint-disable-line react-hooks/exhaustive-deps
   const debouncedSearch = useDebounce(search)
@@ -144,6 +144,8 @@ export default function Inventario() {
     requestAnimationFrame(() => document.getElementById('inventario-lista')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
   const [sucursalId, setSucursalId] = useEstadoSesion('inventario:sucursal', '')
+  // Del aviso «Ver pedidos»: lo que se dejó buscando antes los escondía
+  useEffect(() => { if (ver === 'por-surtir') { setSearch(''); setSucursalId(''); setCat('Todos') } }, [ver, key]) // eslint-disable-line react-hooks/exhaustive-deps
   const [hoja, setPage] = useState(1)
   const [detalle, setDetalle] = useState(null)
   const [viewMode, setViewMode] = usePersistedState('inventario-view', 'grid')
@@ -174,6 +176,7 @@ export default function Inventario() {
     }
     return [...mapa.values()].sort((a, b) => b.count - a.count).map((c, i) => ({ ...c, color: colorDe(c.color, i) }))
   }, [productos])
+  const categoriasVistas = usePorPartes(categorias)
 
   const filtered = useMemo(() => {
     const q = sinAcentos(debouncedSearch.trim())
@@ -291,7 +294,8 @@ export default function Inventario() {
       {/* ══ Resumen visual ════════════════════════════════════════ */}
       {!buscando && productos.length > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <div className="card p-5 lg:col-span-2">
+          {/* En el teléfono los nombres no caben y la lista ya empieza por lo más bajo */}
+          <div className="hidden sm:block card p-5 lg:col-span-2">
             <TituloTarjeta icon={Gauge} titulo="Existencia contra el mínimo">{masBajos.length === 1 ? 'el más bajo' : `los ${masBajos.length} más bajos`} · % del mínimo de su sucursal</TituloTarjeta>
             {masBajos.length === 0 ? (
               <p className="text-xs text-center py-14" style={{ color: '#59636F' }}>No hay mínimos configurados para estas sucursales</p>
@@ -323,22 +327,14 @@ export default function Inventario() {
 
           <div className="card p-5 flex flex-col gap-3">
             <TituloTarjeta icon={Package} titulo="Por categoría" className="mb-1" />
-            {categorias.slice(0, 6).map(c => {
+            {categoriasVistas.visibles.map(c => {
               const pct = Math.round(c.count / productos.length * 100)
               const color = c.bajos ? '#B42318' : c.color
               return <FilaDesglose key={c.nombre} etiqueta={c.nombre} cuenta={plural(c.count, 'producto')} derecha={c.bajos > 0 ? `${c.bajos} bajo mínimo` : null} tonoDerecha="#B42318" pct={pct} color={color} />
             })}
+            <VerMas {...categoriasVistas.pieza} />
           </div>
         </div>
-      )}
-
-      {/* ══ Low stock alert banner ════════════════════════════════ */}
-      {!buscando && bajos.length > 0 && (
-        <AlertBanner
-          icon={AlertTriangle}
-          title={`${bajos.length} producto${bajos.length > 1 ? 's' : ''} bajo el inventario mínimo`}
-          subtitle={bajos.slice(0, 8).map(p => p.nombre).join(' · ') + (bajos.length > 8 ? ` · y ${bajos.length - 8} más` : '')}
-        />
       )}
 
       {!buscando && <Promociones sucursalId={sucursalId} nombreSucursal={nombreSucursal} />}

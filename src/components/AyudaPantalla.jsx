@@ -46,7 +46,7 @@ export default function AyudaPantalla() {
                     <Footprints className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
                     <span className="flex-1 text-left">
                       <strong className="block text-sm">Recorrido guiado</strong>
-                      <span className="block text-xs opacity-80">Te señalamos en la pantalla qué es cada cosa</span>
+                      <span className="block text-xs">Te señalamos en la pantalla qué es cada cosa</span>
                     </span>
                     <ChevronRight className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
                   </button>

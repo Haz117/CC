@@ -27,7 +27,7 @@ export const PAGINAS = [
   { path: '/reportes',       label: 'Reportes',                           icon: BarChart3,    grupo: 'Ventas y dinero', hace: 'Los números por periodo, listos para Excel' },
   { path: '/sucursales',     label: 'Sucursales',                         icon: Store,        grupo: 'Configuración', hace: 'Cómo va cada tienda contra su meta' },
   { path: '/usuarios',       label: 'Usuarios',                           icon: Users,        grupo: 'Configuración', hace: 'Quién usa el sistema y quién entra a esta página' },
-  { path: '/configuracion',  label: 'Mi cuenta y bitácora', corto: 'Cuenta', icon: Settings,   grupo: 'Configuración', hace: 'Tu contraseña y lo que ha hecho cada quien' },
+  { path: '/configuracion',  label: 'Mi cuenta e historial', corto: 'Cuenta', icon: Settings,   grupo: 'Configuración', hace: 'Tu contraseña y lo que ha hecho cada quien' },
   { path: '/guia',           label: 'Guía',                               icon: BookOpen,     grupo: 'Configuración', hace: 'Cómo hacer cada cosa, paso a paso' },
 ]
 

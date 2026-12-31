@@ -26,12 +26,12 @@ import { usePeriodo } from '../hooks/usePeriodo'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
 import { useEscapeKey } from '../hooks/useEscapeKey'
 import { useDebounce } from '../hooks/useDebounce'
-import { usePersistedState } from '../hooks/usePersistedState'
+
 import { listarPersonalRuta, guardarPersonalRuta, quitarPersonalRuta, etiquetaRolRuta, ROL_RUTA } from '../api/distribuidores'
 import { listarJornadas, listarRutas } from '../api/rutas'
 import { listarUsuarios, listarSucursales, crearPersona } from '../api/organizacion'
 import { jornadasPorChofer, resumenJornadas } from '../lib/calculos'
-import { pesos, plural, rangoCorto, sinAcentos, contiene } from '../utils/fmt'
+import { pesos, plural, rangoCorto, sinAcentos, contiene, ordenNatural } from '../utils/fmt'
 import toast from '../utils/toast'
 
 /* Distribuidores: el personal de la app de ruta. Choferes (venden y entregan) y almacenistas (firman la carga y el cierre), cada uno con su PIN de 4 dígitos.
@@ -191,7 +191,7 @@ function FormPersona({ persona, personal, rutas, onClose, onGuardado, onQuitar }
 export default function Distribuidores() {
   const periodo = usePeriodo('semana', 'distribuidores')
   const { dateFrom, dateTo, desde, hasta } = periodo
-  const [search, setSearch] = usePersistedState('distribuidores-search', '')
+  const [search, setSearch] = useEstadoSesion('distribuidores:buscar', '')
   const debouncedSearch = useDebounce(search)
   const [rol, setRol] = useEstadoSesion('distribuidores:rol', 'TODOS')
   const [editando, setEditando] = useState(undefined) // undefined: cerrado · null: nueva · persona: editar
@@ -216,7 +216,7 @@ export default function Distribuidores() {
       .filter(p => rol === 'TODOS' || p.rol_ruta === rol)
       .filter(p => !q || [p.usuario?.nombre_completo, p.usuario?.usuario].some(x => contiene(x, q)))
       .sort((a, b) => (b.activo - a.activo) || (ORDEN_ROL.indexOf(a.rol_ruta) - ORDEN_ROL.indexOf(b.rol_ruta))
-        || String(a.usuario?.nombre_completo).localeCompare(String(b.usuario?.nombre_completo), 'es'))
+        || ordenNatural(a.usuario?.nombre_completo, b.usuario?.nombre_completo))
   }, [personal.datos, rol, debouncedSearch])
 
   const vistas = usePaginas(filas)
@@ -298,7 +298,7 @@ export default function Distribuidores() {
               const esChofer = p.rol_ruta === ROL_RUTA.CHOFER || stats?.jornadas > 0
               return (
                 <li key={p.usuario_id} style={p.activo ? undefined : { opacity: 0.6 }}>
-                  <button type="button" onClick={() => setEditando(p)} className="lista-movil-fila" aria-label={`Editar a ${p.usuario?.nombre_completo}`}>
+                  <button type="button" onClick={() => setEditando(p)} className="lista-movil-fila">
                     <span className="flex items-center justify-between gap-3">
                       <span className="text-sm font-semibold truncate" style={{ color: '#20242A' }}>{p.usuario?.nombre_completo ?? '—'}</span>
                       <Badge label={etiquetaRolRuta(p.rol_ruta)} color={COLOR_ROL[p.rol_ruta]} />

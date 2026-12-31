@@ -36,11 +36,11 @@ import { useSucursales } from '../hooks/useSucursales'
 import {
   listarJornadas, listarVentasDeJornada, listarMermasDeJornada, listarRecorrido, obtenerChequeo,
   listarRutas, guardarRuta, sucursalesConCajas, cambiarTelefono, listarVehiculos, guardarVehiculo,
-  listarPuntosChequeo, guardarPuntoChequeo, configurarChequeo, listarEnviosConError, reprocesarEnvio,
+  listarPuntosChequeo, guardarPuntoChequeo, configurarChequeo, listarEnviosConError, MAX_ENVIOS, reprocesarEnvio,
   cancelarVentaRuta, listarPedidosSucursales, decidirCarga,
   buscarVentaRuta,
 } from '../api/rutas'
-import { ultimaPorRuta, resumenJornadas, resumenChequeos, estadoChequeo, enRuta, sinCerrar, sinUbicacionReciente, limitesDe, etiquetaMetodo, textoDesglose, MINUTOS_SIN_UBICACION, explicarEnvio, estadoPedido, esperaPermiso } from '../lib/calculos'
+import { ultimaPorRuta, resumenJornadas, resumenChequeos, estadoChequeo, enRuta, sinCerrar, sinUbicacionReciente, limitesDe, etiquetaMetodo, textoDesglose, MINUTOS_SIN_UBICACION, explicarEnvio, reintentarEnvios, estadoPedido, esperaPermiso } from '../lib/calculos'
 import { pesos, hora, horario, diaCorto, fechaHora, haceCuanto, plural, rangoCorto, sinAcentos, contiene } from '../utils/fmt'
 import toast from '../utils/toast'
 
@@ -377,7 +377,9 @@ function DetalleJornada({ jornada, onClose, alCambiar, resaltar = null }) {
 function EnviosConError() {
   const { datos, error, recargar } = useConsulta(listarEnviosConError, [], { enVivo: ['ruta_envios'] })
   const [reintentando, setReintentando] = useState(null)
+  const [avance, setAvance] = useState(null) // «3 de 40» mientras se reintentan todos
   const envios = datos ?? []
+  const vistos = usePorPartes(envios, 3)
   if (error?.codigo === 'SIN_TABLAS' || (!error && envios.length === 0)) return null
 
   const reintentar = async (envio) => {
@@ -394,18 +396,36 @@ function EnviosConError() {
     }
   }
 
+  const reintentarTodos = async () => {
+    setAvance('…')
+    const { pasaron, siguen, sinIntentar, error: fallo } = await reintentarEnvios(envios, reprocesarEnvio, (n, total) => setAvance(`${n} de ${total}`))
+    setAvance(null)
+    recargar()
+    const cuenta = [pasaron > 0 && `${plural(pasaron, 'envío')} ya ${pasaron === 1 ? 'pasó' : 'pasaron'}`, siguen > 0 && `${siguen} ${siguen === 1 ? 'sigue' : 'siguen'} con error`,
+      sinIntentar > 0 && `${sinIntentar} sin intentar`].filter(Boolean).join(' · ')
+    if (fallo) toast.error('No se pudo terminar', `${cuenta}. ${fallo.message}`)
+    else if (siguen) toast.error(pasaron ? 'Algunos siguen con error' : 'Siguen con error', `${cuenta}. Corrige lo que dice cada uno.`)
+    else toast.success('Listo', cuenta)
+  }
+
   return (
     <div className="card overflow-hidden" style={{ borderColor: 'rgba(180,35,24,.45)' }}>
       <div className="section-head">
         <div className="flex items-center gap-2 flex-wrap">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" style={{ color: '#B42318' }} aria-hidden="true" />
-          <span className="section-head-text"><strong>Envíos con error</strong></span>
+          <span className="section-head-text"><strong>{envios.length > 1 ? `${envios.length}${envios.length >= MAX_ENVIOS ? ' o más' : ''} envíos con error` : 'Envíos con error'}</strong></span>
           <span style={{ fontSize: '.75rem', color: '#59636F' }}>Llegaron de los teléfonos pero no se pudieron registrar. Están guardados: corrige lo que falta y reintenta.</span>
         </div>
+        {envios.length > 1 && (
+          <button onClick={reintentarTodos} disabled={!!avance || !!reintentando} className="btn-secondary flex-shrink-0 flex items-center gap-1.5">
+            <RotateCcw className={`w-4 h-4 ${avance ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <span aria-live="polite">{avance ? `Reintentando ${avance}` : 'Reintentar todos'}</span>
+          </button>
+        )}
       </div>
       <AvisoError error={error} onReintentar={recargar} />
-      <ul style={{ maxHeight: 260, overflowY: 'auto' }}>
-        {envios.map(e => {
+      <ul style={{ maxHeight: 360, overflowY: 'auto' }}>
+        {vistos.visibles.map(e => {
           const x = explicarEnvio(e.error)
           return (
             <li key={e.id} className="flex items-center justify-between gap-3 px-5 py-2.5" style={{ borderTop: '1px solid #E6DED6' }}>
@@ -417,13 +437,14 @@ function EnviosConError() {
                   Creado {fechaHora(e.creado_en)} · {plural(e.intentos, 'intento')}{x.conocido ? <> · <span title="Detalle para soporte">detalle: {e.error}</span></> : null}
                 </span>
               </span>
-              <button onClick={() => reintentar(e)} disabled={reintentando === e.id} className="btn-secondary flex-shrink-0 flex items-center gap-1.5" aria-label={`Reintentar ${TIPO_ENVIO[e.tipo] ?? e.tipo} de ${e.sucursal?.nombre ?? 'la ruta'}`}>
+              <button onClick={() => reintentar(e)} disabled={!!avance || reintentando === e.id} className="btn-secondary flex-shrink-0 flex items-center gap-1.5" aria-label={`Reintentar ${TIPO_ENVIO[e.tipo] ?? e.tipo} de ${e.sucursal?.nombre ?? 'la ruta'}`}>
                 <RotateCcw className={`w-4 h-4 ${reintentando === e.id ? 'animate-spin' : ''}`} aria-hidden="true" />
                 {reintentando === e.id ? 'Reintentando…' : 'Reintentar'}
               </button>
             </li>
           )
         })}
+        {vistos.pieza.faltan > 0 && <li className="px-5 py-1" style={{ borderTop: '1px solid #E6DED6' }}><VerMas {...vistos.pieza} /></li>}
       </ul>
     </div>
   )

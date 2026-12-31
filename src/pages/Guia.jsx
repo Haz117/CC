@@ -58,7 +58,7 @@ function ComoFunciona() {
         <RotateCcw className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
         <span className="flex-1 text-left">
           <strong className="block text-sm">Volver a ver los recorridos guiados</strong>
-          <span className="block text-xs opacity-80">Empiezan en el panel y siguen en cada pantalla la primera vez que entres</span>
+          <span className="block text-xs">Empieza en Inicio. En las demás pantallas está en el botón «Ayuda»</span>
         </span>
       </button>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

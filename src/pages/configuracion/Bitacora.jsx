@@ -57,7 +57,7 @@ export default function Bitacora() {
       <div className="px-6 pt-6">
         <div className="card-header">
           <div>
-            <p className="section-title">Bitácora de acciones</p>
+            <p className="section-title">Historial</p>
             <p className="section-sub">{datos ? `${datos.total.toLocaleString('es-MX')} registros · del más reciente al más antiguo` : 'Auditoría de lo que se hace en las cajas'}</p>
           </div>
         </div>

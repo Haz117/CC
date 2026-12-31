@@ -25,7 +25,7 @@ const TIPOS = [
   { id: 'cortes',     label: 'Cortes de caja',  desc: 'Esperado, contado, diferencia', icon: Scissors,   Reporte: ReporteCortes,     conFechas: true },
   { id: 'inventario', label: 'Inventario',      desc: 'Existencias contra el mínimo', icon: Package,    Reporte: ReporteInventario, conFechas: false },
   { id: 'mermas',     label: 'Mermas',          desc: 'Producto perdido o dañado',    icon: Trash2,     Reporte: ReporteMermas,     conFechas: true },
-  { id: 'credito',    label: 'Crédito almacén', desc: 'Saldo de cada sucursal',       icon: HandCoins,  Reporte: ReporteCredito,    conFechas: false },
+  { id: 'credito',    label: 'Lo que deben', desc: 'Saldo de cada sucursal',       icon: HandCoins,  Reporte: ReporteCredito,    conFechas: false },
 ]
 
 export default function Reportes() {

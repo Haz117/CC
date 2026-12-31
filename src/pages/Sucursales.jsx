@@ -18,13 +18,14 @@ import EmptyState from '../components/EmptyState'
 import AvisoError from '../components/AvisoError'
 import { useDebounce } from '../hooks/useDebounce'
 import { usePersistedState } from '../hooks/usePersistedState'
+import { useEstadoSesion } from '../hooks/useEstadoSesion'
 import { useConsulta } from '../hooks/useConsulta'
 import { useSucursales } from '../hooks/useSucursales'
 import { listarVentasDelMes, listarDevoluciones } from '../api/ventas'
 import { listarTurnosAbiertos } from '../api/cajas'
 import { listarMetas, listarSaldosCredito, listarUsuariosSlim } from '../api/organizacion'
 import { ventasPorSucursal, sumarPorSucursal, soloLoCargado, hojaValida } from '../lib/calculos'
-import { pesos, pesosCorto, pesosEje, inicioDelMes, mesLargo, sinAcentos, contiene } from '../utils/fmt'
+import { pesos, pesosCorto, pesosEje, inicioDelMes, inicioDelDia, plural, mesLargo, sinAcentos, contiene } from '../utils/fmt'
 import Grafica from '../components/Grafica'
 import { crecerBarras } from '../lib/cifras'
 
@@ -58,11 +59,11 @@ export default function Sucursales() {
   const navigate = useNavigate()
   const { sucursales, nombreCorto, cargando: cargandoSucursales, error: errorSucursales } = useSucursales()
 
-  const [search, setSearch]             = usePersistedState('sucursales-search', '')
+  const [search, setSearch]             = useEstadoSesion('sucursales:buscar', '')
   const debouncedSearch = useDebounce(search)
   const [hoja, setPage]                 = useState(1)
   const [viewMode, setViewMode]         = usePersistedState('sucursales-view', 'cards')
-  const [filterStatus, setFilterStatus] = usePersistedState('sucursales-status', 'Todas')
+  const [filterStatus, setFilterStatus] = useEstadoSesion('sucursales:estado', 'Todas')
 
   // Lo que llega ya viene limitado por la base: el administrador ve todas las sucursales y el supervisor la suya.
   const desdeMes = inicioDelMes().toISOString()
@@ -79,6 +80,9 @@ export default function Sucursales() {
 
   const data = useMemo(() => {
     const ventas = datos?.ventas.porDia ? sumarPorSucursal(datos.ventas.porDia) : ventasPorSucursal(datos?.ventas.filas ?? [], soloLoCargado(datos?.ventas, datos?.devoluciones).devoluciones)
+    const desdeHoy = inicioDelDia().toISOString()
+    const deHoy = (lista) => (lista ?? []).filter(x => x.fecha >= desdeHoy)
+    const hoy = ventasPorSucursal(deHoy(datos?.ventas.filas), deHoy(datos?.devoluciones))
     const metas  = new Map((datos?.metas ?? []).map(m => [m.sucursal_id, m.meta_centavos]))
     const saldos = new Map((datos?.saldos ?? []).map(s => [s.sucursal_id, s.saldo_centavos]))
     const contar = (lista) => {
@@ -96,6 +100,7 @@ export default function Sucursales() {
         ...s,
         activa: s.activo !== false,
         vendido,
+        hoy: hoy.get(s.id)?.centavos ?? 0,
         tickets: ventas.get(s.id)?.tickets ?? 0,
         meta,
         avance: meta && !parcial ? Math.round(vendido / meta * 100) : null,
@@ -115,15 +120,14 @@ export default function Sucursales() {
   }, [data, debouncedSearch, filterStatus])
 
   const stats = useMemo(() => {
-    let activas = 0, vendido = 0, meta = 0, saldo = 0, cajas = 0
+    let vendido = 0, meta = 0, saldo = 0, cajas = 0
     for (const s of data) {
-      if (s.activa) activas++
       vendido += s.vendido
       meta    += s.meta ?? 0
       saldo   += Math.max(0, s.saldo ?? 0)
       cajas   += s.cajas
     }
-    return { activas, inactivas: data.length - activas, vendido, meta, saldo, cajas, avance: meta && !parcial ? Math.round(vendido / meta * 100) : null }
+    return { vendido, meta, saldo, cajas, avance: meta && !parcial ? Math.round(vendido / meta * 100) : null }
   }, [data, parcial])
 
   // Solo las tiendas entran al comparativo de ventas (el almacén no vende al público y las rutas venden
@@ -132,6 +136,8 @@ export default function Sucursales() {
     () => data.filter(s => !s.es_almacen && s.tipo !== 'RUTA').sort((a, b) => b.vendido - a.vendido),
     [data],
   )
+  const abiertasAlPublico = tiendas.filter(s => s.activa).length
+  const rutas = data.filter(s => s.tipo === 'RUTA' && s.activa).length
   const enGrafica = tiendas.slice(0, EN_GRAFICA)
   // Primero la que va más atrasada, que es la que hay que atender
   const metasVistas = usePorPartes(useMemo(() => tiendas.filter(s => s.avance != null).sort((a, b) => a.avance - b.avance), [tiendas]))
@@ -140,6 +146,10 @@ export default function Sucursales() {
   useEffect(() => { setPage(1) }, [debouncedSearch, filterStatus])
 
   const mes = mesLargo()
+  const verVentas = (id) => {
+    try { sessionStorage.setItem('ventas:sucursal', JSON.stringify(id)); sessionStorage.removeItem('ventas:buscar') } catch { /* se abre sin filtro */ }
+    navigate('/ventas')
+  }
   const page = hojaValida(hoja, filtered.length, PER_PAGE)
   const paginadas = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE)
   // No tener sucursales (o no poder cargarlas) no es lo mismo que una búsqueda sin resultados
@@ -173,8 +183,6 @@ export default function Sucursales() {
         <div className="data-toolbar-footer">
           <div className="toolbar-summary">
             <span><b>{filtered.length}</b> sucursal{filtered.length !== 1 ? 'es' : ''}</span>
-            <span className="sep">·</span>
-            <span><b>{stats.activas}</b> activas</span>
           </div>
           <span className="toolbar-summary">Ventas de {mes}: <b>{pesos(stats.vendido)}</b></span>
         </div>
@@ -188,12 +196,12 @@ export default function Sucursales() {
       <PageHeader breadcrumb="Sucursales" title="Sucursales" />
 
       <KpiBar estado={estadoKpi} items={[
-        { icon: Building2, label: 'Sucursales', value: data.length,             sub: `${stats.activas} activas` },
+        { icon: Building2, label: 'Tiendas', value: abiertasAlPublico, sub: rutas ? `y ${plural(rutas, 'ruta')}` : 'activas' },
         { icon: Monitor, label: 'Cajas abiertas', value: stats.cajas,             good: stats.cajas > 0, sub: 'en este momento',
           onClick: () => navigate('/cajas'), ayuda: 'Ir a Cortes de caja para ver quién está cobrando' },
         { icon: Banknote, label: 'Ventas del mes', value: pesosCorto(stats.vendido), sub: mes },
         { icon: Target, label: 'Avance de meta', value: stats.avance == null ? '—' : `${stats.avance}%`, sub: stats.meta ? `meta ${pesosCorto(stats.meta)}` : 'sin meta este mes' },
-        { icon: HandCoins, label: 'Crédito almacén', value: pesosCorto(stats.saldo), alert: stats.saldo > 0, sub: 'saldo por pagar' },
+        { icon: HandCoins, label: 'Lo que deben', value: pesosCorto(stats.saldo), alert: stats.saldo > 0, sub: 'saldo por pagar' },
       ]} />
 
       <AvisoError error={error || errorSucursales} onReintentar={recargar} />
@@ -205,7 +213,8 @@ export default function Sucursales() {
       )}
 
       {/* ══ Resumen visual ════════════════════════════════════════ */}
-      {tiendas.length > 1 && (
+      {/* Si no se pudieron traer las ventas, no se pinta «$0.00» como si nadie hubiera vendido */}
+      {!estadoKpi && tiendas.length > 1 && (
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
           <div className="card p-5 flex flex-col lg:col-span-3">
             <TituloTarjeta icon={Store} titulo="Ventas del mes por sucursal">{tiendas.length > EN_GRAFICA ? `las ${EN_GRAFICA} que más venden` : null}</TituloTarjeta>
@@ -282,7 +291,9 @@ export default function Sucursales() {
                         ? <Warehouse className="w-5 h-5 flex-shrink-0" style={{ color: '#59636F' }} strokeWidth={1.9} aria-hidden="true" />
                         : <Store className="w-5 h-5 flex-shrink-0" style={{ color: s.activa ? '#59636F' : '#B42318' }} strokeWidth={1.9} aria-hidden="true" />}
                       <div className="min-w-0">
-                        <p className="text-sm font-bold leading-snug line-clamp-2" style={{ color: '#20242A' }}>{s.nombre}</p>
+                        {s.es_almacen || s.tipo === 'RUTA'
+                          ? <p className="text-sm font-bold leading-snug line-clamp-2" style={{ color: '#20242A' }}>{s.nombre}</p>
+                          : <button type="button" onClick={() => verVentas(s.id)} title="Ver sus ventas" className="text-sm font-bold leading-snug line-clamp-2 text-left hover:underline" style={{ color: '#B45309' }}>{s.nombre}</button>}
                         {s.direccion && (
                           <p className="text-xs flex items-center gap-1 mt-0.5" style={{ color: '#59636F' }} title={s.direccion}>
                             <MapPin className="w-3 h-3 flex-shrink-0" /><span className="truncate">{s.direccion}</span>
@@ -302,7 +313,7 @@ export default function Sucursales() {
                   <>
                     {s.tipo !== 'RUTA' && <dl className="datos-fila">
                       <div><dt><Monitor size={13} aria-hidden="true" />Cajas abiertas</dt><dd>{s.cajas}</dd></div>
-                      <div><dt><Users size={13} aria-hidden="true" />Usuarios</dt><dd>{s.usuarios}</dd></div>
+                      <div><dt><Banknote size={13} aria-hidden="true" />Ventas de hoy</dt><dd>{pesosCorto(s.hoy)}</dd></div>
                       <div><dt><Banknote size={13} aria-hidden="true" />Ventas del mes</dt><dd>{pesosCorto(s.vendido)}</dd></div>
                     </dl>}
 
@@ -384,7 +395,7 @@ export default function Sucursales() {
                     <th className="hidden lg:table-cell">Usuarios</th>
                     <th>Ventas del mes</th>
                     <th className="hidden md:table-cell">Meta</th>
-                    <th className="hidden xl:table-cell">Crédito almacén</th>
+                    <th className="hidden xl:table-cell">Lo que deben</th>
                     <th>Estado</th>
                   </tr>
                 </thead>

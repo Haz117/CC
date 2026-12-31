@@ -9,6 +9,11 @@ export const pesosCorto = (centavos) => fmt((Number(centavos) || 0) / 100)
 // Eje de las gráficas (en pesos, no centavos): "$850", "$12.5k", "-$1.2k"
 export const pesosEje   = (v) => `${v < 0 ? '-' : ''}$${Math.abs(v) >= 1000 ? `${Math.round(Math.abs(v) / 100) / 10}k` : Math.abs(v)}`
 
+/* ── Ordenar ──────────────────────────────────────────────
+   Como en la caja: «Ruta 2» va antes que «Ruta 10», sin fijarse en acentos ni mayúsculas. */
+const enOrden = new Intl.Collator('es', { numeric: true, sensitivity: 'base' })
+export const ordenNatural = (a, b) => enOrden.compare(String(a ?? ''), String(b ?? ''))
+
 /* ── Buscar ───────────────────────────────────────────────
    Sin acentos ni mayúsculas: "jose" encuentra a "José", "crema acida" a "Crema Ácida". */
 export const sinAcentos = (texto) => String(texto ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()

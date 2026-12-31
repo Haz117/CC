@@ -166,7 +166,7 @@ export const RECORRIDOS = {
       },
       {
         titulo: 'Un dato importante',
-        texto: '«Crédito almacén» es lo que la tienda le debe al almacén por la mercancía que se le ha mandado.',
+        texto: '«Lo que deben» es lo que la tienda le debe al almacén por la mercancía que se le ha mandado.',
       },
       AYUDA,
     ],
@@ -367,7 +367,7 @@ export const RECORRIDOS = {
       {
         objetivo: ['main nav', 'main [role="tablist"]', 'main .segmentado-ancho'],
         titulo: 'Las secciones',
-        texto: 'Elige una sección. «Mi cuenta» es para cambiar tu contraseña. «Bitácora» te dice quién hizo qué y cuándo.',
+        texto: 'Elige una sección. «Mi cuenta» es para cambiar tu contraseña. «Historial» te dice quién hizo qué y cuándo.',
         toca: true,
       },
       {

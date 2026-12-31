@@ -14,6 +14,8 @@ export default function Cifra({ children }) {
     const hasta = p?.conSigno ?? 0
     if (!p || !escrito || hasta === mostrado.current || tranquilo() || document.hidden) {
       mostrado.current = hasta
+      // Al cambiar, la limpieza dejó escrito el número anterior: aunque no se anime, hay que poner el nuevo
+      if (escrito && escrito.nodeValue !== texto) escrito.nodeValue = texto
       return
     }
     const inicio = mostrado.current * hasta < 0 ? 0 : Math.abs(mostrado.current) // al cambiar de signo, desde cero

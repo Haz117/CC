@@ -14,8 +14,10 @@ import Modal from '../components/Modal'
 import { SkeletonLine, SkeletonTableRows } from '../components/Skeleton'
 import { useConsulta } from '../hooks/useConsulta'
 import { useDebounce } from '../hooks/useDebounce'
+import { usePorPartes } from '../hooks/usePorPartes'
+import VerMas from '../components/VerMas'
 import { usePeriodo } from '../hooks/usePeriodo'
-import { usePersistedState } from '../hooks/usePersistedState'
+import { useEstadoSesion } from '../hooks/useEstadoSesion'
 import { listarCompras, listarRenglonesCompra } from '../api/compras'
 import { resumenCompras, hojaValida } from '../lib/calculos'
 import { pesos, plural, cantidad, fecha, fechaHora, sinAcentos, contiene } from '../utils/fmt'
@@ -64,7 +66,7 @@ function DetalleCompra({ compra, onClose }) {
 }
 
 export default function Compras() {
-  const [search, setSearch] = usePersistedState('compras-search', '')
+  const [search, setSearch] = useEstadoSesion('compras:buscar', '')
   const buscado = useDebounce(search)
   const periodo = usePeriodo('mes', 'compras')
   const { desde, hasta } = periodo
@@ -74,6 +76,7 @@ export default function Compras() {
   const { datos, cargando, error, actualizando, recargar } = useConsulta(() => listarCompras({ desde, hasta }), [desde, hasta])
   const compras = useMemo(() => datos?.filas ?? [], [datos])
   const resumen = useMemo(() => resumenCompras(compras), [compras])
+  const proveedoresVistos = usePorPartes(resumen.proveedores)
   const visibles = useMemo(() => {
     const q = sinAcentos(buscado.trim())
     return compras.filter(c => !q || [c.folio, c.documento, proveedorDe(c)].some(x => contiene(x ?? '', q)))
@@ -106,10 +109,11 @@ export default function Compras() {
         <div className="card p-5">
           <TituloTarjeta icon={Truck} titulo="A quién se le compró" />
           <div className="flex flex-col gap-3">
-            {resumen.proveedores.slice(0, 6).map(p => {
+            {proveedoresVistos.visibles.map(p => {
               const pct = resumen.total ? Math.round(p.centavos / resumen.total * 100) : 0
               return <FilaDesglose key={p.id} etiqueta={p.nombre} cuenta={plural(p.compras, 'compra')} derecha={`${pesos(p.centavos)} · ${pct}%`} pct={pct} color="#B45309" />
             })}
+            <VerMas {...proveedoresVistos.pieza} />
           </div>
         </div>
       )}
@@ -122,7 +126,7 @@ export default function Compras() {
           <ul className="lista-movil">
             {pagina.map(c => (
               <li key={c.id}>
-                <button type="button" className="lista-movil-fila" onClick={() => setAbierta(c)} aria-label={`Ver compra ${c.folio}`}>
+                <button type="button" className="lista-movil-fila" onClick={() => setAbierta(c)}>
                   <span className="flex items-center justify-between gap-3">
                     <span className="text-sm font-semibold truncate" style={{ color: '#20242A' }}>{proveedorDe(c)}</span>
                     <span className="text-base font-bold flex-shrink-0" style={{ color: '#20242A' }}>{pesos(c.total_centavos)}</span>

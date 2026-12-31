@@ -7,7 +7,7 @@ import Bitacora from './configuracion/Bitacora'
 
 const sections = [
   { id: 'cuenta',   label: 'Mi cuenta',            icon: UserRound },
-  { id: 'bitacora', label: 'Bitácora de acciones', icon: ClipboardList },
+  { id: 'bitacora', label: 'Historial', icon: ClipboardList },
 ]
 
 /* ═══════════════════════════════════════════════════════════ */
@@ -22,7 +22,7 @@ export default function Configuracion() {
   return (
     <div>
 
-      <PageHeader breadcrumb="Configuración" title="Mi cuenta y bitácora" />
+      <PageHeader breadcrumb="Configuración" title="Mi cuenta e historial" />
 
       {/* ── Mobile horizontal tab nav ── */}
       <div className="lg:hidden mb-2">

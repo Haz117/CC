@@ -134,7 +134,7 @@ export const RUTINA = [
     momento: 'Durante el día',
     tareas: [
       'Rutas → Jornadas: el mapa muestra dónde va cada camión. Unos minutos sin señal es normal en la sierra; si pasa de 2 horas, la campana te avisa para que llames al chofer.',
-      'Si aparece «Envíos con error», ábrelo: dice qué falta. Corrígelo y toca reintentar.',
+      'Si aparece «Envíos con error», ábrelo: dice qué falta. Corrígelo y toca «Reintentar»; si son varios, «Reintentar todos».',
       'Cortes de caja: diferencias de efectivo de las sucursales.',
     ],
   },
@@ -301,7 +301,7 @@ export const PANTALLAS_GUIA = [
   { path: '/usuarios', texto: 'Personas del sistema y su cuenta para esta página. Se dan de alta en la caja del almacén.' },
   { path: '/gastos', texto: 'Renta, servicios y sueldos de cada mes: cuánto se fue, en qué y en qué sucursal.' },
   { path: '/reportes', texto: 'Ventas, quién gana, cortes, inventario, mermas, métodos de pago y crédito, para revisar y exportar.' },
-  { path: '/configuracion', texto: 'Tu cuenta y contraseña, y la bitácora de quién hizo qué.' },
+  { path: '/configuracion', texto: 'Tu cuenta y contraseña, y el historial de quién hizo qué.' },
 ]
 
 /* ── Palabras que se usan en el sistema ── */
@@ -326,7 +326,7 @@ export const AYUDA = {
   '/sucursales': {
     puntos: [
       'Cada tarjeta es una tienda: ventas del mes, avance contra su meta y cajas abiertas.',
-      '«Crédito almacén» es lo que la tienda le debe al almacén por lo que se le ha surtido.',
+      '«Lo que deben» es lo que la tienda le debe al almacén por lo que se le ha surtido.',
       'Cambia entre tarjetas y tabla con el botón de arriba.',
     ],
     seccion: 'tu-dia',
@@ -427,7 +427,7 @@ export const AYUDA = {
   '/configuracion': {
     puntos: [
       '«Mi cuenta» para cambiar tu contraseña.',
-      '«Bitácora» para ver quién hizo qué. Los tickets y los datos de la empresa se cambian en la caja del almacén.',
+      '«Historial» para ver quién hizo qué. Los tickets y los datos de la empresa se cambian en la caja del almacén.',
     ],
   },
 }

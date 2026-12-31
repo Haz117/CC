@@ -282,7 +282,7 @@ export default function Header({ onMenuClick, onOpenPalette, avisos = [], notifi
                   {[
                     { icon: User,          label: 'Mi cuenta',            action: () => { closeAll(); navigate('/configuracion') } },
                     { icon: KeyRound,      label: 'Cambiar contraseña',   action: () => { closeAll(); setCambiarClave(true) } },
-                    { icon: ClipboardList, label: 'Bitácora de acciones', action: () => { closeAll(); navigate('/configuracion?seccion=bitacora') } },
+                    { icon: ClipboardList, label: 'Historial', action: () => { closeAll(); navigate('/configuracion?seccion=bitacora') } },
                   ].map(({ icon: Icon, label, action }) => (
                     <button key={label} role="menuitem" onClick={action} className="header-menu-btn">
                       <Icon className="w-4 h-4" style={{ color: '#59636F' }} aria-hidden="true" />

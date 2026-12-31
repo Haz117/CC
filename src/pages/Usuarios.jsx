@@ -24,7 +24,7 @@ import toast from '../utils/toast'
 import { useEscapeKey } from '../hooks/useEscapeKey'
 import { useDebounce } from '../hooks/useDebounce'
 import { hojaValida } from '../lib/calculos'
-import { usePersistedState } from '../hooks/usePersistedState'
+
 import { useConsulta } from '../hooks/useConsulta'
 import { useSucursales } from '../hooks/useSucursales'
 import { ROLES, etiquetaRol } from '../lib/navegacion'
@@ -372,7 +372,7 @@ export default function Usuarios() {
   const { sucursales, nombreCorto, nombreSucursal } = useSucursales()
   const { perfil } = useAuth()
 
-  const [search, setSearch]             = usePersistedState('usuarios-search', '')
+  const [search, setSearch]             = useEstadoSesion('usuarios:buscar', '')
   const debouncedSearch = useDebounce(search)
   const [filterRol, setFilterRol]       = useState('Todos')
   const [sucursalId, setSucursalId]     = useEstadoSesion('usuarios:sucursal', '')
@@ -446,7 +446,7 @@ export default function Usuarios() {
       </PageHeader>
 
       <KpiBar estado={estadoKpi} items={[
-        { icon: Users, label: 'Total usuarios', value: data.length,       sub: `en ${plural(new Set(data.map(u => u.sucursal_id)).size, 'sucursal', 'sucursales')}` },
+        { icon: Users, label: 'Total usuarios', value: data.length,       sub: 'en todo el negocio' },
         { icon: UserCheck, label: 'Activos', value: stats.activos,                                 sub: 'pueden operar' },
         { icon: Link2, label: 'Entran a esta página', value: stats.vinculados,                              sub: `de ${stats.activos} activos` },
         { icon: Unlink, label: 'Solo en la caja', value: stats.sinVincular,                           sub: 'no necesitan cuenta aquí' },
@@ -505,7 +505,7 @@ export default function Usuarios() {
               <SearchInput value={search} onChange={setSearch} placeholder="Buscar por nombre o usuario…" resultCount={filtered.length} />
             </div>
             <Segmentado
-              opciones={['Todos', ...ROLES].map(r => ({ valor: r, texto: r === 'Todos' ? 'Todos' : etiquetaRol(r), cuenta: r === 'Todos' ? data.length : stats.porRol[r] }))}
+              opciones={['Todos', ...ROLES].map(r => ({ valor: r, texto: r === 'Todos' ? 'Todos' : etiquetaRol(r), cuenta: sinDatos ? undefined : r === 'Todos' ? data.length : stats.porRol[r] }))}
               value={filterRol}
               onChange={setFilterRol}
               etiqueta="Rol"
@@ -528,7 +528,7 @@ export default function Usuarios() {
             const av = avatarDe(u)
             return (
               <li key={u.id}>
-                <button type="button" onClick={() => setSelectedUser(u)} className="lista-movil-fila" aria-label={`Ver a ${u.nombre}`}
+                <button type="button" onClick={() => setSelectedUser(u)} className="lista-movil-fila"
                   style={u.activo ? {} : { background: 'rgba(180,35,24,.04)', borderLeft: '3px solid rgba(180,35,24,.35)' }}>
                   <span className="flex items-center gap-3">
                     <span className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0" style={{ background: av.bg, color: av.color }}>

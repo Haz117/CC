@@ -137,3 +137,8 @@ test('buscar: sin acentos ni mayúsculas', () => {
   assert.equal(contiene('Requesón', sinAcentos('REQUESON')), true)
   assert.equal(contiene(null, 'x'), false)
 })
+
+test('Ruta 2 va antes que Ruta 10', async () => {
+  const { ordenNatural } = await import('../src/utils/fmt.js')
+  assert.deepEqual(['Ruta 10', 'ruta 2', 'Ávila', 'Bosque', null, 'Ruta 1'].sort(ordenNatural), [null, 'Ávila', 'Bosque', 'Ruta 1', 'ruta 2', 'Ruta 10'])
+})

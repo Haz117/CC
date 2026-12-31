@@ -68,7 +68,7 @@ export default function ReporteVentas({ filtro, groupBy, nombreCorto }) {
       <Parcial consulta={q.datos} />
       <Kpis items={[
         { icon: Banknote,     label: 'Ventas del periodo', value: pesos(resumen.vendido), nota: r.mejorDia && r.dias.length > 1 ? `el mejor día, ${r.mejorDia.etiqueta}` : 'sin canceladas ni devoluciones' },
-        { icon: ShoppingCart, label: 'Tickets',            value: resumen.completadas,    nota: resumen.completadas ? `en ${plural(porSucursal.filter(s => s.tickets).length, 'sucursal', 'sucursales')}` : 'ninguno en el periodo' },
+        { icon: ShoppingCart, label: 'Tickets',            value: resumen.completadas.toLocaleString('es-MX'),    nota: resumen.completadas ? `en ${plural(porSucursal.filter(s => s.tickets).length, 'sucursal', 'sucursales')}` : 'ninguno en el periodo' },
         { icon: Wallet,       label: 'Ticket promedio',    value: pesos(resumen.ticketPromedio), nota: r.maximo ? `el más alto, ${pesos(r.maximo)}` : 'sin ventas' },
         { icon: XCircle,      label: 'Canceladas',        value: resumen.canceladas,            nota: resumen.canceladas ? pesos(resumen.cancelado) : 'sin cancelaciones', mal: resumen.canceladas > 0 },
       ]} />
@@ -121,7 +121,7 @@ export default function ReporteVentas({ filtro, groupBy, nombreCorto }) {
               <tr style={totalRow}>
                 <td data-label="" className={celdaTotal} style={{ color: '#20242A' }}>Total</td>
                 <td data-label="Ventas" className={celdaTotal} style={{ color: '#20242A' }}>{pesos(resumen.vendido)}</td>
-                <td data-label="Tickets" className={celdaTotal} style={{ color: '#20242A' }}>{resumen.completadas}</td>
+                <td data-label="Tickets" className={celdaTotal} style={{ color: '#20242A' }}>{resumen.completadas.toLocaleString('es-MX')}</td>
                 <td data-label="Ticket prom." className={celdaTotal} style={{ color: '#20242A' }}>{pesos(resumen.ticketPromedio)}</td>
                 <td data-label="Canceladas" className={celdaTotal} style={{ color: resumen.canceladas ? '#B42318' : '#20242A' }}>{resumen.canceladas}</td>
                 <td />

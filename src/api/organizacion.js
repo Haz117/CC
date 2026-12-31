@@ -1,8 +1,9 @@
+import { ordenNatural } from '../utils/fmt'
 import { supabase } from '../lib/supabase'
 import { esDemo, demo, filas, aErrorDatos, conCache, siExiste } from './fuente'
 import { sinRechazados, cajasSinRespaldo, DIAS_AVISO_RESPALDO } from '../lib/calculos'
 
-const porNombre = (campo) => (a, b) => String(a[campo] ?? '').localeCompare(String(b[campo] ?? ''), 'es')
+const porNombre = (campo) => (a, b) => ordenNatural(a[campo], b[campo])
 
 // Sucursales; una es el almacén central (es_almacen = true). Todos los usuarios ligados pueden leerlas.
 export function listarSucursales() {
@@ -127,7 +128,7 @@ export async function listarBloqueos() {
   if (esDemo()) return []
   const pendientes = await filas(supabase.from('bloqueos_acceso')
     .select('id, folio, motivo, detalle, fecha, usuario_id, estado')
-    .eq('estado', 'PENDIENTE').order('fecha', { ascending: false }).limit(50))
+    .eq('estado', 'PENDIENTE').order('fecha', { ascending: false }).limit(500))
   if (!pendientes.length) return pendientes
   // A los que ya se les dijo que no: siguen pendientes en su caja, pero aquí ya no hay nada que decidir.
   try {

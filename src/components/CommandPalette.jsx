@@ -10,9 +10,9 @@ import { sinAcentos, contiene } from '../utils/fmt'
 // Palabras con las que la gente busca cada pantalla
 const TAMBIEN = {
   '/compras': 'proveedores facturas costos', '/inventario': 'existencias productos caducidad pedidos', '/rutas': 'camiones entregas gasolina',
-  '/distribuidores': 'distribuidores PIN', '/ventas': 'tickets canceladas devoluciones', '/cajas': 'corte faltante sobrante computadoras',
+  '/distribuidores': 'distribuidores PIN', '/ventas': 'cuánto vendí vendido hoy dinero tickets canceladas devoluciones', '/cajas': 'dinero efectivo corte faltante sobrante computadoras',
   '/gastos': 'nómina sueldos renta luz', '/reportes': 'mermas pérdidas métodos de pago quién gana crédito deuda excel', '/sucursales': 'tiendas metas deuda',
-  '/usuarios': 'empleados personal contraseña horario acceso', '/configuracion': 'contraseña bitácora',
+  '/usuarios': 'empleados personal contraseña horario acceso', '/configuracion': 'contraseña historial bitácora',
 }
 
 const ACCESOS = [

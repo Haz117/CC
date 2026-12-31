@@ -1,3 +1,4 @@
+import { ordenNatural } from '../utils/fmt'
 import { supabase } from '../lib/supabase'
 import { esDemo, demo, filas, traerTodo, aErrorDatos } from './fuente'
 
@@ -99,7 +100,7 @@ export async function listarRutas() {
   ])
   return rutas
     .map(r => ({ ...r, nombre: r.sucursal?.nombre ?? r.prefijo, telefonos: telefonos.filter(t => t.sucursal_id === r.sucursal_id) }))
-    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+    .sort((a, b) => ordenNatural(a.nombre, b.nombre))
 }
 
 // Alta o cambio de una ruta. Sin sucursalId crea la sucursal de la ruta.
@@ -137,6 +138,7 @@ export async function listarVehiculos() {
     .is('eliminado_en', null).order('numero_economico')
     .order('fecha', { referencedTable: 'chequeos', ascending: false }).limit(1, { referencedTable: 'chequeos' }))
   return vehiculos.map(({ chequeos, ...v }) => ({ ...v, ultimo_chequeo: chequeos?.[0] ?? null }))
+    .sort((a, b) => ordenNatural(a.numero_economico, b.numero_economico))
 }
 
 export async function guardarVehiculo({ id = null, numeroEconomico, placas, marca, modelo, anio, kilometraje, notas, activo = true }) {
@@ -173,6 +175,7 @@ export async function configurarChequeo(bloqueaSalida) {
 
 // Lo que subió un teléfono y no se pudo pasar a sus tablas (p. ej. un producto que no existe).
 // Está guardado: se corrige lo que falta y se reintenta.
+export const MAX_ENVIOS = 200
 export async function listarEnviosConError() {
   if (esDemo()) return (await demo()).listarEnviosConError()
   return filas(
@@ -180,7 +183,7 @@ export async function listarEnviosConError() {
       .select('id, tipo, creado_en, recibido_en, error, intentos, sucursal:sucursales(nombre)')
       .eq('estado', 'ERROR')
       .order('recibido_en', { ascending: false })
-      .limit(200),
+      .limit(MAX_ENVIOS),
   )
 }
 

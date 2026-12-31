@@ -22,7 +22,7 @@ import FiltroPeriodo from '../components/FiltroPeriodo'
 import Segmentado from '../components/Segmentado'
 import ChartTooltip from '../components/ChartTooltip'
 import { useSort } from '../hooks/useSort'
-import { usePersistedState } from '../hooks/usePersistedState'
+
 import { useDebounce } from '../hooks/useDebounce'
 import { useEscapeKey } from '../hooks/useEscapeKey'
 import { useConsulta } from '../hooks/useConsulta'
@@ -31,9 +31,9 @@ import { useSucursales } from '../hooks/useSucursales'
 import { listarVentas, listarDevoluciones, obtenerTicket } from '../api/ventas'
 import {
   resumenVentas, devueltoPorVenta, ventasPorDia, ventasPorHora, pagosPorMetodo, metodoDeVenta,
-  etiquetaEstado, colorEstado, etiquetaMetodo, colorMetodo, esCancelada, esCompletada, hojaValida, soloLoCargado, notaIncompleto,
+  etiquetaEstado, colorEstado, etiquetaMetodo, colorMetodo, esCancelada, esCompletada, hojaValida, soloLoCargado, notaIncompleto, renglonesDeExcel,
 } from '../lib/calculos'
-import { pesos, pesosEje, plural, cantidad, fecha, hora, fechaHora, diaCorto, rangoCorto, fmtDec, sinAcentos, contiene } from '../utils/fmt'
+import { pesos, pesosEje, plural, cantidad, fecha, hora, fechaHora, diaCorto, rangoCorto, fmtDec, sinAcentos, contiene, ordenNatural } from '../utils/fmt'
 import Grafica from '../components/Grafica'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
 import Logo from '../components/Logo'
@@ -142,7 +142,7 @@ function Ticket({ venta, onClose }) {
 export default function Ventas() {
   const { sucursales, nombreCorto } = useSucursales()
 
-  const [search, setSearch] = usePersistedState('ventas-search', '')
+  const [search, setSearch] = useEstadoSesion('ventas:buscar', '')
   const debouncedSearch = useDebounce(search)
   const [filterEstado, setFilterEstado] = useState('Todas')
   // Tocar «Canceladas» (tarjeta o aviso) deja solo esas en la lista y baja hasta ella.
@@ -197,7 +197,7 @@ export default function Ventas() {
 
   const sorted = useMemo(() => {
     const mult = sortDir === 'asc' ? 1 : -1
-    const comparar = ordenar[sortKey] ?? ((a, b) => String(a[sortKey]).localeCompare(String(b[sortKey]), 'es'))
+    const comparar = ordenar[sortKey] ?? ((a, b) => ordenNatural(a[sortKey], b[sortKey]))
     return [...filtered].sort((a, b) => mult * comparar(a, b))
   }, [filtered, sortKey, sortDir])
 
@@ -227,16 +227,8 @@ export default function Ventas() {
   useEffect(() => { setPage(1); setExpandedId(null) }, [debouncedSearch, filterEstado, sortKey, sortDir, desde, hasta, sucursalId])
   useEscapeKey(() => { setTicket(null); setExpandedId(null) })
 
-  const exportar = () => descargarExcel(sorted.map(v => ({
-    folio: v.folio,
-    fecha: new Date(v.fecha),
-    sucursal: v.sucursal,
-    cajero: v.cajeroNombre,
-    pago: v.metodo,
-    total: (v.total_centavos / 100).toFixed(2),
-    devuelto: (v.devuelto / 100).toFixed(2),
-    estado: etiquetaEstado(v.estado),
-  })), `ventas_${dateFrom}_${dateTo}`, 'Ventas', rangoCorto(dateFrom, dateTo) + notaIncompleto(datos))
+  // Con todas a la vista también van las devoluciones de ventas de otro día: si no, el Excel no suma lo de arriba
+  const exportar = () => descargarExcel(renglonesDeExcel(sorted, filterEstado === 'Todas' && !debouncedSearch.trim() ? devoluciones : [], etiquetaEstado, nombreCorto), `ventas_${dateFrom}_${dateTo}`, 'Ventas', rangoCorto(dateFrom, dateTo) + notaIncompleto(datos))
 
   // Mientras llega la primera respuesta, o si falló, no hay cifras que mostrar: un cero se leería como dato real.
   const sinDatos = datos === undefined
@@ -260,7 +252,7 @@ export default function Ventas() {
 
       <KpiBar estado={estadoKpi} items={[
         { icon: Banknote, label: 'Total vendido',   value: pesos(resumen.vendido),        sub: resumen.devuelto ? `ya sin ${pesos(resumen.devuelto)} de devoluciones` : 'sin contar canceladas' },
-        { icon: ShoppingCart, label: 'Tickets', value: resumen.completadas,           sub: notas.sucursales ? `en ${plural(notas.sucursales, 'sucursal', 'sucursales')}` : 'ninguno en el periodo' },
+        { icon: ShoppingCart, label: 'Tickets', value: resumen.completadas.toLocaleString('es-MX'),           sub: notas.sucursales ? `en ${plural(notas.sucursales, 'sucursal', 'sucursales')}` : 'ninguno en el periodo' },
         { icon: Wallet, label: 'Ticket promedio', value: pesos(resumen.ticketPromedio), sub: notas.maximo ? `el más alto, ${pesos(notas.maximo)}` : ' ' },
         { icon: XCircle, label: 'Canceladas', value: resumen.canceladas,            sub: resumen.canceladas ? pesos(resumen.cancelado) : 'sin cancelaciones', alert: resumen.canceladas > 0,
           onClick: resumen.canceladas ? verCanceladas : undefined, ayuda: 'Ver solo las canceladas en la lista' },
@@ -310,7 +302,7 @@ export default function Ventas() {
             {metodos.length === 0 && <p className="text-xs text-center" style={{ color: '#59636F' }}>Sin pagos en este periodo</p>}
           </div>
           <div className="mt-4 pt-4 flex items-center justify-between" style={{ borderTop: '1px solid #E6DED6' }}>
-            <span className="text-xs" style={{ color: '#59636F' }}>Total cobrado</span>
+            <span className="text-xs" style={{ color: '#59636F' }}>Cobrado, sin restar devoluciones</span>
             <span className="text-sm font-bold" style={{ color: '#20242A' }}>{pesos(cobrado)}</span>
           </div>
         </div>
@@ -376,7 +368,7 @@ export default function Ventas() {
             const cancelada = esCancelada(v)
             return (
               <li key={v.id}>
-                <button type="button" onClick={() => setTicket(v)} className="lista-movil-fila" style={rowStyle(v)} aria-label={`Ver ticket ${v.folio}`}>
+                <button type="button" onClick={() => setTicket(v)} className="lista-movil-fila" style={rowStyle(v)}>
                   <span className="flex items-center justify-between gap-3">
                     <span className="folio">{v.folio}</span>
                     <span className="text-base font-bold flex-shrink-0" style={{ color: cancelada ? '#B42318' : '#20242A', textDecoration: cancelada ? 'line-through' : 'none' }}>

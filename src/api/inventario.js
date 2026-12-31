@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import { esDemo, demo, filas, traerTodo } from './fuente'
+import { esDemo, demo, filas, traerTodo, SIN_TOPE } from './fuente'
 import { listarSucursales } from './organizacion'
 import { pedidosQueFaltan } from '../lib/calculos'
 import { diaLocal } from '../utils/fmt'
@@ -16,7 +16,7 @@ export async function listarProductos() {
         presentaciones(id, nombre, tipo, factor, codigo_barras, es_principal, activo)`, opciones)
       .eq('activo', true).is('eliminado_en', null)
       .order('nombre').order('id'),
-  )
+  SIN_TOPE)
   return productos
 }
 
@@ -27,7 +27,7 @@ export async function listarExistencias({ sucursalId } = {}) {
     let consulta = supabase.from('v_existencias').select('producto_id, sucursal_id, existencia', opciones)
     if (sucursalId) consulta = consulta.eq('sucursal_id', sucursalId)
     return consulta.order('producto_id').order('sucursal_id')
-  })
+  }, SIN_TOPE)
   return existencias
 }
 
@@ -38,7 +38,7 @@ export async function listarLimites({ sucursalId } = {}) {
     let consulta = supabase.from('limites_sucursal').select('*', opciones)
     if (sucursalId) consulta = consulta.eq('sucursal_id', sucursalId)
     return consulta.order('producto_id').order('sucursal_id')
-  })
+  }, SIN_TOPE)
   // Una sucursal cerrada conserva sus mínimos: sin quitarlos, todo lo suyo salía «Crítico»
   const abiertas = new Set((await listarSucursales()).filter(s => s.activo !== false).map(s => s.id))
   return limites.filter(l => abiertas.has(l.sucursal_id)) // esta tabla no tiene borrado lógico (ni `activo` ni `eliminado_en`)
@@ -48,7 +48,7 @@ export async function listarLimites({ sucursalId } = {}) {
 async function porPartes(ids, crear) {
   const partes = []
   for (let i = 0; i < ids.length; i += 100) partes.push(ids.slice(i, i + 100))
-  const listas = await Promise.all(partes.map(parte => traerTodo(opciones => crear(parte, opciones))))
+  const listas = await Promise.all(partes.map(parte => traerTodo(opciones => crear(parte, opciones), SIN_TOPE)))
   return listas.flatMap(l => l.filas)
 }
 
@@ -68,7 +68,7 @@ export async function listarOrdenesPendientes() {
   if (esDemo()) return (await demo()).listarOrdenesPendientes()
   const { filas: ordenes } = await traerTodo(opciones => supabase.from('ordenes_reabastecimiento')
     .select('*, productos!inner(activo)', opciones)
-    .eq('estado', 'PENDIENTE').eq('productos.activo', true).order('id'))
+    .eq('estado', 'PENDIENTE').eq('productos.activo', true).order('id'), SIN_TOPE)
   if (!ordenes.length) return []
   const productos = [...new Set(ordenes.map(o => o.producto_id))]
   const [limites, existencias, caducado] = await Promise.all([

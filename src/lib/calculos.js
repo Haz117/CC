@@ -1,7 +1,7 @@
 /* PostgREST no suma ni agrupa: los totales se calculan aquí, con las filas que llegan.
    Todo el dinero sigue en centavos; se convierte a pesos solo al mostrar. */
 // Con extensión para que `node --test` pueda importar este módulo sin pasar por Vite.
-import { diaLocal, diaCorto, inicioDelDia, sumarDias, pesos, pesosCorto } from '../utils/fmt.js'
+import { diaLocal, diaCorto, inicioDelDia, sumarDias, pesos, pesosCorto, ordenNatural } from '../utils/fmt.js'
 
 const capital = (texto) => {
   const t = String(texto ?? '').replace(/_/g, ' ').toLowerCase()
@@ -272,7 +272,7 @@ export function nominaPorPersona(nomina = [], pagos = null) {
     p.comida += n.comida_centavos
     mapa.set(id, p)
   }
-  return [...mapa.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  return [...mapa.values()].sort((a, b) => ordenNatural(a.nombre, b.nombre))
 }
 
 // Lo que es de la tienda es el resto: así las dos partes siempre suman la ganancia, igual que en la caja.
@@ -316,19 +316,38 @@ export const signoMovimiento = (movimiento) => (esRetiro(movimiento) ? -1 : 1)
 
 // Cortes agrupados por quien atendió la caja: cuántos hizo, cuántos con faltante o sobrante
 // y la diferencia neta (contado − esperado). Primero quien más faltante acumula.
-export function diferenciasPorCajero(cortes, nombreDe = (c) => c.cajero?.nombre_completo ?? '—') {
+// Los renglones del Excel de Ventas: la suma de «total» menos la de «devuelto» da lo vendido de la pantalla.
+// Una cancelada no suma (va en su columna) y una devolución de una venta de otro día lleva su propio renglón.
+export function renglonesDeExcel(ventas, devoluciones, etiquetaDe, sucursalDe) {
+  const enLista = new Set(ventas.map(v => v.id))
+  const dinero = (centavos) => (centavos / 100).toFixed(2)
+  return [
+    ...ventas.map(v => ({
+      folio: v.folio, fecha: new Date(v.fecha), sucursal: v.sucursal, cajero: v.cajeroNombre, pago: v.metodo,
+      total: dinero(esCompletada(v) ? v.total_centavos : 0), devuelto: dinero(v.devuelto),
+      cancelado: dinero(esCompletada(v) ? 0 : v.total_centavos), estado: etiquetaDe(v.estado),
+    })),
+    ...devoluciones.filter(d => !enLista.has(d.venta_id)).map(d => ({
+      folio: d.folio, fecha: new Date(d.fecha), sucursal: sucursalDe(d.sucursal_id), cajero: '', pago: '',
+      total: '0.00', devuelto: dinero(d.reembolso_centavos), cancelado: '0.00', estado: 'Devolución de otro día',
+    })),
+  ]
+}
+
+export function diferenciasPorCajero(cortes, nombreDe = (c) => c.cajero?.nombre_completo ?? '—', quienEs = nombreDe) {
   const mapa = new Map()
   for (const c of cortes) {
     const nombre = nombreDe(c)
-    const x = mapa.get(nombre) ?? { nombre, cortes: 0, faltantes: 0, sobrantes: 0, neta: 0 }
+    const quien = quienEs(c) // dos personas pueden llamarse igual
+    const x = mapa.get(quien) ?? { nombre, cortes: 0, faltantes: 0, sobrantes: 0, neta: 0 }
     const d = c.diferencia_centavos ?? 0
     x.cortes++
     x.neta += d
     if (d < 0) x.faltantes++
     else if (d > 0) x.sobrantes++
-    mapa.set(nombre, x)
+    mapa.set(quien, x)
   }
-  return [...mapa.values()].sort((a, b) => a.neta - b.neta || b.faltantes - a.faltantes || a.nombre.localeCompare(b.nombre, 'es'))
+  return [...mapa.values()].sort((a, b) => a.neta - b.neta || b.faltantes - a.faltantes || ordenNatural(a.nombre, b.nombre))
 }
 
 /* ── Inventario ──────────────────────────────────────────── */
@@ -591,6 +610,27 @@ const EXPLICACIONES_ENVIO = [
   [/^(Este teléfono|La ruta no está dada de alta)/i, 'El teléfono o la ruta está dado de baja o no registrado.', 'Revísalo en Rutas y pulsa Reintentar.'],
   [/^(Falta|Cantidad inválida|La venta .* no trae productos|La merma necesita|El chequeo no trae)/i, 'El envío llegó incompleto desde el teléfono.', 'Avisa a quien mantiene la app de los choferes y pásale el detalle.'],
 ]
+
+/**
+ * Reintenta uno por uno los envíos con error, del más viejo al más nuevo: una venta necesita que antes haya
+ * entrado el inicio de su jornada. Si se va el internet se detiene; lo demás sigue guardado.
+ */
+export async function reintentarEnvios(envios, reprocesar, alAvanzar = () => {}) {
+  const enOrden = [...envios].sort((a, b) => Date.parse(a.creado_en) - Date.parse(b.creado_en))
+  let pasaron = 0
+  let siguen = 0
+  for (const [i, e] of enOrden.entries()) {
+    alAvanzar(i + 1, enOrden.length)
+    try {
+      const r = await reprocesar(e.id)
+      if (r?.estado === 'PROCESADO') pasaron++
+      else siguen++
+    } catch (error) {
+      return { pasaron, siguen, sinIntentar: enOrden.length - i, error }
+    }
+  }
+  return { pasaron, siguen, sinIntentar: 0, error: null }
+}
 
 /** Traduce el error de un envío a { que, hacer }; si no se conoce, devuelve el texto tal cual. */
 export function explicarEnvio(error) {

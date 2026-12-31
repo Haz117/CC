@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Monitor, DollarSign, ArrowUpCircle, ArrowDownCircle, Eye, Scissors, TrendingUp, Scale, Users, ChevronRight, Info, StickyNote, AlertTriangle } from 'lucide-react'
+import { Monitor, Banknote, DollarSign, ArrowUpCircle, ArrowDownCircle, Eye, Scissors, TrendingUp, Scale, Users, ChevronRight, Info, StickyNote, AlertTriangle } from 'lucide-react'
 import { SkeletonTableRows } from '../components/Skeleton'
 import Badge from '../components/Badge'
 import Estado from '../components/Estado'
@@ -20,7 +20,7 @@ import SelectorSucursal from '../components/SelectorSucursal'
 import FiltroPeriodo from '../components/FiltroPeriodo'
 import { useEscapeKey } from '../hooks/useEscapeKey'
 import { useDebounce } from '../hooks/useDebounce'
-import { usePersistedState } from '../hooks/usePersistedState'
+
 import { useConsulta } from '../hooks/useConsulta'
 import { usePeriodo } from '../hooks/usePeriodo'
 import { useSucursales } from '../hooks/useSucursales'
@@ -28,7 +28,7 @@ import { listarTurnosAbiertos, listarTodosLosCortes } from '../api/cajas'
 import { estadoCajas, listarSinRespaldo } from '../api/organizacion'
 import { useVer } from '../hooks/useVer'
 import { movimientosDeTurno, signoMovimiento, diferenciasPorCajero, estadoCaja as estadoDe, hojaValida } from '../lib/calculos'
-import { pesos, fecha, hora, fechaHora, diaCorto, rangoCorto, horario, plural, sinAcentos, contiene, deCuando, diaLocal, sumarDias } from '../utils/fmt'
+import { pesos, fecha, hora, fechaHora, diaCorto, rangoCorto, horario, plural, sinAcentos, contiene, ordenNatural, deCuando, diaLocal, sumarDias } from '../utils/fmt'
 import { useEstadoSesion } from '../hooks/useEstadoSesion'
 
 const PER_PAGE = 8
@@ -83,7 +83,8 @@ function DetalleTurno({ turno, onClose }) {
           </div>
           <div>
             {[
-              { label: 'Fondo inicial',     value: pesos(turno.fondo_inicial_centavos), color: '#59636F', icon: DollarSign },
+              { label: 'Con lo que empezó', value: pesos(turno.fondo_inicial_centavos), color: '#59636F', icon: DollarSign },
+              !abierto && { label: 'Ventas en efectivo (+)', value: pesos(turno.efectivo_esperado_centavos - turno.fondo_inicial_centavos - turno.entradas + turno.retiros), color: '#59636F', icon: Banknote },
               { label: 'Entradas (+)',      value: conSigno(turno.entradas, '+'),       color: turno.entradas ? '#B45309' : '#59636F', icon: ArrowUpCircle },
               { label: 'Retiros (−)',       value: conSigno(turno.retiros, '−'),        color: turno.retiros ? '#B42318' : '#59636F', icon: ArrowDownCircle },
               !abierto && { label: 'Efectivo esperado', value: pesos(turno.efectivo_esperado_centavos), color: '#20242A', icon: TrendingUp },
@@ -166,7 +167,7 @@ function ComputadorasCaja() {
   const lista = useMemo(() => (consulta.datos ?? [])
     .map(c => ({ ...c, sinRespaldo: c.activo ? respaldos.datos?.find(r => r.dispositivo_id === c.dispositivo_id)?.detalle : null,
       estado: viejo ? { orden: 9, texto: 'No se sabe', color: 'gray' } : estadoDe(c) }))
-    .sort((a, b) => a.estado.orden - b.estado.orden || String(a.sucursal).localeCompare(String(b.sucursal), 'es')),
+    .sort((a, b) => a.estado.orden - b.estado.orden || ordenNatural(a.sucursal, b.sucursal)),
   [consulta.datos, viejo, respaldos.datos])
   const computadoras = usePaginas(lista, PER_PAGE)
   if (consulta.cargando) return <SkeletonTableRows rows={3} />
@@ -225,7 +226,7 @@ function ComputadorasCaja() {
 export default function Cajas() {
   const { sucursales, nombreCorto, nombreSucursal } = useSucursales()
 
-  const [search, setSearch] = usePersistedState('cajas-search', '')
+  const [search, setSearch] = useEstadoSesion('cajas:buscar', '')
   const debouncedSearch = useDebounce(search)
   const periodo = usePeriodo('semana', 'cajas')
   const { dateFrom, dateTo, desde, hasta } = periodo
@@ -242,7 +243,9 @@ export default function Cajas() {
   // Del aviso «cerró con diferencia» se llega directo a esos cortes
   const { ver, key } = useVer()
   useEffect(() => {
-    if (ver === 'diferencias' || ver === 'tarde') setSoloDiferencia(true)
+    // Lo que se dejó buscando antes escondía justo el corte del aviso
+    if (ver === 'diferencias' || ver === 'tarde') { setSoloDiferencia(true); setSearch(''); setSucursalId('') }
+    if (ver === 'diferencias') periodo.elegirPreset('hoy')
     // Los que llegaron tarde pueden ser de la semana o del mes pasado: se abren los últimos 30 días
     if (ver === 'tarde') periodo.cambiarFecha(diaLocal(sumarDias(new Date(), -30)), diaLocal())
   }, [ver, key]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -292,7 +295,7 @@ export default function Cajas() {
   }, [modelo.cortes, modelo.abiertas])
 
   // Quién cuadra y quién no: los cortes del periodo por cajero, primero quien más faltante acumula
-  const porCajero = useMemo(() => diferenciasPorCajero(modelo.cortes, c => c.cajeroNombre), [modelo.cortes])
+  const porCajero = useMemo(() => diferenciasPorCajero(modelo.cortes, c => c.cajeroNombre, c => c.usuario_id ?? c.cajeroNombre), [modelo.cortes])
 
   const cortesVisibles = useMemo(() => soloDiferencia ? modelo.cortes.filter(c => (c.diferencia_centavos ?? 0) !== 0) : modelo.cortes, [modelo.cortes, soloDiferencia])
   const abiertasVistas = usePaginas(modelo.abiertas, PER_PAGE)
@@ -359,7 +362,7 @@ export default function Cajas() {
               const dif = diferenciaDe(c.diferencia_centavos)
               return (
                 <li key={c.id}>
-                  <button type="button" onClick={() => setDetalle(c)} className="lista-movil-fila" aria-label={`Ver corte de ${c.cajaNombre}, ${c.sucursal}`}
+                  <button type="button" onClick={() => setDetalle(c)} className="lista-movil-fila"
                     style={c.diferencia_centavos < 0 ? { background: 'rgba(180,35,24,.04)' } : undefined}>
                     <span className="flex items-center justify-between gap-3">
                       <span className="text-sm font-semibold truncate" style={{ color: '#20242A' }}>{c.cajaNombre} · {c.sucursal}</span>
@@ -438,20 +441,17 @@ export default function Cajas() {
           <ul className="sm:hidden lista-movil">
             {abiertasVistas.visibles.map(c => (
               <li key={c.id}>
-                <button type="button" onClick={() => setDetalle(c)} className="lista-movil-fila" aria-label={`Ver turno de ${c.cajaNombre}, ${c.sucursal}`}>
+                <button type="button" onClick={() => setDetalle(c)} className="lista-movil-fila">
                   <span className="flex items-center justify-between gap-3">
                     <span className="text-sm font-semibold truncate" style={{ color: '#20242A' }}>{c.cajaNombre} · {c.sucursal}</span>
-                    <span className="text-sm font-semibold flex-shrink-0" style={{ color: '#20242A', fontVariantNumeric: 'tabular-nums' }}>{pesos(c.fondo_inicial_centavos)}</span>
                   </span>
                   <span className="flex items-center justify-between gap-3 mt-1">
                     <span className="text-xs truncate" style={{ color: '#59636F' }}>{c.cajeroNombre} · desde {hora(c.abierto_en)}, {tiempoAbierta(c.abierto_en)}</span>
                     <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: '#CFC5BB' }} aria-hidden="true" />
                   </span>
-                  {(c.entradas > 0 || c.retiros > 0) && (
-                    <span className="block text-xs mt-1" style={{ color: '#59636F' }}>
-                      {[c.entradas > 0 && `entradas ${conSigno(c.entradas, '+')}`, c.retiros > 0 && `retiros ${conSigno(c.retiros, '−')}`].filter(Boolean).join(' · ')}
-                    </span>
-                  )}
+                  <span className="block text-xs mt-1" style={{ color: '#59636F' }}>
+                      {[`empezó con ${pesos(c.fondo_inicial_centavos)}`, c.entradas > 0 && `entradas ${conSigno(c.entradas, '+')}`, c.retiros > 0 && `retiros ${conSigno(c.retiros, '−')}`].filter(Boolean).join(' · ')}
+                  </span>
                 </button>
               </li>
             ))}

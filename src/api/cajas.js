@@ -3,7 +3,7 @@ import { esDemo, demo, filas, traerTodo, aErrorDatos } from './fuente'
 
 // Turno de cada caja y su corte (esperado, contado, diferencia), con quién lo abrió,
 // quién lo cerró, la caja y sus entradas y retiros de efectivo.
-const TURNO = `id, sucursal_id, estado, abierto_en, cerrado_en, fondo_inicial_centavos,
+const TURNO = `id, sucursal_id, usuario_id, estado, abierto_en, cerrado_en, fondo_inicial_centavos,
   efectivo_esperado_centavos, efectivo_contado_centavos, diferencia_centavos, notas_cierre,
   cajero:usuarios!usuario_id(nombre_completo),
   cerro:usuarios!cerrado_por(nombre_completo),

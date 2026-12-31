@@ -36,7 +36,7 @@ export default function ReportePagos({ filtro }) {
       <AvisoError error={q.error} onReintentar={q.recargar} className="mb-6" />
       <Parcial consulta={q.datos} />
       <Kpis items={[
-        { icon: Wallet,     label: 'Total cobrado', value: pesos(total),                         nota: plural(pagos, 'pago') },
+        { icon: Wallet,     label: 'Total cobrado', value: pesos(total),                         nota: `${plural(pagos, 'pago')} · sin restar devoluciones` },
         { icon: Banknote,   label: 'Efectivo',      value: pesos(de('EFECTIVO')?.centavos),      nota: nota('EFECTIVO') },
         { icon: CreditCard, label: 'Tarjeta',       value: pesos(de('TARJETA')?.centavos),       nota: nota('TARJETA') },
         { icon: Smartphone, label: 'Transferencia', value: pesos(de('TRANSFERENCIA')?.centavos), nota: nota('TRANSFERENCIA') },

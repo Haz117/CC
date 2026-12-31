@@ -15,7 +15,7 @@ export default function KpiBar({ items = [], estado = null }) {
         const Icon = item.icon
         const Caja = item.onClick ? 'button' : 'div'
         const extra = item.onClick
-          ? { type: 'button', onClick: item.onClick, title: item.ayuda, 'aria-label': `${item.label}: ${item.value}. ${item.ayuda ?? ''}`.trim() }
+          ? { type: 'button', onClick: item.onClick, title: item.ayuda, 'aria-label': `${item.label}: ${item.value}. ${item.sub ? `${item.sub}. ` : ''}${item.ayuda ?? ''}`.trim() }
           : {}
         return (
           <Caja key={item.label} {...extra}
