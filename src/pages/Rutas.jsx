@@ -306,16 +306,16 @@ function DetalleJornada({ jornada, onClose, alCambiar, resaltar = null }) {
         {(mermas.datos ?? []).length > 0 && (
           <div>
             <p className="text-[0.8125rem] font-semibold mb-2" style={{ color: '#59636F' }}>
-              Merma ({pesos(mermas.datos.reduce((s, m) => s + (m.importe_centavos ?? 0), 0))})
+              Merma ({pesos(mermas.datos.reduce((s, m) => s + (m.deshecha ? 0 : m.importe_centavos ?? 0), 0))})
             </p>
             <ul className="space-y-1.5">
               {mermas.datos.map(m => (
                 <li key={m.id} className="rounded-xl px-3 py-2 flex items-center justify-between gap-3" style={{ background: 'rgba(201,138,20,.08)' }}>
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold min-w-0 wrap-break-word" style={{ color: '#20242A' }}>{m.cantidad}{m.unidad === 'KG' ? ' kg' : ''} · {m.descripcion ?? 'Producto'}</span>
-                    <span className="block text-xs" style={{ color: '#59636F' }}>{hora(m.fecha)} · {m.motivo}</span>
+                    <span className="block text-xs" style={{ color: '#59636F' }}>{hora(m.fecha)} · {m.deshecha ? 'Deshecha: fue un error' : m.motivo}</span>
                   </span>
-                  <span className="text-sm font-bold flex-shrink-0" style={{ color: '#8A5100', fontVariantNumeric: 'tabular-nums' }}>
+                  <span className={`text-sm font-bold flex-shrink-0 ${m.deshecha ? 'line-through' : ''}`} style={{ color: m.deshecha ? '#59636F' : '#8A5100', fontVariantNumeric: 'tabular-nums' }}>
                     {m.importe_centavos != null ? pesos(m.importe_centavos) : '—'}
                   </span>
                 </li>

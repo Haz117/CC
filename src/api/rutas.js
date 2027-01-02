@@ -1,4 +1,5 @@
 import { ordenNatural } from '../utils/fmt'
+import { marcarDeshechas } from '../utils/mermas'
 import { supabase } from '../lib/supabase'
 import { esDemo, demo, filas, traerTodo, aErrorDatos } from './fuente'
 
@@ -56,12 +57,20 @@ export async function buscarVentaRuta(folio) {
 // Merma de una jornada, con su valor a precio de venta. En ruta nadie la autoriza: aquí se revisa.
 export async function listarMermasDeJornada(jornadaId) {
   if (esDemo()) return (await demo()).listarMermasDeJornada(jornadaId)
-  return filas(
+  const mermas = await filas(
     supabase.from('v_ruta_mermas')
-      .select('id, fecha, descripcion, cantidad, unidad, motivo, importe_centavos')
+      .select('id, fecha, descripcion, cantidad, unidad, motivo, importe_centavos, sucursal_id, producto_id')
       .eq('jornada_id', jornadaId)
       .order('fecha', { ascending: false }),
   )
+  if (!mermas.length) return mermas
+  // Las que en la caja se deshicieron porque el chofer las apuntó por error.
+  const [ultima, primera] = [mermas[0].fecha, mermas.at(-1).fecha].map(f => Date.parse(f))
+  return marcarDeshechas(mermas, await filas(
+    supabase.from('ajustes_inventario').select('sucursal_id, producto_id, motivo, fecha, cantidad')
+      .eq('sucursal_id', mermas[0].sucursal_id).eq('motivo', 'DANO').gt('cantidad', 0)
+      .gte('fecha', new Date(primera).toISOString()).lte('fecha', new Date(ultima + 1).toISOString()),
+  ))
 }
 
 // Puntos del recorrido en orden (uno por minuto en movimiento, uno cada 5 min parado).

@@ -19,10 +19,30 @@ function loQueSiFalta(ajustes) {
   return ajustes.filter(a => !esConteo(a) || falta.get(llave(a)) > 0)
 }
 
+// Un ajuste que se deshizo en la caja trae otro igual pero al revés, con la misma fecha: ninguno de los dos sale.
+function sinDeshechos(ajustes) {
+  const llave = (a, cantidad) => [a.sucursal_id, a.producto_id, a.motivo, Date.parse(a.fecha), cantidad].join('|')
+  const todos = new Set(ajustes.map(a => llave(a, a.cantidad)))
+  return ajustes.filter(a => !todos.has(llave(a, -a.cantidad)))
+}
+
+// La merma que el chofer apuntó por error se deshace en la caja con un «dañado» al revés: mismo lugar, producto, fecha y
+// cantidad. Un «dañado» que suma solo puede ser eso.
+const llaveDeMerma = (x) => [x.sucursal_id, x.producto_id, Date.parse(x.fecha), Number(x.cantidad)].join('|')
+const queDeshacen = (ajustes) => new Set(ajustes.filter(a => a.motivo === 'DANO' && a.cantidad > 0).map(llaveDeMerma))
+export function marcarDeshechas(mermas, ajustes) {
+  const deshechas = queDeshacen(ajustes)
+  return mermas.map(m => ({ ...m, deshecha: deshechas.has(llaveDeMerma(m)) }))
+}
+
 const NADA = { filas: [], total: 0 }
 
 export function juntarMermas(mermas, ajustes, camino = NADA, regresos = NADA) {
-  const deAjustes = loQueSiFalta(ajustes.filas).map(a => ({
+  const deshechas = queDeshacen(ajustes.filas)
+  const reales = mermas.filas.filter(m => !deshechas.has(llaveDeMerma(m)))
+  const llaves = new Set(mermas.filas.map(llaveDeMerma))
+  const otros = ajustes.filas.filter(a => !(a.motivo === 'DANO' && a.cantidad > 0 && llaves.has(llaveDeMerma(a))))
+  const deAjustes = loQueSiFalta(sinDeshechos(otros)).map(a => ({
     ...a, motivo: MOTIVOS[a.motivo] ?? a.motivo, cantidad: -a.cantidad, costo_centavos: -a.costo_centavos,
   }))
   const delCamino = camino.filas.map(({ detalle, ...a }) => ({
@@ -34,7 +54,7 @@ export function juntarMermas(mermas, ajustes, camino = NADA, regresos = NADA) {
   }))
   const partes = [mermas, ajustes, camino, regresos]
   return {
-    filas: [...mermas.filas, ...deAjustes, ...delCamino, ...deRegresos].sort((a, b) => Date.parse(b.fecha) - Date.parse(a.fecha)),
+    filas: [...reales, ...deAjustes, ...delCamino, ...deRegresos].sort((a, b) => Date.parse(b.fecha) - Date.parse(a.fecha)),
     total: partes.reduce((s, p) => s + p.total, 0),
     truncado: partes.some(p => p.truncado),
   }
