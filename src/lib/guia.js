@@ -430,3 +430,6 @@ export const AYUDA = {
     ],
   },
 }
+
+// Recorrido en video por el panel, con voz y letreros (public/videos)
+export const VIDEO = { titulo: 'El administrador en su teléfono', archivo: '/videos/administrador.mp4', dura: '1:11' }

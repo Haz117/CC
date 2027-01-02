@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Check, ChevronDown, ArrowRight, Warehouse, Smartphone, LayoutDashboard, Sun, Clock, Moon, CalendarDays,
-  ListChecks, GraduationCap, Map as MapIcon, BookA, RotateCcw,
+  ListChecks, GraduationCap, Map as MapIcon, BookA, RotateCcw, CirclePlay,
 } from 'lucide-react'
 import PageHeader from '../components/PageHeader'
 import TituloTarjeta from '../components/TituloTarjeta'
@@ -11,7 +11,7 @@ import Ilustracion from '../components/Ilustracion'
 import TutorialAnimado from '../components/TutorialAnimado'
 import { reiniciarRecorridos } from '../lib/recorridos'
 import { useAvanceGuia, irAPaso } from '../hooks/useAvanceGuia'
-import { RUTINA, TUTORIALES, PANTALLAS_GUIA, GLOSARIO } from '../lib/guia'
+import { RUTINA, TUTORIALES, PANTALLAS_GUIA, GLOSARIO, VIDEO } from '../lib/guia'
 import { PAGINAS } from '../lib/navegacion'
 
 const TEXTO = '#20242A'
@@ -48,6 +48,8 @@ const PIEZAS = [
 
 function ComoFunciona() {
   const navigate = useNavigate()
+  const [video, setVideo] = useState(false)
+  const [falla, setFalla] = useState(false)
   // Borra los recorridos ya vistos y lleva al panel, donde arranca el primero
   const repetirRecorridos = () => { reiniciarRecorridos(); navigate('/dashboard') }
   return (
@@ -61,6 +63,18 @@ function ComoFunciona() {
           <span className="block text-xs">Empieza en Inicio. En las demás pantallas está en el botón «Ayuda»</span>
         </span>
       </button>
+      {/* Se baja solo si lo piden: no gasta los datos de quien entra a leer */}
+      <button type="button" onClick={() => { setVideo(!video); setFalla(false) }} aria-expanded={video} className="ayuda-recorrido max-w-2xl mx-auto mb-5">
+        <CirclePlay className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+        <span className="flex-1 text-left">
+          <strong className="block text-sm">{video ? 'Cerrar el video' : 'Verlo en video'}</strong>
+          <span className="block text-xs">{VIDEO.titulo} · {VIDEO.dura} minutos</span>
+        </span>
+      </button>
+      {video && (falla
+        ? <p role="alert" className="text-sm text-center mb-5" style={{ color: SUAVE }}>No se pudo abrir el video. Revisa tu internet y vuelve a intentarlo.</p>
+        : <video src={VIDEO.archivo} controls autoPlay playsInline onError={() => setFalla(true)} onLoadedData={e => e.currentTarget.scrollIntoView({ block: 'center' })} aria-label={VIDEO.titulo}
+            className="block mx-auto mb-5 rounded-xl max-w-full" style={{ maxHeight: '65dvh', aspectRatio: '640 / 1420', background: '#1F2328' }} />)}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {PIEZAS.map(({ icon: Icon, titulo, texto }) => (
           <div key={titulo} className="rounded-xl p-4" style={{ background: '#FBF8F5' }}>
