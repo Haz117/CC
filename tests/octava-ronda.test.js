@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { ACCIONES, TEMAS } from '../src/lib/historial.js'
-import { resumenQuienGana } from '../src/lib/calculos.js'
+import { compraSigueValiendo, resumenQuienGana } from '../src/lib/calculos.js'
 import { posicionTarjeta } from '../src/lib/recorridos.js'
 import { plural } from '../src/utils/fmt.js'
 
@@ -33,3 +33,10 @@ test('la tarjeta va al lado del menú en vez de taparlo', () => {
 })
 
 test('las cuentas grandes llevan coma', () => assert.equal(plural(2291, 'pago'), '2,291 pagos'))
+
+test('una compra que se corrigió en la caja ya no se cuenta', () => {
+  assert.equal(compraSigueValiendo({}), true)
+  assert.equal(compraSigueValiendo({ devoluciones_proveedor: [{ motivo: 'Llegó caducado' }] }), true)
+  assert.equal(compraSigueValiendo({ devoluciones_proveedor: [{ motivo: 'Compra mal capturada: ya no cuenta' }] }), false)
+  // El motivo se escribe igual en la caja: si allá cambia, aquí se volverían a sumar las dos.
+})

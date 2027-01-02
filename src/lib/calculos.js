@@ -765,3 +765,7 @@ export function resumenGasolina(cargas = []) {
     camiones: [...camiones.values()].map(v => ({ ...v, rinde: v.medidos ? v.km / v.medidos : null })).sort((a, b) => b.centavos - a.centavos),
   }
 }
+
+// Con este motivo la caja marca una compra que se corrigió o se quitó por estar mal capturada: ya no cuenta.
+const MAL_CAPTURADA = 'Compra mal capturada: ya no cuenta'
+export const compraSigueValiendo = compra => !compra.devoluciones_proveedor?.some(d => d.motivo === MAL_CAPTURADA)
